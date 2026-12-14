@@ -1,0 +1,63 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/list-item",
+	"title": "List Item+",
+	"category": "text",
+	"description": "One item in a List+.",
+	"textdomain": "jumpblocks",
+	"parent": [
+		"jumpblocks/list"
+	],
+	"allowedBlocks": [
+		"jumpblocks/list"
+	],
+	"usesContext": [
+		"jumpblocks/listMarker",
+		"jumpblocks/listIcon",
+		"jumpblocks/listType"
+	],
+	"supports": {
+		"html": false,
+		"className": false,
+		"splitting": true,
+		"anchor": true
+	},
+	"attributes": {
+		"uniqueId": {
+			"type": "string"
+		},
+		"schemaVersion": {
+			"type": "number"
+		},
+		"content": {
+			"type": "string"
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"hideOnDesktop": {
+			"type": "boolean",
+			"default": false
+		},
+		"hideOnTablet": {
+			"type": "boolean",
+			"default": false
+		},
+		"hideOnMobile": {
+			"type": "boolean",
+			"default": false
+		},
+		"hideInRail": {
+			"type": "boolean"
+		},
+		"hideInDrawer": {
+			"type": "boolean"
+		},
+		"pushToEnd": {
+			"type": "boolean"
+		}
+	},
+	"editorScript": "file:./index.js",
+	"render": "file:./render.php"
+}

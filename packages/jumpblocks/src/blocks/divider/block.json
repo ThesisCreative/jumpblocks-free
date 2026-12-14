@@ -1,0 +1,173 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/divider",
+	"title": "Divider+",
+	"category": "design",
+	"description": "Space between things, with an optional line through it. The height is draggable on the canvas.",
+	"keywords": [
+		"separator",
+		"line",
+		"hr",
+		"rule"
+	],
+	"textdomain": "jumpblocks",
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"interactivity": {
+			"clientNavigation": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php",
+	"attributes": {
+		"schemaVersion": {
+			"type": "number",
+			"default": 1
+		},
+		"uniqueId": {
+			"type": "string"
+		},
+		"width": {
+			"type": "string",
+			"default": "content",
+			"enum": [
+				"content",
+				"wide",
+				"full"
+			]
+		},
+		"height": {
+			"type": [
+				"string",
+				"object"
+			],
+			"default": "60px"
+		},
+		"orientation": {
+			"type": "string",
+			"enum": [
+				"horizontal",
+				"vertical"
+			]
+		},
+		"dividerEnabled": {
+			"type": "boolean",
+			"default": true
+		},
+		"dividerStyle": {
+			"type": "string",
+			"default": "solid",
+			"enum": [
+				"solid",
+				"dashed",
+				"dotted",
+				"double"
+			]
+		},
+		"dividerColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"dividerGradientType": {
+			"type": "string",
+			"enum": [
+				"linear"
+			]
+		},
+		"dividerGradientFrom": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"dividerGradientVia": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"dividerGradientTo": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"dividerGradientAngle": {
+			"type": "string"
+		},
+		"dividerGradientFromPosition": {
+			"type": "string"
+		},
+		"dividerGradientViaPosition": {
+			"type": "string"
+		},
+		"dividerGradientToPosition": {
+			"type": "string"
+		},
+		"dividerThickness": {
+			"type": [
+				"string",
+				"object"
+			],
+			"default": "1px"
+		},
+		"dividerWidth": {
+			"type": [
+				"string",
+				"object"
+			],
+			"default": "80%"
+		},
+		"dividerPosition": {
+			"type": [ "string", "object" ]
+		},
+		"dividerAlign": {
+			"type": [
+				"string",
+				"object"
+			],
+			"default": "center"
+		},
+		"marginBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"hideOnDesktop": {
+			"type": "boolean",
+			"default": false
+		},
+		"hideOnTablet": {
+			"type": "boolean",
+			"default": false
+		},
+		"hideOnMobile": {
+			"type": "boolean",
+			"default": false
+		},
+		"hideInRail": {
+			"type": "boolean"
+		},
+		"hideInDrawer": {
+			"type": "boolean"
+		},
+		"pushToEnd": {
+			"type": "boolean"
+		}
+	}
+}

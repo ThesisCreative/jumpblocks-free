@@ -1,0 +1,536 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/posts",
+	"title": "Posts+",
+	"category": "widgets",
+	"description": "A query loop: posts in a grid, with control over what each card shows.",
+	"keywords": [
+		"blog",
+		"query",
+		"latest posts",
+		"articles",
+		"grid",
+		"cards"
+	],
+	"textdomain": "jumpblocks",
+	"supports": {
+		"html": false,
+		"anchor": true
+	},
+	"attributes": {
+		"schemaVersion": {
+			"type": "number",
+			"default": 1
+		},
+		"uniqueId": {
+			"type": "string"
+		},
+		"postType": {
+			"type": "string",
+			"default": "post"
+		},
+		"orderBy": {
+			"type": "string",
+			"default": "date-desc"
+		},
+		"perPage": {
+			"type": "number",
+			"default": 6
+		},
+		"offset": {
+			"type": "number",
+			"default": 0
+		},
+		"taxonomy": {
+			"type": "string",
+			"default": "category"
+		},
+		"terms": {
+			"type": "array",
+			"default": []
+		},
+		"termRelation": {
+			"type": "string",
+			"default": "include"
+		},
+		"excludeShown": {
+			"type": "boolean",
+			"default": false
+		},
+		"allowSticky": {
+			"type": "boolean",
+			"default": false
+		},
+		"arrangement": {
+			"type": "string",
+			"enum": [
+				"grid",
+				"carousel"
+			],
+			"default": "grid"
+		},
+		"arrows": {
+			"type": "string",
+			"enum": [
+				"over",
+				"outside",
+				"none"
+			],
+			"default": "over"
+		},
+		"pagination": {
+			"type": "string",
+			"enum": [
+				"dots",
+				"none"
+			],
+			"default": "dots"
+		},
+		"peek": {
+			"type": "boolean",
+			"default": false
+		},
+		"autoplay": {
+			"type": "boolean",
+			"default": false
+		},
+		"autoplayInterval": {
+			"type": "number",
+			"default": 5000
+		},
+		"arrowIcon": {
+			"type": "string",
+			"enum": [
+				"chevron",
+				"arrow"
+			]
+		},
+		"arrowShape": {
+			"type": "string",
+			"enum": [
+				"circle",
+				"square",
+				"none"
+			]
+		},
+		"arrowSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"arrowColor": {
+			"type": "string"
+		},
+		"arrowBackground": {
+			"type": "string"
+		},
+		"arrowColorHover": {
+			"type": "string"
+		},
+		"arrowBackgroundHover": {
+			"type": "string"
+		},
+		"dotStyle": {
+			"type": "string",
+			"enum": [
+				"dots",
+				"bars"
+			]
+		},
+		"dotSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"dotColor": {
+			"type": "string"
+		},
+		"dotActiveColor": {
+			"type": "string"
+		},
+		"columns": {
+			"type": [
+				"number",
+				"object"
+			],
+			"default": {
+				"desktop": 3,
+				"mobile": 1
+			}
+		},
+		"gap": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"rowGap": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cardStyle": {
+			"type": "string",
+			"default": "boxed"
+		},
+		"showImage": {
+			"type": "boolean",
+			"default": true
+		},
+		"imageRatio": {
+			"type": "string",
+			"default": "3-2",
+			"enum": [
+				"3-2",
+				"4-3",
+				"1-1",
+				"16-9",
+				"3-4"
+			]
+		},
+		"imageSize": {
+			"type": "string",
+			"default": "medium_large"
+		},
+		"titleTag": {
+			"type": "string",
+			"default": "h2"
+		},
+		"titleFontSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleLineHeight": {
+			"type": [
+				"number",
+				"string",
+				"object"
+			]
+		},
+		"titleTextTransform": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"showCategory": {
+			"type": "boolean",
+			"default": true
+		},
+		"categoryDivider": {
+			"type": "string",
+			"default": "|"
+		},
+		"showMeta": {
+			"type": "boolean",
+			"default": true
+		},
+		"showAuthor": {
+			"type": "boolean",
+			"default": true
+		},
+		"authorLabel": {
+			"type": "string",
+			"default": "By"
+		},
+		"showDate": {
+			"type": "boolean",
+			"default": true
+		},
+		"showExcerpt": {
+			"type": "boolean",
+			"default": true
+		},
+		"excerptWords": {
+			"type": "number"
+		},
+		"showReadMore": {
+			"type": "boolean",
+			"default": true
+		},
+		"readMoreText": {
+			"type": "string"
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"hideOnDesktop": {
+			"type": "boolean",
+			"default": false
+		},
+		"hideOnTablet": {
+			"type": "boolean",
+			"default": false
+		},
+		"hideOnMobile": {
+			"type": "boolean",
+			"default": false
+		},
+		"hideInRail": {
+			"type": "boolean"
+		},
+		"hideInDrawer": {
+			"type": "boolean"
+		},
+		"pushToEnd": {
+			"type": "boolean"
+		},
+		"marginBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cardBackground": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cardTranslateY": {
+			"type": "string"
+		},
+		"cardBorderBlockStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cardBorderInlineEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cardBorderBlockEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cardBorderInlineStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cardBorderColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cardRadiusStartStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cardRadiusStartEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cardRadiusEndStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cardRadiusEndEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cardPaddingBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cardPaddingBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cardPaddingInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cardPaddingInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"imageRadiusStartStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"imageRadiusStartEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"imageRadiusEndEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"imageRadiusEndStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleFontWeight": {
+			"type": [
+				"number",
+				"string",
+				"object"
+			]
+		},
+		"categoryColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"categoryFontSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"metaColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"metaFontSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"excerptColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"excerptFontSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"moreColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"moreFontSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cardBorderStyle": {
+			"type": "string"
+		},
+		"cardBorderWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cardBorderSides": {
+			"type": "string",
+			"enum": [
+				"linked",
+				"separate"
+			]
+		},
+		"cardBorderBlockStartColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cardBorderBlockStartStyle": {
+			"type": "string"
+		},
+		"cardBorderInlineEndColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cardBorderInlineEndStyle": {
+			"type": "string"
+		},
+		"cardBorderBlockEndColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cardBorderBlockEndStyle": {
+			"type": "string"
+		},
+		"cardBorderInlineStartColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cardBorderInlineStartStyle": {
+			"type": "string"
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php"
+}

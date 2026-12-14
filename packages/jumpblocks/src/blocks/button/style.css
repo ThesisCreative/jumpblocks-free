@@ -1,0 +1,544 @@
+/*
+ * Button base styles.
+ *
+ * Loaded via block.json's `style` field, so it reaches a page only when a button renders
+ * (Locked Decision 7). Everything visual here is either a reset or a token reference — no
+ * hardcoded design values.
+ *
+ * The text-decoration reset is load-bearing: the button is an <a>, so it inherits the
+ * underline theme.json sets on `elements.link`. Without this, every button ships underlined.
+ */
+
+/*
+ * The button cascade, expressed entirely in custom-property fallbacks: **block, then site global,
+ * then the shipped default**. Nothing here asks whether the block set a value — that question would
+ * be answered once in PHP and once in JavaScript, and the two would eventually disagree.
+ *
+ * `--jb-button-*` (single dash) is this instance; `--jb--button-*` (double) is the site-wide default
+ * from the Styles hub. A button that accepts the defaults emits **no instance rule at all**, which
+ * is why this model measured ~200 bytes for ten default buttons against ~5,100 for copying values
+ * into each one.
+ */
+.wp-block-jumpblocks-button {
+	/*
+	 * Flex, so the label sits in the middle of the 44px floor below. As `inline-block`, a button
+	 * whose padding and text came to less than the floor put the difference *under* the label —
+	 * text against the top edge (2026-11-16). The alignment below drives `justify-content` too, so a
+	 * left-aligned label still sits left.
+	 */
+	display: inline-flex;
+	align-items: center;
+	justify-content: var(
+		--jb-button-align,
+		var( --jb--button-preset-align, var( --jb--button-align, center ) )
+	);
+	cursor: pointer;
+
+	/*
+	 * **The label's alignment, centered unless the designer says otherwise.**
+	 *
+	 * It was only centered on `[data-jb-width='full']`, on the reasoning that an auto-width button
+	 * is shrink-to-fit and so has no spare room for alignment to matter in. That reasoning is wrong
+	 * wherever the button is a **flex item** — which is every button inside a Column, because a
+	 * Column is `display: flex`. A flex item is stretched to the cross size, so the button filled
+	 * the column with its label against the left edge, and `Auto` width did not mean auto.
+	 *
+	 * Measured on a real page: six buttons, every one the full width of its column, every label
+	 * left-aligned, `data-jb-width` unset on all six.
+	 */
+	text-align: var(
+		--jb-button-align,
+		var( --jb--button-preset-align, var( --jb--button-align, center ) )
+	);
+
+	/*
+	 * Load-bearing wherever a width is set, which is both cases the Layout tab offers.
+	 *
+	 * Under `content-box` a full-width button is its column *plus* its own padding, so it overflowed
+	 * by exactly the padding — measured at 736px inside a 672px column — and a fixed 180px button
+	 * came out 244px. A designer typing a number has to get that number.
+	 */
+	box-sizing: border-box;
+
+	/*
+	 * The reset is load-bearing — the button is an <a>, so it inherits the underline theme.json puts
+	 * on `elements.link`, and without this every button ships underlined. It is written as the
+	 * *fallback* of the designer's own value rather than as a separate declaration, so a chosen
+	 * underline is not left fighting the reset on source order.
+	 */
+	text-decoration: var( --jb-button-text-decoration, var( --jb--button-preset-text-decoration, var( --jb--button-text-decoration, none ) ) );
+
+	/*
+	 * ## Four steps, and the last two used to be one
+	 *
+	 * `instance → the user's type → the user's all-types → the type's shipped default → a literal`.
+	 *
+	 * Nine properties ship a per-type default — Primary is blue, Outline has a 1px edge — and those
+	 * were emitted into the same layer as a value the user set on one type. That put an opinion
+	 * nobody chose *above* an explicit choice, so setting one text color for every button did nothing
+	 * to Primary or Secondary: each shipped a default that outranked it.
+	 *
+	 * Properties with no shipped per-type default keep three steps. A fourth there would be a `var()`
+	 * that can never resolve. See `Styles\BaseLayer::preset_default_rules()`.
+	 */
+	background-color: var(
+		--jb-button-bg,
+		var(
+			--jb--button-preset-bg,
+			var( --jb--button-bg, var( --jb--button-preset-default-bg, transparent ) )
+		)
+	);
+	color: var(
+		--jb-button-color,
+		var(
+			--jb--button-preset-color,
+			var( --jb--button-color, var( --jb--button-preset-default-color, currentColor ) )
+		)
+	);
+	font-size: var( --jb-button-font-size, var( --jb--button-preset-font-size, var( --jb--button-font-size, inherit ) ) );
+
+	/*
+	 * The rest of the type axis, on the same three-step cascade. `inherit` rather than a literal is
+	 * the honest default for every one of these: an unstyled button should read as the text around
+	 * it, not as a shape with its own opinion about weight and tracking.
+	 */
+	font-family: var( --jb-button-font-family, var( --jb--button-preset-font-family, var( --jb--button-font-family, inherit ) ) );
+	font-weight: var( --jb-button-font-weight, var( --jb--button-preset-font-weight, var( --jb--button-font-weight, inherit ) ) );
+	line-height: var( --jb-button-line-height, var( --jb--button-preset-line-height, var( --jb--button-line-height, inherit ) ) );
+	letter-spacing: var( --jb-button-letter-spacing, var( --jb--button-preset-letter-spacing, var( --jb--button-letter-spacing, inherit ) ) );
+	text-transform: var( --jb-button-text-transform, var( --jb--button-preset-text-transform, var( --jb--button-text-transform, none ) ) );
+	font-style: var( --jb-button-font-style, var( --jb--button-preset-font-style, var( --jb--button-font-style, inherit ) ) );
+
+	/* A fixed width is responsive, so it arrives as a property rather than as a class. */
+	width: var( --jb-button-width, auto );
+
+	/*
+	 * Longhands, each reading its own instance property with the site global as the fallback.
+	 *
+	 * Not the `padding-block` shorthand fed from one value: that is the lie the v2 schema split
+	 * removed, and it would also put the instance rule at the same specificity as this one, leaving
+	 * source order to decide which wins. Every value arriving as a custom property keeps the whole
+	 * cascade inside a single rule, where it is decidable by reading.
+	 */
+	/*
+	 * Three steps, like every other button property: the instance, then the preset, then the site.
+	 *
+	 * The preset step is new. Padding used to be shared-only — one value for all four presets — and a
+	 * Link button therefore carried the same inline padding as a filled one, which is wrong by about
+	 * two thirds. It is now per preset *and* shared: set it at All to move every button, override it
+	 * under one preset to move that one.
+	 */
+	padding-block-start: var(
+		--jb-button-padding-block-start,
+		var( --jb--button-preset-padding-block-start, var( --jb--button-padding-block-start, 0 ) )
+	);
+	padding-block-end: var(
+		--jb-button-padding-block-end,
+		var( --jb--button-preset-padding-block-end, var( --jb--button-padding-block-end, 0 ) )
+	);
+	padding-inline-start: var(
+		--jb-button-padding-inline-start,
+		var( --jb--button-preset-padding-inline-start, var( --jb--button-padding-inline-start, 0 ) )
+	);
+	padding-inline-end: var(
+		--jb-button-padding-inline-end,
+		var( --jb--button-preset-padding-inline-end, var( --jb--button-padding-inline-end, 0 ) )
+	);
+
+	border-start-start-radius: var(
+		--jb-button-radius-ss,
+		var( --jb--button-preset-radius-ss, var(
+			--jb--button-radius-ss,
+			var( --jb--button-preset-default-radius-ss, 0 )
+		) )
+	);
+	border-start-end-radius: var(
+		--jb-button-radius-se,
+		var( --jb--button-preset-radius-se, var(
+			--jb--button-radius-se,
+			var( --jb--button-preset-default-radius-se, 0 )
+		) )
+	);
+	border-end-start-radius: var(
+		--jb-button-radius-es,
+		var( --jb--button-preset-radius-es, var(
+			--jb--button-radius-es,
+			var( --jb--button-preset-default-radius-es, 0 )
+		) )
+	);
+	border-end-end-radius: var(
+		--jb-button-radius-ee,
+		var( --jb--button-preset-radius-ee, var(
+			--jb--button-radius-ee,
+			var( --jb--button-preset-default-radius-ee, 0 )
+		) )
+	);
+
+	/*
+	 * State changes ease rather than snap.
+	 *
+	 * The state scope's entire value is hover and focus styling, and an instant jump makes a
+	 * carefully-chosen hover color read as a glitch. Only the properties a state can actually
+	 * change are listed — `all` would animate layout and fight the editor's own transitions.
+	 *
+	 * The duration is a custom property so a site can retune or disable it without new CSS, and the
+	 * reduced-motion rule below removes it outright for anyone who has asked for that.
+	 */
+	--jb-button-duration: var( --jb-button-transition, var( --jb--button-preset-transition, var( --jb--button-transition, var( --jb--transition-duration, 150ms ) ) ) );
+	--jb-button-ease: var( --jb-button-easing, var( --jb--button-preset-easing, var( --jb--button-easing, var( --jb--transition-easing, ease ) ) ) );
+
+	transition:
+		background-color var( --jb-button-duration ) var( --jb-button-ease ),
+		background-image var( --jb-button-duration ) var( --jb-button-ease ),
+		border-color var( --jb-button-duration ) var( --jb-button-ease ),
+		color var( --jb-button-duration ) var( --jb-button-ease ),
+		box-shadow var( --jb-button-duration ) var( --jb-button-ease ),
+		transform var( --jb-button-duration ) var( --jb-button-ease );
+
+	/*
+	 * A minimum height, which is a target-size decision rather than a decorative one — WCAG 2.5.5
+	 * asks for 44×44 CSS pixels and small buttons routinely miss it. Shipped unset so it stays the
+	 * site's decision; the hub's default supplies the 44.
+	 */
+	/*
+	 * The WCAG 2.5.5 floor, and it lives **here** now rather than as a hub default.
+	 *
+	 * It was a settings field whose shipped default supplied the 44. Removing the control removed
+	 * the default with it, and `auto` at the end of this chain would have quietly dropped the target
+	 * size on every button on every site — a control disappearing is a visible change, a floor
+	 * disappearing is not.
+	 *
+	 * As a stylesheet fallback it cannot be unset, only overridden by a block that means to.
+	 */
+	min-height: var(
+		--jb-button-min-height,
+		var( --jb--button-preset-min-height, var( --jb--button-min-height, 44px ) )
+	);
+
+	/*
+	 * Assembled here from simple properties, for the same reason the gradient is: `Styles\Value`
+	 * allow-lists by shape and refuses a composite it cannot judge.
+	 *
+	 * Every default is inert — a zero-size shadow in a transparent color paints nothing — so this
+	 * needs no gate, and an unset shadow is indistinguishable from no rule. That matters because
+	 * the parts are responsive, and a `data-` gate cannot say "set at desktop, unset at mobile"
+	 * (the lesson ADR-025 paid for).
+	 */
+	--jb-button-sx: var( --jb-button-shadow-x, var( --jb--button-preset-shadow-x, var( --jb--button-shadow-x, 0 ) ) );
+	--jb-button-sy: var( --jb-button-shadow-y, var( --jb--button-preset-shadow-y, var( --jb--button-shadow-y, 0 ) ) );
+	--jb-button-sb: var( --jb-button-shadow-blur, var( --jb--button-preset-shadow-blur, var( --jb--button-shadow-blur, 0 ) ) );
+	--jb-button-ss: var( --jb-button-shadow-spread, var( --jb--button-preset-shadow-spread, var( --jb--button-shadow-spread, 0 ) ) );
+	--jb-button-sc: var( --jb-button-shadow-color, var( --jb--button-preset-shadow-color, var( --jb--button-shadow-color, rgb( 20 22 26 / 22% ) ) ) );
+	/* A shadow with sizes and no color draws in the panel's default grey (2026-11-19); it was
+	   transparent, so choosing a preset showed nothing. With no sizes it still paints nothing. */
+
+	box-shadow:
+		var( --jb-button-sx ) var( --jb-button-sy )
+		var( --jb-button-sb ) var( --jb-button-ss )
+		var( --jb-button-sc );
+
+	/*
+	 * Identity by default, for the same reason: unset must be indistinguishable from no rule.
+	 *
+	 * Four steps, like every other button property: instance, then the site's preset, then the
+	 * site's all-presets value, then nothing. The preset step was missing while lift and scale were
+	 * block-only settings, and adding them to the settings panel is what revealed it —
+	 * `verify:blocks` refuses a preset-scoped field the stylesheet never reads.
+	 */
+	transform: translateY(
+			var(
+				--jb-button-translate-y,
+				var( --jb--button-preset-translate-y, var( --jb--button-translate-y, 0 ) )
+			)
+		)
+		scale(
+			var( --jb-button-scale, var( --jb--button-preset-scale, var( --jb--button-scale, 1 ) ) )
+		);
+
+	border-color: var(
+		--jb-button-border-color,
+		var( --jb--button-preset-border-color, var(
+			--jb--button-border-color,
+			var( --jb--button-preset-default-border-color, currentColor )
+		) )
+	);
+	border-style: var(
+		--jb-button-border-style,
+		var( --jb--button-preset-border-style, var(
+			--jb--button-border-style,
+			var( --jb--button-preset-default-border-style, none )
+		) )
+	);
+	border-width: var(
+		--jb-button-border-width,
+		var( --jb--button-preset-border-width, var(
+			--jb--button-border-width,
+			var( --jb--button-preset-default-border-width, 0 )
+		) )
+	);
+}
+
+/*
+ * The background type.
+ *
+ * Composed here rather than in PHP because `Styles\Value` allow-lists by shape and refuses
+ * composites — the same reason the Row builds its gradient in CSS from simple properties. The stops
+ * arrive as custom properties, so they can differ per state; the *type* arrives as a gate, because
+ * CSS cannot rewrite an attribute on hover.
+ *
+ * Until this shipped, neither `gradient` nor `none` reached the page at all: the control offered
+ * three options and the renderer honored one.
+ *
+ * **Placed above the `:hover` rule deliberately.** These are the same specificity as it, so source
+ * order decides — and an outline or link button with a hover fill is an ordinary design. Below the
+ * hover rule, `none` would have silently won and that fill would never have appeared.
+ */
+.wp-block-jumpblocks-button[ data-background='none' ] {
+	background-color: transparent;
+	background-image: none;
+}
+
+.wp-block-jumpblocks-button[ data-background='gradient' ] {
+	background-image: linear-gradient(
+		var( --jb-button-grad-angle, var( --jb--button-preset-grad-angle, var( --jb--button-grad-angle, var( --jb--grad-button-angle, 180deg ) ) ) ),
+		var( --jb-button-grad-from, var( --jb--button-preset-grad-from, var( --jb--button-grad-from, var( --jb--grad-button-from, var( --jb--color--primary ) ) ) ) )
+			var( --jb-button-grad-from-pos, var( --jb--button-preset-grad-from-pos, var( --jb--button-grad-from-pos, 0% ) ) ),
+		var( --jb-button-grad-to, var( --jb--button-preset-grad-to, var( --jb--button-grad-to, var( --jb--grad-button-to, var( --jb--color--secondary ) ) ) ) )
+			var( --jb-button-grad-to-pos, var( --jb--button-preset-grad-to-pos, var( --jb--button-grad-to-pos, 100% ) ) )
+	);
+}
+
+/*
+ * The middle stop (ADR-106), only where one is stored. Unset in a state, it falls back to the even
+ * mix of the two ends, so a hover that sets no middle color still paints a two-tone blend.
+ */
+.wp-block-jumpblocks-button[ data-background='gradient' ][ data-gradient-via ] {
+	background-image: linear-gradient(
+		var( --jb-button-grad-angle, var( --jb--button-preset-grad-angle, var( --jb--button-grad-angle, var( --jb--grad-button-angle, 180deg ) ) ) ),
+		var( --jb-button-grad-from, var( --jb--button-preset-grad-from, var( --jb--button-grad-from, var( --jb--grad-button-from, var( --jb--color--primary ) ) ) ) )
+			var( --jb-button-grad-from-pos, var( --jb--button-preset-grad-from-pos, var( --jb--button-grad-from-pos, 0% ) ) ),
+		var( --jb-button-grad-via, color-mix( in srgb, var( --jb-button-grad-from, var( --jb--button-preset-grad-from, var( --jb--button-grad-from, var( --jb--grad-button-from, var( --jb--color--primary ) ) ) ) ) 50%, var( --jb-button-grad-to, var( --jb--button-preset-grad-to, var( --jb--button-grad-to, var( --jb--grad-button-to, var( --jb--color--secondary ) ) ) ) ) ) ) var( --jb-button-grad-via-pos, 50% ),
+		var( --jb-button-grad-to, var( --jb--button-preset-grad-to, var( --jb--button-grad-to, var( --jb--grad-button-to, var( --jb--color--secondary ) ) ) ) )
+			var( --jb-button-grad-to-pos, var( --jb--button-preset-grad-to-pos, var( --jb--button-grad-to-pos, 100% ) ) )
+	);
+}
+
+/* Radial has no angle — the panel hides the control, and the rule ignores the property. */
+.wp-block-jumpblocks-button[ data-background='gradient' ][ data-gradient-type='radial' ] {
+	background-image: radial-gradient(
+		circle at center,
+		var( --jb-button-grad-from, var( --jb--button-preset-grad-from, var( --jb--button-grad-from, var( --jb--grad-button-from, var( --jb--color--primary ) ) ) ) )
+			var( --jb-button-grad-from-pos, var( --jb--button-preset-grad-from-pos, var( --jb--button-grad-from-pos, 0% ) ) ),
+		var( --jb-button-grad-to, var( --jb--button-preset-grad-to, var( --jb--button-grad-to, var( --jb--grad-button-to, var( --jb--color--secondary ) ) ) ) )
+			var( --jb-button-grad-to-pos, var( --jb--button-preset-grad-to-pos, var( --jb--button-grad-to-pos, 100% ) ) )
+	);
+}
+
+.wp-block-jumpblocks-button[ data-background='gradient' ][ data-gradient-type='radial' ][ data-gradient-via ] {
+	background-image: radial-gradient(
+		circle at center,
+		var( --jb-button-grad-from, var( --jb--button-preset-grad-from, var( --jb--button-grad-from, var( --jb--grad-button-from, var( --jb--color--primary ) ) ) ) )
+			var( --jb-button-grad-from-pos, var( --jb--button-preset-grad-from-pos, var( --jb--button-grad-from-pos, 0% ) ) ),
+		var( --jb-button-grad-via, color-mix( in srgb, var( --jb-button-grad-from, var( --jb--button-preset-grad-from, var( --jb--button-grad-from, var( --jb--grad-button-from, var( --jb--color--primary ) ) ) ) ) 50%, var( --jb-button-grad-to, var( --jb--button-preset-grad-to, var( --jb--button-grad-to, var( --jb--grad-button-to, var( --jb--color--secondary ) ) ) ) ) ) ) var( --jb-button-grad-via-pos, 50% ),
+		var( --jb-button-grad-to, var( --jb--button-preset-grad-to, var( --jb--button-grad-to, var( --jb--grad-button-to, var( --jb--color--secondary ) ) ) ) )
+			var( --jb-button-grad-to-pos, var( --jb--button-preset-grad-to-pos, var( --jb--button-grad-to-pos, 100% ) ) )
+	);
+}
+
+/*
+ * A transition is a preference, not a decoration: anyone who has asked their OS for less motion has
+ * asked for this too. Removed rather than shortened — a 1ms transition is still a transition.
+ */
+@media ( prefers-reduced-motion: reduce ) {
+	.wp-block-jumpblocks-button {
+		transition: none;
+
+		/*
+		 * The transform goes too, not just its transition. Removing only the transition would leave
+		 * a hover lift that *snaps* into place — which is more motion at once, not less, and is the
+		 * opposite of what was asked for.
+		 */
+		transform: none;
+	}
+}
+
+/*
+ * Hover only takes the global when the site sets one. Left unset it resolves to the button's own
+ * background, so a button keeps its appearance rather than falling back to something arbitrary —
+ * the same rule the state envelope applies, expressed in CSS.
+ */
+/*
+ * There is no hover rule for color here any more, and its absence is the point.
+ *
+ * Both scales redefine the *same* properties under `:hover` — the site's preset through
+ * `[data-preset]:hover` in the base layer, the block through its own instance rule — so the
+ * declarations above pick the hover value up without a second declaration to keep in step. The
+ * previous version restated the whole fallback chain a second time, which is two places to get one
+ * cascade right.
+ *
+ * An unset hover resolves to the resting value for the same reason it always did: nothing is
+ * declared, so the resting declaration stands.
+ */
+.wp-block-jumpblocks-button:hover,
+.wp-block-jumpblocks-button:focus {
+	text-decoration: var( --jb-button-text-decoration, var( --jb--button-preset-text-decoration, var( --jb--button-text-decoration, none ) ) );
+}
+
+/*
+ * The focus ring (ADR-026 §1). Accessibility is a launch requirement, so this ships **on** with a
+ * real, visible default rather than as something a site has to remember to switch on.
+ *
+ * `outline` rather than `border`: it takes no space in layout, so a ring appearing on focus cannot
+ * reflow the page, and modern browsers follow `border-radius` with it — a ring on a pill is a pill.
+ *
+ * `:focus-visible` rather than `:focus`, so a mouse click leaves no ring behind and keyboard
+ * navigation does. The three-step fallback is the same cascade as everything else, which means a
+ * site can restyle the ring from the hub and a single button can still overrule it.
+ *
+ * Never write `outline: none` here. Turning the ring off stays possible as an explicit, visible user
+ * choice — that is a deliberate override (ADR-007), not a default anyone should inherit silently.
+ */
+.wp-block-jumpblocks-button:focus-visible {
+	/*
+	 * The shipped default is the site's **text** color, not `currentColor`, and the difference is
+	 * the whole point of the ring.
+	 *
+	 * `currentColor` on a Primary button is its *label* color — white on a dark fill. The ring is
+	 * drawn 2px **outside** the button, where the backdrop is the page, so a white ring on a white
+	 * page is an invisible focus indicator: measured, and exactly the WCAG 2.4.11 defect this whole
+	 * decision exists to remove. It would have shipped the original bug in a new place.
+	 *
+	 * `color.contrast` is the one token with a documented contrast guarantee — the token schema
+	 * requires it to pass AA against `color.base` — so it is the only honest default here.
+	 */
+	outline-color: var(
+		--jb-button-outline-color,
+		var(
+			--jb--button-preset-outline-color,
+			var( --jb--focus-color, var( --jb--button-outline-color, var( --jb--color--contrast, currentColor ) ) )
+		)
+	);
+	outline-style: var(
+		--jb-button-outline-style,
+		var( --jb--button-preset-outline-style, var( --jb--focus-style, var( --jb--button-outline-style, solid ) ) )
+	);
+	outline-width: var(
+		--jb-button-outline-width,
+		var( --jb--button-preset-outline-width, var( --jb--focus-width, var( --jb--button-outline-width, 2px ) ) )
+	);
+	outline-offset: var(
+		--jb-button-outline-offset,
+		var( --jb--button-preset-outline-offset, var( --jb--focus-offset, var( --jb--button-outline-offset, 2px ) ) )
+	);
+
+	/*
+	 * The site's Glow focus style (Styles › Focus): a halo stacked on the button's own shadow, not
+	 * in place of it. No glow is a transparent zero shadow, which draws nothing.
+	 */
+	box-shadow:
+		var( --jb--focus-glow, 0 0 #0000 ),
+		var( --jb-button-sx ) var( --jb-button-sy )
+		var( --jb-button-sb ) var( --jb-button-ss )
+		var( --jb-button-sc );
+}
+
+/*
+ * Full width is a structural change rather than a value: the button stops being inline, so it takes
+ * an attribute the stylesheet keys off instead of a custom property. It was previously applied in
+ * the editor and nowhere else — see the note in render.php.
+ */
+.wp-block-jumpblocks-button[ data-jb-width='full' ] {
+	display: flex;
+	width: 100%;
+
+	/* Centering now comes from the base rule, so a full-width button can be told to do otherwise. */
+}
+
+/*
+ * **Placement inside a Column, which is the reason `Auto` was not auto.**
+ *
+ * A Column is `display: flex; flex-direction: column`, so a button in one is a flex item: the
+ * browser blockifies its `inline-block` and `align-items: normal` stretches it to the column's
+ * width. Our own `display: inline-block` was being silently defeated — a declaration that looks
+ * load-bearing and is dead (ADR-029), and a Width control that reported `Auto` while rendering
+ * full.
+ *
+ * `align-self` is what a flex container actually listens to, and it takes the *same* custom
+ * property as the text alignment above with a **different fallback**: `start`, because a button
+ * that hugs its label belongs where the text before it started, while a label inside a box belongs
+ * in the middle of it. One control, two honest defaults.
+ *
+ * Scoped to a direct child of a Column on purpose. `jumpblocks/buttons` is also a flex container,
+ * and in a row-direction group `align-self` is the *vertical* axis — an unscoped rule there would
+ * quietly replace the group's `align-items: center` with a top alignment.
+ */
+.jb-column-block > .wp-block-jumpblocks-button {
+	align-self: var(
+		--jb-button-align,
+		var( --jb--button-preset-align, var( --jb--button-align, start ) )
+	);
+}
+
+/*
+ * The icon.
+ *
+ * The same `--jb-icon-*` properties Text+ reads, because it is the same icon — one set of names,
+ * scoped by the rule that reads them rather than by a longer name nobody would remember. Sized in
+ * `em` by default so it tracks the button's own type rather than freezing at whatever the label
+ * happened to be when it was placed.
+ *
+ * The badge treatment Text+ offers is deliberately absent: a button already is a box, and a badge
+ * inside it would be a box in a box (ADR-023).
+ */
+.wp-block-jumpblocks-button .jb-icon {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	/* Instance, then the site's button-icon default, then "match the label". */
+	width: var( --jb-icon-size, var( --jb--button-preset-icon-size, var( --jb--button-icon-size, 1em ) ) );
+	height: var( --jb-icon-size, var( --jb--button-preset-icon-size, var( --jb--button-icon-size, 1em ) ) );
+	color: var( --jb-icon-color, var( --jb--button-preset-icon-color, var( --jb--button-icon-color, currentColor ) ) );
+
+	/*
+	 * `-0.125em` is the usual optical correction: an SVG box sits on the baseline while a glyph's
+	 * visual center sits above it, so a strictly baseline-aligned icon reads as sitting low. Fixed
+	 * here rather than offered as a control — see the note on `verticalAlign` in
+	 * `shared/sections/icon.js`.
+	 */
+	vertical-align: -0.125em;
+}
+
+.wp-block-jumpblocks-button[ data-jb-icon='before' ] .jb-icon {
+	margin-inline-end: var( --jb-icon-gap, var( --jb--button-preset-icon-gap, var( --jb--button-icon-gap, 0.4em ) ) );
+}
+
+.wp-block-jumpblocks-button[ data-jb-icon='after' ] .jb-icon {
+	margin-inline-start: var( --jb-icon-gap, var( --jb--button-preset-icon-gap, var( --jb--button-icon-gap, 0.4em ) ) );
+}
+
+/*
+ * Icon above the label (disco-adv button-01, client review JB-3: phone action bars). The button turns
+ * into a column; Horizontal still places the pair, now on the cross axis.
+ */
+.wp-block-jumpblocks-button[ data-jb-icon='top' ] {
+	flex-direction: column;
+	align-items: var(
+		--jb-button-align,
+		var( --jb--button-preset-align, var( --jb--button-align, center ) )
+	);
+	justify-content: center;
+}
+
+.wp-block-jumpblocks-button[ data-jb-icon='top' ] .jb-icon {
+	margin-block-end: var( --jb-icon-gap, var( --jb--button-preset-icon-gap, var( --jb--button-icon-gap, 0.25em ) ) );
+}
+
+/*
+ * A custom icon takes its width from its own viewBox (ADR-097): height is the icon size, and an
+ * `<svg>` with a viewBox and `width: auto` sizes itself to that ratio, so a 10×20 mark is not
+ * centered in a square of empty space. Lucide icons never carry the attribute.
+ */
+.wp-block-jumpblocks-button .jb-icon[ data-jb-icon-fit ] {
+	width: auto;
+}

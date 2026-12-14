@@ -1,0 +1,296 @@
+/**
+ * Posts. ADR-047.
+ *
+ * The block owns a grid and a card; everything inside the card is type, and type is the site's
+ * (ADR-046). So nothing here is painted or sized outright — every color and size below is
+ * `var( --jb-posts-…, <the site's answer> )`. Unset, a card inherits the Typography section a
+ * designer just spent time in; set, the block's own value wins. The fallback *is* the policy.
+ *
+ * Every `--jb-posts-*` name is emitted by `render.php` from a map mirrored in `styles.js`; the two
+ * are compared by `tools/verify-blocks.php`.
+ */
+
+@import '../../shared/carousel.css';
+
+.jb-posts {
+	display: grid;
+
+	/*
+	 * The block's own outer spacing, applied where no theme can out-specify it (ADR-029 / ADR-030).
+	 *
+	 * A theme's `.entry-content > *` beats a single class outright, so a margin written as a plain
+	 * declaration here is discarded on exactly the third-party themes this plugin exists to work on.
+	 * The value arrives as a property a theme cannot assign, and is applied once with `!important`.
+	 */
+	margin-block-start: var( --jb-posts-margin-block-start, 0 ) !important;
+	margin-block-end: var( --jb-posts-margin-block-end, 0 ) !important;
+	margin-inline-start: var( --jb-posts-margin-inline-start, 0 ) !important;
+	margin-inline-end: var( --jb-posts-margin-inline-end, 0 ) !important;
+
+	/*
+	 * Straight on the page, a structural block takes the Layout width (the columns' width, ADR-127), so
+	 * it lines up with a Row's columns (ADR-123; QA 2026-11-20). Inside a column it is narrower than
+	 * that anyway. `!important` for the same reason as the Row's (ADR-029): a theme's content rule.
+	 *
+	 * Centered on the page by the layout it sits in (core's constrained layout), never by auto side
+	 * margins here: in a Column, which is a flex container, those shrink the block to its content.
+	 */
+	max-width: var( --jb--widths--medium, 64rem ) !important;
+
+	/*
+	 * Columns as a custom property so one declaration serves every breakpoint: `Styles\Generator`
+	 * emits the responsive values as media queries against this name, and the grid never has to be
+	 * restated.
+	 */
+	grid-template-columns: repeat( var( --jb-posts-columns, 3 ), minmax( 0, 1fr ) );
+	gap: var( --jb-posts-gap, var( --jb--spacing--large, 2rem ) );
+	/* Row gap down, Gap across; unset, Gap serves both as before (disco-adv posts-02). */
+	row-gap: var( --jb-posts-row-gap, var( --jb-posts-gap, var( --jb--spacing--large, 2rem ) ) );
+}
+
+/* A carousel (shared/carousel.css): this block's own names for what it reads. */
+.jb-posts.jb-carousel {
+	--jb-carousel-columns: var( --jb-posts-columns, 3 );
+	--jb-carousel-gap: var( --jb-posts-gap, var( --jb--spacing--large, 2rem ) );
+	--jb-carousel-arrow-size: var( --jb-posts-arrow-size );
+	--jb-carousel-arrow-color: var( --jb-posts-arrow-color );
+	--jb-carousel-arrow-bg: var( --jb-posts-arrow-bg );
+	--jb-carousel-arrow-color-hover: var( --jb-posts-arrow-color-hover );
+	--jb-carousel-arrow-bg-hover: var( --jb-posts-arrow-bg-hover );
+	--jb-carousel-dot-size: var( --jb-posts-dot-size );
+	--jb-carousel-dot-color: var( --jb-posts-dot-color );
+	--jb-carousel-dot-active-color: var( --jb-posts-dot-active-color );
+}
+
+/*
+ * A scroller clips what leaves it: this is room for a card's shadow and its lift on hover. Real space, never
+ * taken back with a negative margin: that laid the track over whatever sat above it (another carousel's dots, a
+ * link), which then could not be clicked.
+ */
+.jb-posts.jb-carousel > .jb-carousel__viewport > .jb-carousel__track {
+	padding-block: 12px;
+}
+
+/*
+ * One column on a phone — for a block with no instance CSS at all, and only that.
+ *
+ * The mobile default lives in `block.json` as `columns: { desktop: 3, mobile: 1 }`, not here, and
+ * the distinction is the whole point. Instance CSS prints in `wp_footer`, *later* in the document
+ * than this stylesheet, and `.jb-posts-abc123` ties `.jb-posts` on specificity — so a later,
+ * unconditional `--jb-posts-columns: 3` beats this media query outright. Written here alone, the
+ * rule silently did nothing for every block that had columns set, which is every block: the
+ * attribute has a default, so the value is always emitted.
+ *
+ * What is left for this rule to do is the case where there is no instance rule to lose to — a
+ * block whose `uniqueId` never resolved. Rare, and worth one media query.
+ */
+@media ( max-width: 767px ) {
+	.jb-posts {
+		--jb-posts-columns: 1;
+	}
+}
+
+.jb-posts__card {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+
+	/* Lift on hover (QA 2026-11-20): a negative value moves up, as the Button's does. */
+	transition: transform var( --jb--transition-duration, 200ms ) var( --jb--transition-easing, ease );
+
+	/*
+	 * The card's own surface, in both styles.
+	 *
+	 * A border set to nothing still has to compute: `border-style` is `solid` unconditionally and
+	 * the width defaults to `0`, so an unset border is invisible rather than absent. Declaring the
+	 * style only when a width exists would take a second selector to say something CSS already
+	 * says for free.
+	 */
+	border-block-start-style: var( --jb-posts-card-border-bs-style, var( --jb-posts-card-border-style, solid ) );
+	border-inline-end-style: var( --jb-posts-card-border-ie-style, var( --jb-posts-card-border-style, solid ) );
+	border-block-end-style: var( --jb-posts-card-border-be-style, var( --jb-posts-card-border-style, solid ) );
+	border-inline-start-style: var( --jb-posts-card-border-is-style, var( --jb-posts-card-border-style, solid ) );
+	border-block-start-color: var( --jb-posts-card-border-bs-color, var( --jb-posts-card-border-color, transparent ) );
+	border-inline-end-color: var( --jb-posts-card-border-ie-color, var( --jb-posts-card-border-color, transparent ) );
+	border-block-end-color: var( --jb-posts-card-border-be-color, var( --jb-posts-card-border-color, transparent ) );
+	border-inline-start-color: var( --jb-posts-card-border-is-color, var( --jb-posts-card-border-color, transparent ) );
+	border-block-start-width: var( --jb-posts-card-border-bs, 0 );
+	border-inline-end-width: var( --jb-posts-card-border-ie, 0 );
+	border-block-end-width: var( --jb-posts-card-border-be, 0 );
+	border-inline-start-width: var( --jb-posts-card-border-is, 0 );
+	border-start-start-radius: var( --jb-posts-card-radius-ss, var( --jb-posts-card-radius, 0 ) );
+	border-start-end-radius: var( --jb-posts-card-radius-se, var( --jb-posts-card-radius, 0 ) );
+	border-end-start-radius: var( --jb-posts-card-radius-es, var( --jb-posts-card-radius, 0 ) );
+	border-end-end-radius: var( --jb-posts-card-radius-ee, var( --jb-posts-card-radius, 0 ) );
+}
+
+/*
+ * Boxed gives the card a surface; plain leaves it on the page.
+ *
+ * The surface uses the site's own tokens rather than a gray of its own, so a card sits on the site's
+ * palette rather than announcing that a plugin drew it.
+ */
+.jb-posts[ data-jb-style='boxed' ] .jb-posts__card {
+	overflow: hidden;
+
+	/*
+	 * `--jb-posts-card-radius` as the middle term, so the boxed default survives being overridden
+	 * one corner at a time: an instance that sets only the top-left keeps the medium radius on the
+	 * other three instead of dropping them to zero.
+	 */
+	--jb-posts-card-radius: var( --jb--radius--medium, 0.5rem );
+
+	background: var( --jb-posts-card-bg, var( --jb--color--base, #fff ) );
+	box-shadow: 0 1px 3px rgb( 20 22 26 / 8% );
+}
+
+.jb-posts__card {
+	background: var( --jb-posts-card-bg, transparent );
+}
+
+.jb-posts[ data-jb-style='boxed' ] .jb-posts__body {
+	padding-block: var( --jb-posts-card-pad-bs, var( --jb--card-padding, var( --jb--spacing--xs, 1rem ) ) )
+		var( --jb-posts-card-pad-be, var( --jb--spacing--xs, 1rem ) );
+	padding-inline: var( --jb-posts-card-pad-is, var( --jb--card-padding, var( --jb--spacing--xs, 1rem ) ) )
+		var( --jb-posts-card-pad-ie, var( --jb--spacing--xs, 1rem ) );
+}
+
+/* Plain cards have no padding until one is asked for — that is what makes them plain. */
+.jb-posts[ data-jb-style='plain' ] .jb-posts__body {
+	padding-block: var( --jb-posts-card-pad-bs, 0 ) var( --jb-posts-card-pad-be, 0 );
+	padding-inline: var( --jb-posts-card-pad-is, 0 ) var( --jb-posts-card-pad-ie, 0 );
+}
+
+.jb-posts__media {
+	display: block;
+	overflow: hidden;
+	border-start-start-radius: var( --jb-posts-image-radius-ss, 0 );
+	border-start-end-radius: var( --jb-posts-image-radius-se, 0 );
+	border-end-end-radius: var( --jb-posts-image-radius-ee, 0 );
+	border-end-start-radius: var( --jb-posts-image-radius-es, 0 );
+}
+
+/*
+ * The ratio is the *frame's*, and the image fills it.
+ *
+ * `aspect-ratio` on the link rather than the image, so a portrait and a landscape photograph produce
+ * the same card height — which is the entire reason a ratio control exists. `object-fit` then does
+ * the cropping that a grid of mixed source images needs.
+ */
+.jb-posts__media[ data-ratio='3-2' ] { aspect-ratio: 3 / 2; }
+.jb-posts__media[ data-ratio='4-3' ] { aspect-ratio: 4 / 3; }
+.jb-posts__media[ data-ratio='1-1' ] { aspect-ratio: 1 / 1; }
+.jb-posts__media[ data-ratio='16-9' ] { aspect-ratio: 16 / 9; }
+.jb-posts__media[ data-ratio='3-4' ] { aspect-ratio: 3 / 4; }
+
+.jb-posts__image {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.jb-posts__body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 0.5em;
+	min-width: 0;
+}
+
+.jb-posts__categories,
+.jb-posts__meta {
+	margin: 0;
+}
+
+.jb-posts__categories {
+	color: var( --jb-posts-category-color, inherit );
+	font-size: var( --jb-posts-category-font-size, 0.8125em );
+}
+
+.jb-posts__meta {
+	color: var( --jb-posts-meta-color, inherit );
+	font-size: var( --jb-posts-meta-font-size, 0.8125em );
+}
+
+/*
+ * The title's color, size, weight and line-height are unset by default, so an `h3` in a card is the
+ * site's `h3` — the whole point of ADR-046's type layer, and `BaseLayer::TEXT_SELECTORS` names the
+ * title beside Text for it (F63).
+ *
+ * They used to be declared here with `inherit` as the fallback, which was not the site's heading at
+ * all: an unset title took the card's body size, and a set heading role could not reach it. So each
+ * is now declared only when the block sets it, behind a gate `render.php` (and the canvas) writes,
+ * at two classes so the block's own value beats the site's role.
+ */
+.jb-posts__title {
+	margin: 0;
+	text-transform: var( --jb-posts-title-text-transform, none );
+}
+
+.jb-posts[ data-title-color ] .jb-posts__title {
+	color: var( --jb-posts-title-color );
+}
+
+.jb-posts[ data-title-size ] .jb-posts__title {
+	font-size: var( --jb-posts-title-font-size );
+}
+
+.jb-posts[ data-title-weight ] .jb-posts__title {
+	font-weight: var( --jb-posts-title-font-weight );
+}
+
+.jb-posts[ data-title-leading ] .jb-posts__title {
+	line-height: var( --jb-posts-title-line-height );
+}
+
+/*
+ * The card's links carry no color of their own. A title is a heading, and a heading's color is the
+ * site's to set — a block that painted it would override the Typography section from a place nobody
+ * would think to look.
+ */
+.jb-posts__title a,
+.jb-posts__category {
+	color: inherit;
+	text-decoration: none;
+}
+
+.jb-posts__title a:hover,
+.jb-posts__category:hover {
+	text-decoration: underline;
+}
+
+.jb-posts__excerpt {
+	margin: 0;
+	color: var( --jb-posts-excerpt-color, inherit );
+	font-size: var( --jb-posts-excerpt-font-size, inherit );
+}
+
+.jb-posts__divider {
+	margin: 0 0.4em;
+}
+
+.jb-posts__more {
+	margin-block-start: auto;
+	padding-block-start: 0.5em;
+	color: var( --jb-posts-more-color, inherit );
+	font-size: var( --jb-posts-more-font-size, 0.8125em );
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+/* A card that holds the pointer, or keyboard focus on its link, rises by its Lift. */
+.jb-posts__card:hover,
+.jb-posts__card:focus-within {
+	transform: translateY( var( --jb-posts-card-translate-y, 0 ) );
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.jb-posts__card {
+		transition: none;
+	}
+
+	.jb-posts__card:hover,
+	.jb-posts__card:focus-within {
+		transform: none;
+	}
+}

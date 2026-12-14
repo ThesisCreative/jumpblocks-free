@@ -1,0 +1,1099 @@
+/**
+ * Header Setup's wizard (ADR-129). Both dialects come from the settings UI library: `.jb-ui` (the
+ * editor dialect) and `.jb-ui--safe` (Jumpstarter's screens). This file lays the wizard out and
+ * draws only what the library does not have: the step bar, the preview pane, the gallery, Review.
+ *
+ * Drawn as Site Setup's takeover (Michael, 2026-11-24: "it feels separate from the rest of the UI"):
+ * a dark masthead whose pills are the steps, then a tinted frame holding the 440px question column
+ * beside the preview, with Back · Create pinned at its foot so the buttons never scroll away. The
+ * same colors as `jumpstarter-theme/src/setup/style.css` (the takeover), copied, not imported: the
+ * plugin never depends on the theme. In Site Setup the takeover draws the masthead and the footer
+ * itself, so only the frame is this file's there (`.is-setup`, below).
+ */
+
+.jb-hs {
+	--jb-hs-gap: 24px;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	color: var( --jb-ui-text, #1e1e1e );
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+	font-size: 13px;
+}
+
+/* ----- masthead: the steps as pills ----- */
+
+.jb-hs:not( .is-setup ) {
+	gap: 0;
+}
+
+/*
+ * The ribbon: the Jumpstarter admin frame's gradient loop (`Admin\Frame::ribbon()`), drawn behind the
+ * masthead's right end as it is there, with the brand blue glowing in that corner (Michael,
+ * 2026-11-24: "give this some more color"). Copied, not imported, as the colors are.
+ */
+.jb-hs {
+	--jb-hs-ribbon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='150' viewBox='0 0 600 190' preserveAspectRatio='xMaxYMid slice' opacity='.45'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23BACAD9'/%3E%3Cstop offset='.42' stop-color='%23DCE6EF'/%3E%3Cstop offset='.58' stop-color='%233DB8E9'/%3E%3Cstop offset='1' stop-color='%230B5C99'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='translate(230 44) rotate(-14) scale(0.651)' fill='none' stroke-width='26'%3E%3Cpath d='M0 0 C58 -66 150 -64 150 0 C150 64 58 66 0 0 C-58 -66 -150 -64 -150 0 C-150 64 -58 66 0 0 Z' stroke='url(%23g)'/%3E%3C/g%3E%3C/svg%3E");
+	--jb-hs-glow: radial-gradient( 55% 140% at 100% 0%, rgba( 61, 184, 233, 0.2 ), transparent 70% );
+}
+
+.jb-hs-mast {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 16px;
+	padding: 12px 16px 12px 8px;
+	overflow-x: auto;
+	background: var( --jb-hs-ribbon ) no-repeat right top / 760px 150px, var( --jb-hs-glow ), #1d2327;
+	color: #fff;
+}
+
+.jb-hs-steps ol {
+	display: flex;
+	gap: 4px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.jb-hs-steps button {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	height: 34px;
+	padding: 0 14px;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: #c3c4c7;
+	font: inherit;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.jb-hs-steps button:hover {
+	background: rgba( 255, 255, 255, 0.06 );
+	color: #fff;
+}
+
+.jb-hs-steps button[aria-current="step"] {
+	background: #f3f6f9;
+	box-shadow: 0 4px 12px rgba( 0, 0, 0, 0.35 );
+	color: #1a1f27;
+	font-weight: 600;
+}
+
+.jb-hs-steps__num {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 18px;
+	height: 18px;
+	border: 1px solid currentColor;
+	border-radius: 50%;
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.jb-hs-steps [aria-current="step"] .jb-hs-steps__num {
+	border: 1.5px solid #0b5c99;
+	color: #0b5c99;
+}
+
+/* Finished steps: a check on brand blue, as Site Setup's. */
+.jb-hs-steps .is-done .jb-hs-steps__num {
+	border: 0;
+	background: #0b5c99;
+	color: #fff;
+}
+
+.jb-hs-steps button:focus-visible {
+	outline: 2px solid #3db8e9;
+	outline-offset: 1px;
+}
+
+.jb-hs-link:focus-visible,
+.jb-hs-title:focus-visible {
+	outline: 2px solid var( --jb-ui-acc );
+	outline-offset: 2px;
+}
+
+/* ----- the frame: questions, preview, footer ----- */
+
+.jb-hs-shell {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.jb-hs:not( .is-setup ) .jb-hs-shell {
+	background: var( --js-pane );
+}
+
+.jb-hs:not( .is-setup ) .jb-hs-body {
+	padding: 24px 28px;
+	background: #fff;
+}
+
+.jb-hs:not( .is-setup ) .jb-hs-body.is-split {
+	display: grid;
+	grid-template-columns: 440px minmax( 0, 1fr );
+	align-items: stretch;
+	padding: 0;
+	background: transparent;
+}
+
+.jb-hs:not( .is-setup ) .jb-hs-body.is-split > .jb-hs-questions {
+	padding: 28px;
+	border-inline-end: 1px solid var( --js-line );
+	background: var( --js-ground );
+}
+
+.jb-hs:not( .is-setup ) .jb-hs-body.is-split > .jb-hs-preview {
+	padding: 0 22px 22px;
+}
+
+.jb-hs-finish {
+	flex: 1;
+	padding: 28px;
+	overflow: auto;
+	background: #fff;
+}
+
+/* ----- body ----- */
+
+.jb-hs-questions {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	min-width: 0;
+}
+
+.jb-hs-eyebrow {
+	margin: 0 0 -8px;
+	color: #757575;
+	font-size: 11px;
+	font-weight: 500;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.jb-hs-title {
+	margin: 0;
+	font-family: var( --js-title-font );
+	font-size: 26px;
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+.jb-hs-intro {
+	margin: -6px 0 6px;
+	color: var( --jb-ui-text-3, #50575e );
+}
+
+/* 6px below its control: the column's 14px gap, less 8. */
+.jb-hs-help {
+	margin: -8px 0 0;
+	color: var( --jb-ui-text-3, #50575e );
+	font-size: 12px;
+}
+
+/* A question and its help, kept together (the button's phone question). */
+.jb-hs-group {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.jb-hs-group > .jb-hs-help,
+.jb-ui-row > .jb-hs-help {
+	margin: 0;
+}
+
+.jb-hs-indent {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	margin-inline-start: 4px;
+	padding-inline-start: 14px;
+	box-shadow: inset 2px 0 0 #e0e0e0;
+}
+
+.jb-hs-empty {
+	padding: 14px 16px;
+	border: 1px dashed #8c8f94;
+	border-radius: 4px;
+	background: #fff;
+}
+
+.jb-hs-empty p {
+	margin: 0 0 8px;
+}
+
+.jb-hs-empty__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.jb-hs-q8 {
+	margin: 0;
+	color: var( --jb-ui-text, #1e1e1e );
+}
+
+.jb-hs-q8 svg {
+	display: block;
+	width: 100%;
+	max-width: 320px;
+	height: auto;
+}
+
+.jb-hs-q8 figcaption {
+	display: flex;
+	justify-content: space-between;
+	max-width: 320px;
+	margin-top: 4px;
+	color: var( --jb-ui-text-3, #50575e );
+	font-size: 11px;
+}
+
+.jb-hs-link {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var( --jb-ui-acc );
+	font: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+.jb-hs-warning {
+	margin: 0;
+	padding: 8px 12px;
+	border-inline-start: 4px solid #dba617;
+	background: #fcf9e8;
+	color: #1e1e1e;
+}
+
+.jb-hs-notice {
+	margin: 0;
+	padding: 10px 14px;
+	border-inline-start: 4px solid var( --jb-ui-acc );
+	background: #f0f6fc;
+}
+
+/* ----- preview ----- */
+
+.jb-hs-preview {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	min-width: 0;
+}
+
+/* A pane of fixed height that scrolls: its parts keep their size rather than squeezing the frame. */
+.jb-hs-preview > * {
+	flex-shrink: 0;
+}
+
+/* The size switcher stays at the top of the pane while the pane scrolls (Site Setup's preview bar). */
+.jb-hs-body.is-split .jb-hs-preview__tools {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	min-height: 56px;
+	box-sizing: border-box;
+	margin: 0 -22px 4px;
+	padding: 8px 22px;
+	border-block-end: 1px solid var( --js-line, #e1e6ec );
+	background: #fff;
+}
+
+.jb-hs-preview__what {
+	color: var( --js-help, #50575e );
+	white-space: nowrap;
+}
+
+.jb-hs-preview__what strong {
+	color: var( --js-text, #1e1e1e );
+}
+
+.jb-hs-preview__tools .jb-ui-track {
+	flex: 0 0 auto;
+}
+
+.jb-hs-preview__tools .jb-ui-track button {
+	flex: 1 0 auto;
+	padding: 0 12px;
+}
+
+.jb-hs-chip {
+	margin-inline-end: auto;
+	font-size: 12px;
+}
+
+.jb-hs-chip.is-ok {
+	color: #00731b;
+}
+
+.jb-hs-chip.is-busy {
+	color: #50575e;
+}
+
+.jb-hs-chip.is-warn {
+	color: #8a6100;
+}
+
+.jb-hs-preview__hint,
+.jb-hs-preview__note,
+.jb-hs-preview__caption {
+	margin: 0;
+	color: var( --jb-ui-text-3, #50575e );
+	font-size: 12px;
+}
+
+.jb-hs-preview__note {
+	color: var( --jb-ui-text, #1e1e1e );
+}
+
+.jb-hs-preview__stage {
+	position: relative;
+	min-height: 120px;
+}
+
+/* The canvas behind the preview site: a step darker than the pane, so the site stands off it. */
+.jb-hs-body.is-split > .jb-hs-preview {
+	background: #d9dfe6;
+}
+
+.jb-hs-preview__first {
+	padding: 40px 0;
+	color: var( --jb-ui-text-3, #50575e );
+	text-align: center;
+}
+
+.jb-hs-frame {
+	position: relative;
+	overflow: hidden;
+	margin: 0 auto;
+	border: 1px solid #dcdcde;
+	border-radius: 6px;
+	background: #fff;
+	transition: opacity 0.2s ease;
+}
+
+.jb-hs-frame.is-phone {
+	border-radius: 14px;
+}
+
+.jb-hs-frame.is-dim {
+	opacity: 0.5;
+}
+
+/* A size that is not on screen still renders, at full width, out of sight. */
+.jb-hs-frame.is-offstage {
+	position: absolute;
+	top: 0;
+	left: -100000px;
+	visibility: hidden;
+	pointer-events: none;
+}
+
+.jb-hs-frame iframe {
+	position: absolute;
+	top: 0;
+	left: 0;
+	border: 0;
+	transform-origin: 0 0;
+}
+
+.jb-hs-frame iframe.is-back {
+	visibility: hidden;
+}
+
+.jb-hs-where {
+	padding: 10px 12px;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	background: #fff;
+}
+
+.jb-hs-where__title {
+	margin: 0 0 6px;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.jb-hs-where dl {
+	margin: 0;
+}
+
+.jb-hs-where dl > div {
+	display: grid;
+	grid-template-columns: 64px 1fr;
+	gap: 8px;
+	padding: 4px 6px;
+	border-radius: 3px;
+	font-size: 12px;
+}
+
+.jb-hs-where .is-current {
+	background: var( --jb-ui-tint, #f0f6fc );
+}
+
+.jb-hs-where dt {
+	font-weight: 600;
+}
+
+.jb-hs-where dd {
+	margin: 0;
+}
+
+/* ----- gallery ----- */
+
+/* "Start from", over the gallery when adjusting an existing header. */
+.jb-hs-label {
+	margin: 18px 0 0;
+	color: #1e1e1e;
+	font-size: 13px;
+	font-weight: 500;
+}
+
+.jb-hs-gallery {
+	display: grid;
+	grid-template-columns: repeat( auto-fill, minmax( 240px, 1fr ) );
+	gap: 14px;
+}
+
+/* In the modal the gallery has the full width: three across, larger thumbnails (Michael, 2026-12-04). */
+@media ( min-width: 900px ) {
+	.jb-hs-modal .jb-hs-gallery {
+		grid-template-columns: repeat( 3, minmax( 0, 1fr ) );
+		gap: 20px;
+	}
+}
+
+/* The card and its pick are `.js-pick` (setup-ui.css). */
+.jb-hs-card {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 0 0 12px;
+}
+
+.jb-hs-card > :not( .jb-hs-card__thumb ) {
+	padding-inline: 12px;
+}
+
+/* The thumbnail spans the card, in a tinted well, so header, card and panel never blend (SPEC.md). */
+.jb-hs-card__thumb {
+	overflow: hidden;
+	padding: 12px;
+	border-block-end: 1px solid #dce3ea;
+	border-radius: 10px 10px 0 0;
+	background: #e9eef3;
+}
+
+.jb-hs-card.is-checked .jb-hs-card__thumb {
+	border-color: #c7d2fb;
+	background: #eef1fd;
+}
+
+.jb-hs-card__thumb {
+	display: block;
+	pointer-events: none;
+}
+
+.jb-hs-card__thumb .jb-hs-frame {
+	margin: 0;
+}
+
+.jb-hs-card__name {
+	font-weight: 600;
+}
+
+.jb-hs-card__desc {
+	color: var( --jb-ui-text-3, #50575e );
+	font-size: 12px;
+}
+
+/* ----- review: a card per step ----- */
+
+.jb-hs-review {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.jb-hs-review__group {
+	padding: 12px 14px;
+	border: 1px solid #dce3ea;
+	border-radius: 8px;
+	background: #fff;
+}
+
+.jb-hs-review__group h3 {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 6px;
+	font-size: 13px;
+	font-weight: 700;
+}
+
+.jb-hs-review__group h3 .jb-hs-link {
+	margin-inline-start: auto;
+	font-weight: 400;
+}
+
+.jb-hs-review__group dl {
+	margin: 0;
+}
+
+.jb-hs-review__group dl > div {
+	display: grid;
+	grid-template-columns: 130px 1fr;
+	gap: 8px;
+	padding: 2px 0;
+}
+
+.jb-hs-review__group dt {
+	color: var( --jb-ui-text-3, #50575e );
+}
+
+.jb-hs-review__group dd {
+	margin: 0;
+}
+
+/* ----- footer: pinned, Back · what Create will do · the primary ----- */
+
+.jb-hs-footer {
+	display: flex;
+	flex: none;
+	flex-wrap: wrap;
+	align-items: center;
+	/* 8px across: Back, Exit and "Create header" fit one line in the questions column. */
+	gap: 12px 8px;
+	min-height: 64px;
+	box-sizing: border-box;
+	padding: 12px 24px;
+	border-block-start: 1px solid var( --js-line );
+	background: #fff;
+}
+
+/*
+ * In the questions column (Michael, 2026-12-04): Back, Exit and Next sit under the questions, not
+ * across the preview, which now runs the full height. Pinned to the column's foot while it scrolls,
+ * flush with its edges (the column's 28px padding).
+ */
+.jb-hs-questions > .jb-hs-footer {
+	position: sticky;
+	z-index: 2;
+	bottom: -28px;
+	margin: auto -28px -28px;
+	padding-inline: 28px;
+}
+
+/* Start has no preview: the body is the column, so the footer still reaches the foot. */
+.jb-hs-modal .jb-hs .jb-hs-body:not( .is-split ) {
+	display: flex;
+	flex-direction: column;
+}
+
+.jb-hs-modal .jb-hs .jb-hs-body:not( .is-split ) > .jb-hs-questions {
+	flex: 1;
+}
+
+.jb-hs-body:not( .is-split ) > .jb-hs-questions > .jb-hs-footer {
+	bottom: -24px;
+	margin-block-end: -24px;
+}
+
+.jb-hs-footer__status {
+	flex: 1;
+}
+
+.jb-hs-commit {
+	display: flex;
+	flex: 1;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px 20px;
+	min-width: 0;
+}
+
+.jb-hs-commit__note {
+	flex: 1 1 320px;
+	max-width: 640px;
+	margin: 0;
+	line-height: 1.45;
+}
+
+.jb-hs-commit__extra {
+	flex: none;
+}
+
+/* In the footer: a full-width row of its own, above Back and the other buttons. */
+.jb-hs-footer > .jb-hs-commit {
+	flex: 1 0 100%;
+	justify-content: space-between;
+}
+
+.jb-hs-footer > .jb-hs-commit .jb-hs-commit__note {
+	max-width: none;
+}
+
+/* In Review's column (Site Setup draws its own footer). */
+.jb-hs-review > .jb-hs-commit {
+	flex-direction: column;
+	align-items: stretch;
+	margin-top: 6px;
+}
+
+/* ----- the block editor: the modal, as the takeover ----- */
+
+/* The ribbon spans the title row and the steps, so it is the frame's, and the masthead is clear. */
+.jb-hs-modal.components-modal__frame {
+	background: var( --jb-hs-ribbon-frame ) no-repeat right top / 760px 150px, radial-gradient( 45% 220px at 100% 0%, rgba( 61, 184, 233, 0.2 ), transparent 70% ), #1d2327;
+	--jb-hs-ribbon-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='150' viewBox='0 0 600 190' preserveAspectRatio='xMaxYMid slice' opacity='.45'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23BACAD9'/%3E%3Cstop offset='.42' stop-color='%23DCE6EF'/%3E%3Cstop offset='.58' stop-color='%233DB8E9'/%3E%3Cstop offset='1' stop-color='%230B5C99'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='translate(230 44) rotate(-14) scale(0.651)' fill='none' stroke-width='26'%3E%3Cpath d='M0 0 C58 -66 150 -64 150 0 C150 64 58 66 0 0 C-58 -66 -150 -64 -150 0 C-150 64 -58 66 0 0 Z' stroke='url(%23g)'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.jb-hs-modal .components-modal__header {
+	position: static;
+	height: auto;
+	/* The title, the steps and the white frame below share one left edge (Michael, 2026-11-24). */
+	padding: 16px 16px 0 12px;
+	border: 0;
+	background: transparent;
+	color: #fff;
+}
+
+.jb-hs-modal .components-modal__header-heading {
+	color: #fff;
+	font-family: var( --js-title-font );
+	font-size: 20px;
+	font-weight: 700;
+}
+
+.jb-hs-modal .components-modal__header .components-button {
+	color: #c9d3dd;
+}
+
+.jb-hs-modal .components-modal__header .components-button:hover {
+	color: #fff;
+}
+
+.jb-hs-modal .components-modal__content {
+	display: flex;
+	flex-direction: column;
+	margin-top: 0;
+	padding: 0;
+	overflow: hidden;
+}
+
+.jb-hs-modal .components-modal__children-container {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.jb-hs-modal .jb-hs {
+	flex: 1;
+	min-height: 0;
+}
+
+.jb-hs-modal .jb-hs .jb-hs-mast {
+	padding-inline-start: 12px;
+	background: transparent;
+}
+
+.jb-hs-modal .jb-hs .jb-hs-shell {
+	margin: 0 12px 12px;
+	overflow: hidden;
+	border-radius: 12px;
+}
+
+/* Only the columns scroll; the masthead and the footer stay put. */
+.jb-hs-modal .jb-hs .jb-hs-body {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+}
+
+.jb-hs-modal .jb-hs .jb-hs-body.is-split {
+	overflow: hidden;
+}
+
+.jb-hs-modal .jb-hs .jb-hs-body.is-split > * {
+	overflow: auto;
+}
+
+@media ( max-width: 1100px ) {
+
+	.jb-hs:not( .is-setup ) .jb-hs-body.is-split {
+		grid-template-columns: minmax( 0, 1fr );
+	}
+
+	.jb-hs:not( .is-setup ) .jb-hs-body.is-split > .jb-hs-questions {
+		border-inline-end: 0;
+		border-block-end: 1px solid #dce3ea;
+	}
+
+	.jb-hs-modal .jb-hs .jb-hs-body.is-split {
+		overflow: auto;
+	}
+
+	.jb-hs-modal .jb-hs .jb-hs-body.is-split > * {
+		overflow: visible;
+	}
+
+	/* Stacked, the body scrolls rather than the questions, so the footer sticks to the body's own edge. */
+	.jb-hs-modal .jb-hs .jb-hs-body.is-split > .jb-hs-questions > .jb-hs-footer {
+		bottom: 0;
+	}
+
+}
+
+/* ----- site setup (tier 2): inside the setup modal's frame ----- */
+
+.jb-hs.is-setup {
+	flex: 1;
+	gap: 0;
+	min-height: 0;
+}
+
+.jb-hs.is-setup .jb-hs-body {
+	flex: 1;
+	min-height: 0;
+	padding: 22px 26px;
+	overflow: auto;
+	background: #fff;
+}
+
+.jb-hs.is-setup .jb-hs-body.is-split {
+	display: grid;
+	grid-template-columns: 440px minmax( 0, 1fr );
+	gap: 0;
+	align-items: stretch;
+	padding: 0;
+	overflow: hidden;
+}
+
+.jb-hs.is-setup .jb-hs-body.is-split > .jb-hs-questions {
+	padding: 28px;
+	overflow: auto;
+	border-inline-end: 1px solid var( --js-line );
+	background: var( --js-ground );
+}
+
+.jb-hs.is-setup .jb-hs-body.is-split > :last-child {
+	min-width: 0;
+	padding: 18px 22px;
+	overflow: auto;
+	background: var( --js-pane );
+}
+
+.jb-hs.is-setup .jb-hs-body.is-split > .jb-hs-preview {
+	padding-top: 0;
+}
+
+.jb-hs.is-setup > .jb-hs-warning {
+	margin: 0 26px 12px;
+}
+
+.jb-hs-stepbar {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.jb-hs-stepbar__eyebrow {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	margin: 0;
+	color: var( --js-help, #50575e );
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.jb-hs-stepbar__next {
+	font-size: 12px;
+	font-weight: 400;
+	letter-spacing: 0;
+	text-transform: none;
+}
+
+/* One 8px segment per step; never wraps. */
+.jb-hs-stepbar__segments {
+	display: flex;
+	gap: 4px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.jb-hs-stepbar__segments li {
+	display: flex;
+	flex: 1;
+}
+
+.jb-hs-stepbar__seg {
+	flex: 1;
+	height: 8px;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background: #d3dbe3;
+	cursor: pointer;
+}
+
+.jb-hs-stepbar__seg.is-current {
+	background: var( --js-acc, #3858e9 );
+}
+
+.jb-hs-stepbar__seg.is-done {
+	background: color-mix( in srgb, var( --js-acc, #3858e9 ) 50%, #fff );
+}
+
+.jb-hs-stepbar__seg.is-dim {
+	opacity: 0.35;
+}
+
+.jb-hs-stepbar__seg:focus-visible {
+	outline: 2px solid var( --js-acc, #3858e9 );
+	outline-offset: 2px;
+}
+
+/* "● Changed from the preset", once per step; the dot shows only on answers that changed. */
+.jb-hs-legend {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: -4px 0 0;
+	color: var( --js-help, #50575e );
+	font-size: 12px;
+}
+
+.jb-hs .jb-ui-dot:not( .is-set ) {
+	display: none;
+}
+
+/* Opens from and Width: one fixed 160px width, right-aligned (SPEC.md). */
+.jb-hs-fixed .jb-ui-trailing > .jb-ui-track,
+.jb-hs-fixed .jb-ui-trailing > .jb-ui-field {
+	width: 160px;
+}
+
+.jb-hs-footer__status.is-error {
+	color: #b32d2e;
+	font-weight: 600;
+}
+
+.jb-hs-q8 {
+	margin: 8px 0 0;
+}
+
+/* ----- Mega menus step (design handoff, 2026-12-04) ----- */
+
+.jb-hs-megalinks__list {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+/* Each link floats on its own card; its header stays white, open or not. */
+.jb-hs-megalinks__item {
+	flex: none;
+	overflow: hidden;
+	border: 1px solid #d5dce4;
+	border-radius: 8px;
+	background: #fff;
+	box-shadow: 0 1px 3px rgba( 16, 24, 40, 0.08 );
+}
+
+.jb-hs-megalinks__item.is-open {
+	border-color: #c4ccd6;
+	box-shadow: inset 3px 0 0 var( --js-acc ), 0 2px 6px rgba( 16, 24, 40, 0.1 );
+}
+
+.jb-hs-megalinks__item.is-open .jb-hs-megalinks__body {
+	border-block-start: 1px solid #e3e8ee;
+	background: #f3f5f9;
+}
+
+.jb-hs-megalinks__row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	min-height: 46px;
+	padding: 0 14px 0 17px;
+	border: 0;
+	background: transparent;
+	color: #1e1e1e;
+	font: inherit;
+	font-size: 14px;
+	font-weight: 500;
+	text-align: start;
+	cursor: pointer;
+}
+
+.jb-hs-megalinks__item.is-open .jb-hs-megalinks__row {
+	font-weight: 700;
+}
+
+.jb-hs-megalinks__row:focus-visible {
+	outline: 2px solid var( --js-acc );
+	outline-offset: -2px;
+}
+
+.jb-hs-megalinks__chevron {
+	flex: none;
+	color: var( --js-text-2 );
+	transition: transform 0.15s ease;
+}
+
+.jb-hs-megalinks__item.is-open .jb-hs-megalinks__chevron {
+	transform: rotate( 180deg );
+}
+
+.jb-hs-megalinks__body {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 12px 14px 16px 17px;
+}
+
+/* Its tiles: the sketch in a darker well, the label on a white strip under it. */
+.jb-hs-megalinks .js-tile {
+	gap: 0;
+	padding: 0;
+	overflow: hidden;
+	box-shadow: 0 0 0 1px #cfd6de;
+}
+
+.jb-hs-megalinks .js-tile:hover {
+	box-shadow: 0 0 0 1px #9aa5b1;
+}
+
+.jb-hs-megalinks .js-tile.is-checked,
+.jb-hs-megalinks .js-tile:has( > input:checked ) {
+	box-shadow: var( --js-card-picked );
+	overflow: visible;
+}
+
+.jb-hs-megalinks .js-tile__sketch {
+	height: 38px;
+	margin: 0;
+	border: 10px solid #dfe4ea;
+	border-block-end-width: 10px;
+	border-radius: 0;
+	box-sizing: content-box;
+}
+
+.jb-hs-megalinks .js-tile.is-checked .js-tile__sketch {
+	border-color: #dde3fb;
+	border-start-start-radius: 7px;
+	border-start-end-radius: 7px;
+}
+
+.jb-hs-megalinks .js-tile__label {
+	padding: 8px 6px;
+	border-block-start: 1px solid #cfd6de;
+	background: #fff;
+	border-end-start-radius: 8px;
+	border-end-end-radius: 8px;
+}
+
+.jb-hs-megalinks__body .jb-hs-help {
+	margin: 0;
+}
+
+.jb-hs-megalinks__name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.jb-hs-megalinks__summary {
+	color: var( --js-acc );
+	font-size: 12px;
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+/* The mega sketches' other tones: a white panel outlined, a tint, a faint line. */
+.js-tile__sketch .js-sk.is-box,
+.js-tile.is-checked .js-tile__sketch .js-sk.is-box {
+	background: #fff;
+	box-shadow: 0 0 0 1px #8c959f;
+}
+
+.js-tile.is-checked .js-tile__sketch .js-sk.is-box {
+	box-shadow: 0 0 0 1px var( --js-acc );
+}
+
+.js-tile__sketch .js-sk.is-soft {
+	background: #eef1f4;
+}
+
+.js-tile.is-checked .js-tile__sketch .js-sk.is-soft {
+	background: #eef1fd;
+}
+
+.js-tile__sketch .js-sk.is-faint,
+.js-tile.is-checked .js-tile__sketch .js-sk.is-faint {
+	background: #c3ccd6;
+}
+
+.jb-hs-megalinks__summary.is-none {
+	color: var( --js-text-2 );
+}
+
+/* The row's reset sits between its summary and chevron; it can't be inside the row's button. */
+.jb-hs-megalinks__head {
+	position: relative;
+}
+
+.jb-hs-megalinks__head .jb-hs-megalinks__chevron {
+	position: absolute;
+	inset-inline-end: 14px;
+	top: 50%;
+	margin-top: -7px;
+	pointer-events: none;
+}
+
+.jb-hs-megalinks__item.is-open .jb-hs-megalinks__head .jb-hs-megalinks__chevron {
+	transform: rotate( 180deg );
+}
+
+.jb-hs-megalinks__head .jb-ui-reset-slot {
+	position: absolute;
+	inset-inline-end: 34px;
+	top: 50%;
+	margin-top: -12px;
+}
+
+.jb-hs-megalinks__head .jb-hs-megalinks__row {
+	padding-inline-end: 66px;
+}
+
+/* Group cards 8px apart: the questions column's 14px gap, less 6. */
+.jb-hs-questions > .jb-ui-cgroup + .jb-ui-cgroup {
+	margin-block-start: -6px;
+}

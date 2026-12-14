@@ -1,0 +1,306 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/header",
+	"title": "Header+",
+	"category": "design",
+	"description": "The site header: one row that reflows into a drawer, with sticky and transparent states.",
+	"keywords": [
+		"site header",
+		"top bar",
+		"logo",
+		"menu",
+		"sticky"
+	],
+	"textdomain": "jumpblocks",
+	"supports": {
+		"html": false,
+		"reusable": false,
+		"anchor": true,
+		"interactivity": {
+			"clientNavigation": false
+		}
+	},
+	"attributes": {
+		"schemaVersion": {
+			"type": "number"
+		},
+		"uniqueId": {
+			"type": "string"
+		},
+		"width": {
+			"type": "string",
+			"enum": [
+				"content",
+				"wide",
+				"full"
+			]
+		},
+		"widthIncludesPadding": {
+			"type": "boolean"
+		},
+		"marginBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"minHeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"gap": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"justifyContent": {
+			"type": "string",
+			"default": "end"
+		},
+		"logoPosition": {
+			"type": "string",
+			"enum": [
+				"start",
+				"center",
+				"stacked"
+			]
+		},
+		"splitMenu": {
+			"type": "boolean"
+		},
+		"splitAfter": {
+			"type": "number"
+		},
+		"toggleSide": {
+			"type": [ "string", "object" ]
+		},
+		"verticalAlignment": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"collapseAt": {
+			"type": "string",
+			"enum": [
+				"never",
+				"tablet",
+				"mobile",
+				"fit",
+				"always"
+			],
+			"default": "mobile"
+		},
+		"drawerSide": {
+			"type": "string",
+			"default": "right"
+		},
+		"drawerWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"drawerBackground": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"drawerScrim": {
+			"type": "boolean",
+			"default": true
+		},
+		"triggerStyle": {
+			"type": "string"
+		},
+		"closeIcon": {
+			"type": "string"
+		},
+		"backgroundColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"fontFamily": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"fontSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"fontWeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"lineHeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"letterSpacing": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textTransform": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockEndColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowPreset": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowX": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowY": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowBlur": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowSpread": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"sticky": {
+			"type": "string",
+			"default": "off"
+		},
+		"stickyShrink": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"revealOnScrollUp": {
+			"type": "boolean"
+		},
+		"transparentOn": {
+			"type": "array",
+			"default": []
+		},
+		"transparentPad": {
+			"type": "boolean"
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"hideOnDesktop": {
+			"type": "boolean"
+		},
+		"hideOnTablet": {
+			"type": "boolean"
+		},
+		"hideOnMobile": {
+			"type": "boolean"
+		},
+		"hideInRail": {
+			"type": "boolean"
+		},
+		"hideInDrawer": {
+			"type": "boolean"
+		},
+		"pushToEnd": {
+			"type": "boolean"
+		}
+	},
+	"providesContext": {
+		"jumpblocks/headerCollapseAt": "collapseAt",
+		"jumpblocks/headerDrawerSide": "drawerSide",
+		"jumpblocks/headerDrawerWidth": "drawerWidth",
+		"jumpblocks/headerDrawerBackground": "drawerBackground",
+		"jumpblocks/headerDrawerScrim": "drawerScrim",
+		"jumpblocks/headerId": "uniqueId",
+		"jumpblocks/headerLogoPosition": "logoPosition",
+		"jumpblocks/headerSplitMenu": "splitMenu",
+		"jumpblocks/headerSplitAfter": "splitAfter"
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php"
+}

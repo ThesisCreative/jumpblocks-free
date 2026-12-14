@@ -1,0 +1,151 @@
+/*
+ * The lightbox dialog (ADR-051). Shared by Gallery and Image+.
+ */
+
+/*
+ * The dialog's stylesheet travels with the runtime, not with a block.
+ *
+ * It used to live in the Gallery's stylesheet, on the reasoning that the dialog belonged to that
+ * block. Image+'s `lightbox` setting (declared in ADR-025, wired 2026-10-20) opens the same
+ * dialog, and on a page with an image but no gallery the dialog arrived unstyled. Imported by
+ * `lightbox.js` and enqueued by `Runtime\Lightbox::enqueue()`, so it loads exactly when the
+ * runtime does, whichever block asked for it.
+ *
+ * `<dialog>` supplies the top layer, the backdrop, Escape, the focus trap and an inert background.
+ * What is left for CSS is what it looks like.
+ */
+.jb-lightbox {
+	max-width: 100vw;
+	max-height: 100vh;
+	width: 100vw;
+	height: 100vh;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	overflow: hidden;
+}
+
+.jb-lightbox::backdrop {
+	background: rgb( 0 0 0 / 82% );
+}
+
+/*
+ * Column flex, not a centered grid, and the difference is a real bug rather than a preference.
+ *
+ * With `display: grid; align-content: center` the row track is sized to its content and then
+ * centered — so a 900px image inside a 772px padded box produces a 900px *track*, and the image's
+ * `max-height: 100%` resolves against that track rather than against the box. Measured: a square
+ * image opened at 900x900 with its top at -17px, cropped top and bottom by the dialog's own
+ * `overflow: hidden`. A lightbox that cannot show the whole picture is the one thing it is for.
+ *
+ * The operative fix is `min-height: 0` on the image, and that was worth measuring rather than
+ * assuming: reverting the flex change alone left the spec passing, while reverting `min-height: 0`
+ * reproduced the defect at -182px. A flex *or* grid item's automatic minimum size is its own
+ * content, so without it the image simply refuses to shrink and the `max-height` is ignored. Column
+ * flex is kept because it describes the arrangement honestly — picture above caption — but it is
+ * the clarity, not the cure.
+ */
+.jb-lightbox__figure {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.75rem;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	padding: clamp( 1rem, 5vw, 4rem );
+	box-sizing: border-box;
+}
+
+/*
+ * Sized against the viewport, not the file.
+ *
+ * `max-height` in `vh` and `max-width` in `%` together mean a portrait photograph is limited by the
+ * screen's height and a panorama by its width, without either needing to know which it is.
+ */
+.jb-lightbox__image {
+	display: block;
+	min-height: 0;
+	max-width: 100%;
+	max-height: 100%;
+	width: auto;
+	height: auto;
+	object-fit: contain;
+}
+
+.jb-lightbox__caption {
+	color: #fff;
+	font-size: 0.875rem;
+	text-align: center;
+	max-width: 60ch;
+}
+
+.jb-lightbox__close,
+.jb-lightbox__nav {
+	position: absolute;
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border: 0;
+	border-radius: 9999px;
+	background: rgb( 255 255 255 / 12% );
+	color: #fff;
+	cursor: pointer;
+}
+
+/*
+ * 44px, and the number is not arbitrary: it is the WCAG 2.5.8 target minimum. These controls sit
+ * over a photograph where there is no layout to aim by, which is exactly where a small target is
+ * hardest to hit.
+ */
+.jb-lightbox__close:hover,
+.jb-lightbox__nav:hover,
+.jb-lightbox__close:focus-visible,
+.jb-lightbox__nav:focus-visible {
+	background: rgb( 255 255 255 / 26% );
+}
+
+.jb-lightbox__close:focus-visible,
+.jb-lightbox__nav:focus-visible {
+	outline: 3px solid #fff;
+	outline-offset: 2px;
+}
+
+/*
+ * `hidden` has to win, and without this it does not.
+ *
+ * The runtime hides the arrows on a group of one (`el.hidden = group.length < 2`). The UA sheet
+ * expresses `[hidden]` as `display: none`, and the `display: grid` above is an *author* rule, so it
+ * outranks the UA outright — `hidden` was set, reported by the DOM, and painted anyway. A single
+ * image opened the lightbox with two arrows that wrapped to themselves.
+ *
+ * One class plus one attribute (0,2,0) beats the rule above (0,1,0), so this needs no `!important`.
+ *
+ * Only reachable with exactly one image in a group, which is why a gallery never showed it and
+ * Image+ — where every group is one image by construction — showed it immediately.
+ */
+.jb-lightbox__nav[ hidden ] {
+	display: none;
+}
+
+.jb-lightbox__close { inset-block-start: 1rem; inset-inline-end: 1rem; }
+.jb-lightbox__nav.is-prev { inset-inline-start: 1rem; inset-block-start: calc( 50% - 22px ); }
+.jb-lightbox__nav.is-next { inset-inline-end: 1rem; inset-block-start: calc( 50% - 22px ); }
+
+/* The chrome is drawn in CSS so the runtime ships no markup for it beyond an empty button. */
+.jb-lightbox__close::before { content: '✕'; font-size: 20px; line-height: 1; }
+.jb-lightbox__nav.is-prev::before { content: '‹'; font-size: 34px; line-height: 1; }
+.jb-lightbox__nav.is-next::before { content: '›'; font-size: 34px; line-height: 1; }
+
+@media ( prefers-reduced-motion: no-preference ) {
+	.jb-lightbox[ open ] {
+		animation: jb-lightbox-in 160ms ease-out;
+	}
+
+	@keyframes jb-lightbox-in {
+		from { opacity: 0; }
+		to { opacity: 1; }
+	}
+}

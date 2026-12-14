@@ -1,0 +1,50 @@
+/* Header Setup in the block editor (ADR-129): the sidebar section's row. */
+.jb-hs-panel {
+	display: grid;
+	gap: 8px;
+	justify-items: start;
+}
+
+.jb-hs-panel__text {
+	margin: 0;
+	color: #757575;
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+/* JumpBlocks › Footer's layout chooser (ADR-131). */
+.jb-footer-layouts__intro {
+	margin: 0 0 16px;
+	color: #50575e;
+}
+
+.jb-footer-layouts__foot {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 16px;
+}
+
+/* The launchers' first-time intro (ADR-131). */
+.jb-launch-intro {
+	max-width: 520px;
+}
+
+.jb-launch-intro p {
+	margin: 0 0 12px;
+	color: #3c434a;
+	font-size: 14px;
+	line-height: 1.6;
+}
+
+.jb-launch-intro .jb-launch-intro__lead {
+	color: #1e1e1e;
+	font-size: 18px;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.jb-launch-intro__foot {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 20px;
+}

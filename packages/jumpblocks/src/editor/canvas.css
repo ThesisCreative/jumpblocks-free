@@ -1,0 +1,104 @@
+/**
+ * Styles that must reach *inside* the editor canvas.
+ *
+ * The canvas is an iframe. `design/style.css` is bundled with the editor entry and lands in the
+ * admin document around it, which is right for the sidebar and useless for anything annotating a
+ * block — the first version of the badge below set a class that matched no rule, because the rule
+ * was in the wrong document. Enqueued by `Admin\Canvas` on `enqueue_block_assets`, which is the
+ * hook core uses to reach the iframe.
+ */
+
+/*
+ * A block whose audience is restricted, marked in the canvas. ADR-054.
+ *
+ * Editor-only: this stylesheet never ships to the front end, where the block is either rendered or
+ * absent and there is nothing to annotate.
+ *
+ * `outline` rather than `border`, because a border would change the block's size and a designer
+ * judging spacing would be looking at the wrong layout.
+ */
+.jb-has-conditions {
+	position: relative;
+	outline: 1px dashed var( --wp-admin-theme-color, #3858e9 );
+	outline-offset: 2px;
+}
+
+.jb-has-conditions::after {
+	content: attr( data-jb-conditions );
+	position: absolute;
+	z-index: 1;
+	inset-block-start: 0;
+	inset-inline-end: 0;
+	padding: 1px 6px;
+	border-end-start-radius: 2px;
+	background: var( --wp-admin-theme-color, #3858e9 );
+	color: #fff;
+	font-size: 10px;
+	line-height: 1.6;
+	letter-spacing: 0.02em;
+	pointer-events: none;
+}
+
+/*
+ * Hide in rail / Hide in drawer (ADR-128), applied in the canvas.
+ *
+ * Most conditional blocks stay drawn and marked (ADR-054). A rail-hidden block cannot: drawn in the
+ * bar, it widens the bar, and a header set to "When it runs out of room"
+ * measures that width and folds. Corporate's MAIN MENU label did this at Desktop on 2026-11-22, so the
+ * canvas showed the drawer at a width where the page shows the menu in the bar. The block is still
+ * reachable, because it is drawn on the other side (the tray, or the bar).
+ *
+ * A selected block stays drawn, so a List View selection is never an invisible cursor.
+ * `useCanvasFit` takes these blocks out while it measures, so revealing one cannot fold the bar.
+ */
+@container style( --jb-header-collapsed: 0 ) {
+	.jb-header [data-jb-hide-in-rail]:not( .is-selected, .has-child-selected ) {
+		display: none;
+	}
+}
+
+@container style( --jb-header-collapsed: 1 ) {
+	.jb-header [data-jb-hide-in-drawer]:not( .is-selected, .has-child-selected ) {
+		display: none;
+	}
+}
+
+/*
+ * The device toggles, in a header's rail only.
+ *
+ * Elsewhere a device-hidden block stays drawn and marked (ADR-054). In the rail it cannot, for the
+ * reason above: Corporate's phone-only "Book a consultation" row sat in the bar at Desktop, 620px
+ * wide, and folded the menu the page shows in the bar (2026-11-22). Only the bar's own items, the
+ * header's children and its drawer's: those are what the bar lays out and what `useCanvasFit` measures.
+ * In the drawer they stay drawn and marked, because nothing there folds.
+ */
+@container style( --jb-header-collapsed: 0 ) {
+	.jb-header[data-jb-canvas-device="desktop"] .jb-header__bar > [data-jb-hide-on~="desktop"]:not( .is-selected, .has-child-selected ),
+	.jb-header[data-jb-canvas-device="desktop"] .jb-header__bar > [data-type="jumpblocks/header-drawer"] > [data-jb-hide-on~="desktop"]:not( .is-selected, .has-child-selected ),
+	.jb-header[data-jb-canvas-device="tablet"] .jb-header__bar > [data-jb-hide-on~="tablet"]:not( .is-selected, .has-child-selected ),
+	.jb-header[data-jb-canvas-device="tablet"] .jb-header__bar > [data-type="jumpblocks/header-drawer"] > [data-jb-hide-on~="tablet"]:not( .is-selected, .has-child-selected ),
+	.jb-header[data-jb-canvas-device="mobile"] .jb-header__bar > [data-jb-hide-on~="mobile"]:not( .is-selected, .has-child-selected ),
+	.jb-header[data-jb-canvas-device="mobile"] .jb-header__bar > [data-type="jumpblocks/header-drawer"] > [data-jb-hide-on~="mobile"]:not( .is-selected, .has-child-selected ) {
+		display: none;
+	}
+}
+
+/*
+ * A short document sits at the top of the canvas, not in the middle of it.
+ *
+ * Core makes the canvas a centring flex container — measured in WordPress 7.1.2 on a template part:
+ *
+ *     html.block-editor-iframe__html { display: flex; align-items: center; justify-content: center }
+ *
+ * For a page that fills the canvas it changes nothing. For a **template part** it changes
+ * everything, because a header is 86px tall in a 628px canvas: it floated in the vertical middle
+ * with 271px of nothing above it, at every device width. A header does not render in the middle of
+ * anything, and a drawer opening from a bar that is halfway down the screen cannot be judged
+ * against the content it covers — which is the whole reason for looking at it in a device frame.
+ *
+ * Only the cross axis is touched. `justify-content: center` is the *horizontal* centring here
+ * (`flex-direction` is `row`), and a canvas centred left-to-right is correct.
+ */
+html.block-editor-iframe__html {
+	align-items: flex-start;
+}

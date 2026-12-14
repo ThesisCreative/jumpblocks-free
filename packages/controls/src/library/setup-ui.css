@@ -1,0 +1,691 @@
+/*
+ * The setup surfaces' visual system (docs/handoff/SPEC.md, "Visual system"; 2 Dec 2026).
+ *
+ * One place for the colors, radii and sizes of Site Setup, the Setup and Header tabs and Header
+ * Setup on every surface. Imported by the settings UI library (so JumpBlocks' Header Setup has it) and
+ * by Jumpstarter's setup and tab screens (so the theme has it without JumpBlocks, combo A).
+ *
+ * Contrast between layers: grey ground, white fields and cards, a tinted preview pane. Nothing white
+ * sits directly on white.
+ *
+ * - Tokens are on `body`, not `:root`: WordPress sets the admin color scheme's accent on `body`, and a
+ *   token declared higher up would resolve to core's default blue. Modals portal into `body` too.
+ * - `.js-ui` on a screen's root restyles core's components (buttons, fields, toggles) to the tokens.
+ * - `.js-pick` on any selectable card, chip or tile draws the selection rule.
+ */
+
+body {
+	/* The admin color scheme's accent (#3858E9 in the prototype, Modern). */
+	--js-acc: var( --wp-admin-theme-color, #3858e9 );
+	--js-acc-tint: color-mix( in srgb, var( --js-acc ) 5%, #fff );
+	--js-acc-shadow: 0 4px 12px color-mix( in srgb, var( --js-acc ) 12%, transparent );
+	/* #C3CCF7 for #3858E9: the blocked primary. */
+	--js-acc-blocked: color-mix( in srgb, var( --js-acc ) 30%, #fff );
+
+	--js-chrome: #1d2327;
+	--js-ground: #f6f8fa;
+	--js-pane: #e7ebf0;
+	--js-line: #e1e6ec;
+	--js-track: #e9eef3;
+	--js-text: #1e1e1e;
+	--js-text-2: #3c434a;
+	--js-help: #50575e;
+
+	--js-field-h: 40px;
+	--js-field-r: 6px;
+	--js-field-border: #8c959f;
+	--js-field-shadow: 0 1px 1px rgba( 16, 24, 40, 0.04 );
+
+	--js-card-r: 10px;
+	--js-card-ring: 0 0 0 1px #d3dbe3;
+	--js-card-picked: 0 0 0 2px var( --js-acc ), var( --js-acc-shadow );
+
+	--js-secondary-ring: inset 0 0 0 1px #b4bec9;
+	--js-raise: 0 1px 2px rgba( 16, 24, 40, 0.16 ), 0 0 0 1px rgba( 16, 24, 40, 0.06 );
+	--js-focus: 0 0 0 2px #fff, 0 0 0 4px var( --js-acc );
+
+	--js-brand-ink: #072a4a;
+	--js-hero: radial-gradient( 120% 140% at 100% 0%, rgba( 61, 184, 233, 0.22 ), transparent 55% ), linear-gradient( 135deg, #072a4a, #0d6aad );
+
+	/* Brand titles only (masthead, step titles, notices); the UI is the system stack. Bundled, never Google. */
+	--js-title-font: "JT Space Grotesk", "JB Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	--js-footer-h: 64px;
+
+	--js-check: url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16.7 7.1l-6.3 8.5-3.3-2.5-.9 1.2 4.5 3.4L17.9 8z' fill='%23fff'/%3E%3C/svg%3E" );
+}
+
+/* ---------------------------------------------------------------- labels and help */
+
+/* Doubled class: core's label carries its own hashed class that out-ranks a single one. */
+.js-ui .components-base-control__label,
+.js-ui .components-input-control__label.components-input-control__label,
+.js-ui .components-input-control__label *,
+.js-ui .components-toggle-control__label {
+	color: var( --js-text );
+	font-size: 13px;
+	font-weight: 600;
+	/* Sentence case (SPEC.md): core's own label styles uppercase it and win over class rules here. */
+	text-transform: none !important;
+}
+
+.js-ui .components-base-control__help {
+	margin-block-start: 6px;
+	color: var( --js-help );
+	font-size: 12px;
+}
+
+/* ---------------------------------------------------------------- buttons */
+
+.js-ui .components-button.is-primary,
+.js-ui .components-button.is-secondary,
+.js-ui .components-button.is-tertiary {
+	height: var( --js-field-h );
+	padding: 0 16px;
+	border-radius: var( --js-field-r );
+	font-weight: 600;
+}
+
+.js-ui .components-button.is-compact {
+	height: 32px;
+	padding: 0 12px;
+}
+
+.js-ui .components-button.is-primary:not( :disabled, [aria-disabled="true"] ) {
+	background: var( --js-acc );
+	color: #fff;
+}
+
+/* Blocked: `aria-disabled`, never `disabled`, so focus and the reason stay reachable. */
+.js-ui .components-button.is-primary[aria-disabled="true"],
+.js-ui .components-button.is-primary:disabled {
+	background: var( --js-acc-blocked );
+	color: #fff;
+	box-shadow: none;
+	opacity: 1;
+	cursor: not-allowed;
+}
+
+.js-ui .components-button.is-secondary {
+	background: #fff;
+	color: var( --js-text );
+	box-shadow: var( --js-secondary-ring );
+}
+
+.js-ui .components-button.is-secondary:hover:not( :disabled, [aria-disabled="true"] ) {
+	color: var( --js-acc );
+	box-shadow: inset 0 0 0 1px var( --js-acc );
+}
+
+.js-ui .components-button.is-tertiary {
+	color: var( --js-acc );
+}
+
+.js-ui .components-button:focus-visible {
+	box-shadow: var( --js-focus );
+	outline: 0;
+}
+
+/* On the brand gradient the primary is white with navy text. */
+.js-on-hero .components-button.is-primary,
+.js-on-hero .js-hero-button {
+	background: #fff;
+	color: var( --js-brand-ink );
+}
+
+/* ---------------------------------------------------------------- fields */
+
+.js-ui .components-text-control__input,
+.js-ui .components-select-control__input,
+.js-ui .components-textarea-control__input,
+.js-ui .components-combobox-control__suggestions-container,
+.js-ui .components-form-token-field__input-container {
+	min-height: var( --js-field-h );
+	border: 1px solid var( --js-field-border );
+	border-radius: var( --js-field-r );
+	background: #fff;
+	box-shadow: var( --js-field-shadow );
+	font-size: 14px;
+}
+
+/* Core's newer inputs draw their border on a backdrop element. */
+.js-ui .components-input-control__container {
+	border-radius: var( --js-field-r );
+	background: #fff;
+}
+
+.js-ui .components-input-control__backdrop {
+	border-color: var( --js-field-border ) !important;
+	border-radius: var( --js-field-r ) !important;
+	box-shadow: var( --js-field-shadow );
+}
+
+.js-ui .components-input-control__container:focus-within .components-input-control__backdrop {
+	border-color: var( --js-acc ) !important;
+	box-shadow: 0 0 0 1px var( --js-acc );
+}
+
+.js-ui .components-text-control__input:focus,
+.js-ui .components-select-control__input:focus,
+.js-ui .components-textarea-control__input:focus {
+	border-color: var( --js-acc );
+	box-shadow: 0 0 0 1px var( --js-acc );
+}
+
+/* ---------------------------------------------------------------- toggles */
+
+.js-ui .components-form-toggle .components-form-toggle__track {
+	border-color: var( --js-field-border );
+	background: var( --js-field-border );
+}
+
+.js-ui .components-form-toggle .components-form-toggle__thumb {
+	border: 0;
+	background: #fff;
+}
+
+.js-ui .components-form-toggle.is-checked .components-form-toggle__track {
+	border-color: var( --js-acc );
+	background: var( --js-acc );
+}
+
+/* ---------------------------------------------------------------- the selection rule */
+
+/*
+ * Every selectable card, chip and tile: a white card with a quiet ring; picked, a 2px accent ring,
+ * a soft accent shadow and a check badge overhanging the top-right corner. Never a radio dot, and the
+ * badge is out of the flow, so nothing shifts when it appears. `is-small` for chips and tiles.
+ */
+.js-pick {
+	position: relative;
+	border: 0;
+	border-radius: var( --js-card-r );
+	background: #fff;
+	box-shadow: var( --js-card-ring );
+	color: var( --js-text );
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.js-pick.is-small {
+	border-radius: 8px;
+}
+
+.js-pick:hover:not( :disabled, .is-locked ) {
+	box-shadow: 0 0 0 1px var( --js-field-border );
+}
+
+.js-pick:focus-visible,
+.js-pick:has( input:focus-visible ) {
+	outline: 2px solid var( --js-acc );
+	outline-offset: 3px;
+}
+
+.js-pick.is-selected,
+.js-pick.is-checked,
+.js-pick[aria-checked="true"],
+.js-pick[aria-pressed="true"],
+.js-pick:has( > input:checked ) {
+	box-shadow: var( --js-card-picked );
+}
+
+.js-pick.is-selected::after,
+.js-pick.is-checked::after,
+.js-pick[aria-checked="true"]::after,
+.js-pick[aria-pressed="true"]::after,
+.js-pick:has( > input:checked )::after {
+	position: absolute;
+	z-index: 1;
+	inset-block-start: -9px;
+	inset-inline-end: -9px;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	background: var( --js-acc ) var( --js-check ) center / 16px no-repeat;
+	box-shadow: 0 0 0 2px var( --js-ground );
+	content: "";
+}
+
+.js-pick.is-small::after {
+	inset-block-start: -7px;
+	inset-inline-end: -7px;
+	width: 16px;
+	height: 16px;
+	background-size: 12px;
+}
+
+/* ---------------------------------------------------------------- the locked rule */
+
+/* A padlock, never the word. In tags it leads the text; the requirement is said in words beside it. */
+.js-locked-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+}
+
+.js-locked-tag svg {
+	flex: none;
+	width: 14px;
+	height: 14px;
+	fill: currentColor;
+}
+
+/* ---------------------------------------------------------------- badges */
+
+/* One badge set (SPEC.md, "Badges"). PRO is `.jb-ui-pro-badge` (pro-style.css). */
+.js-badge svg {
+	fill: currentColor;
+}
+
+.js-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 1px 8px;
+	border-radius: 10px;
+	background: #f0f2f5;
+	color: var( --js-text-2 );
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 18px;
+	white-space: nowrap;
+}
+
+.js-badge.is-free {
+	padding: 0 6px;
+	border-radius: 4px;
+	background: transparent;
+	box-shadow: inset 0 0 0 1px var( --js-help );
+	color: var( --js-text );
+	font-size: 10px;
+	letter-spacing: 0.06em;
+	line-height: 17px;
+	text-transform: uppercase;
+}
+
+.js-badge.is-jumpblocks {
+	background: #e8f1fa;
+	color: #0b5c99;
+}
+
+.js-badge.is-requires {
+	background: #eef0f3;
+	color: var( --js-text-2 );
+}
+
+.js-badge.is-pending {
+	background: #fcf4e3;
+	color: #7a5300;
+}
+
+.js-badge.is-active {
+	background: #edfaef;
+	color: #00731b;
+	font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- Jumpstarter tip */
+
+.js-tip {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 10px 12px;
+	border-radius: 10px;
+	background: linear-gradient( 135deg, #eef6fc 0%, #f5f8fe 100% );
+	box-shadow: inset 0 0 0 1px #d3e4f3;
+	color: #1d3a52;
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+.js-tip__avatar {
+	display: inline-flex;
+	flex: 0 0 26px;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	border-radius: 50%;
+	background: var( --js-hero );
+	box-shadow: 0 1px 2px rgba( 7, 42, 74, 0.25 );
+}
+
+.js-tip__text {
+	flex: 1;
+	min-width: 0;
+}
+
+.js-tip__label {
+	display: block;
+	color: #0b5c99;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+}
+
+.js-tip__body p {
+	margin: 0;
+}
+
+.js-tip__body p + p,
+.js-tip__body > * + * {
+	margin-block-start: 6px;
+}
+
+/* ---------------------------------------------------------------- brand notice / hero card */
+
+.js-brand {
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 16px;
+	padding: 16px 52px 16px 16px;
+	border-radius: 12px;
+	background: var( --js-hero );
+	color: #e6eef6;
+}
+
+.js-brand__tile {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 52px;
+	height: 52px;
+	border-radius: 12px;
+	background: rgba( 255, 255, 255, 0.1 );
+	box-shadow: inset 0 0 0 1px rgba( 255, 255, 255, 0.18 );
+}
+
+.js-brand__text {
+	display: flex;
+	flex: 1 1 200px;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+
+.js-brand .js-brand__title {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	color: #fff !important;
+	font-family: var( --js-title-font );
+	font-size: 18px;
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+.js-brand__copy,
+.js-brand__copy p {
+	margin: 0;
+	color: #e6eef6;
+	font-size: 13px;
+}
+
+.js-brand a:not( .components-button ) {
+	color: #fff;
+}
+
+.js-brand__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 16px;
+}
+
+/* White on the gradient: navy text (5.6:1 for white text on the lightest stop the other way). */
+.js-on-hero .components-button.is-primary,
+.js-ui .js-on-hero .components-button.is-primary:not( :disabled, [aria-disabled="true"] ),
+.js-on-hero .components-button.is-primary:hover:not( :disabled, [aria-disabled="true"] ),
+.js-hero-button {
+	height: var( --js-field-h );
+	padding: 0 16px;
+	border: 0;
+	border-radius: var( --js-field-r );
+	background: #fff;
+	color: var( --js-brand-ink );
+	font-weight: 600;
+}
+
+.js-on-hero .components-button.is-secondary,
+.js-ui .js-on-hero .components-button.is-secondary {
+	background: transparent;
+	color: #fff;
+	box-shadow: inset 0 0 0 1px rgba( 255, 255, 255, 0.7 );
+}
+
+.js-on-hero .components-button:focus-visible,
+.js-on-hero a:focus-visible,
+.js-brand__dismiss:focus-visible {
+	box-shadow: 0 0 0 2px var( --js-brand-ink ), 0 0 0 4px #fff;
+	outline: 0;
+}
+
+.js-brand__dismiss {
+	position: absolute;
+	inset-block-start: 8px;
+	inset-inline-end: 8px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: #fff;
+	cursor: pointer;
+}
+
+.js-brand__dismiss:hover {
+	background: rgba( 255, 255, 255, 0.12 );
+}
+
+/* ---------------------------------------------------------------- picture tiles */
+
+.js-tiles {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.js-tiles__legend {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0 0 6px;
+	padding: 0;
+	color: var( --js-text );
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.js-tiles__grid {
+	display: grid;
+	grid-template-columns: repeat( var( --js-tiles-columns, 2 ), minmax( 0, 1fr ) );
+	gap: 8px;
+}
+
+.js-tile {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 7px;
+	padding: 8px;
+	text-align: center;
+}
+
+/* The radio covers its tile, invisible: a click anywhere on the tile is a click on the radio. */
+.js-tile__input {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.js-tile__sketch {
+	position: relative;
+	display: block;
+	height: 36px;
+	overflow: hidden;
+	border-radius: 5px;
+	background: #fff;
+	box-shadow: inset 0 0 0 1px #dce3ea;
+}
+
+/* A sketch's parts: grey; picked, the accent. */
+.js-tile__sketch .js-sk {
+	position: absolute;
+	border-radius: 2px;
+	background: var( --js-field-border );
+}
+
+.js-tile__sketch .js-sk.is-bar {
+	background: var( --js-text-2 );
+}
+
+.js-tile.is-checked .js-tile__sketch .js-sk {
+	background: var( --js-acc );
+}
+
+.js-tile.is-checked .js-tile__sketch .js-sk.is-bar {
+	background: color-mix( in srgb, var( --js-acc ) 70%, #000 );
+}
+
+.js-tile__label {
+	color: var( --js-text );
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.3;
+}
+
+.js-tile.is-checked .js-tile__label {
+	color: var( --js-acc );
+	font-weight: 700;
+}
+
+/* ---------------------------------------------------------------- collapsible groups */
+
+/* Each group is a card: a white header, open or not, over a tinted body (Michael, 2026-12-05; as the
+   Mega menus step's link rows). */
+.jb-ui-cgroup {
+	/* Never squeezed by the flex column it sits in: with overflow hidden it would shrink and clip. */
+	flex: none;
+	overflow: hidden;
+	border: 1px solid #d5dce4;
+	border-radius: 8px;
+	background: #fff;
+	box-shadow: 0 1px 3px rgba( 16, 24, 40, 0.08 );
+}
+
+.jb-ui-cgroup + .jb-ui-cgroup {
+	margin-block-start: 8px;
+}
+
+.jb-ui-cgroup.is-open {
+	border-color: #c4ccd6;
+	box-shadow: 0 2px 6px rgba( 16, 24, 40, 0.1 );
+}
+
+.jb-ui-cgroup__heading {
+	margin: 0;
+	font-size: 14px;
+}
+
+.jb-ui-cgroup__heading button {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	min-height: 48px;
+	padding: 0 14px 0 16px;
+	border: 0;
+	background: #fff;
+	color: var( --js-text, #1e1e1e );
+	font: inherit;
+	font-weight: 700;
+	text-align: start;
+	cursor: pointer;
+}
+
+.jb-ui-cgroup__heading button:focus-visible {
+	outline: 2px solid var( --js-acc );
+	outline-offset: -2px;
+	border-radius: 8px;
+}
+
+.jb-ui-cgroup__title {
+	flex: none;
+}
+
+.jb-ui-cgroup__dot {
+	flex: none;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var( --js-acc );
+}
+
+.jb-ui-cgroup__summary {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	color: var( --js-help, #50575e );
+	font-size: 12px;
+	font-weight: 400;
+	text-align: end;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.jb-ui-cgroup__chevron {
+	display: inline-flex;
+	flex: none;
+	margin-inline-start: auto;
+	color: var( --js-help, #50575e );
+	transform: rotate( -90deg );
+	transition: transform 0.15s;
+}
+
+.jb-ui-cgroup.is-open .jb-ui-cgroup__chevron {
+	transform: none;
+}
+
+.jb-ui-cgroup__body {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 14px 16px 16px;
+	border-block-start: 1px solid #e3e8ee;
+	background: #f3f5f9;
+}
+
+.jb-ui-cgroup__body[hidden] {
+	display: none;
+}
+
+/* ---------------------------------------------------------------- alerts */
+
+/* An inline error under the field it is about (the second menu's blocked state). */
+.js-alert {
+	display: flex;
+	gap: 8px;
+	margin: 0;
+	padding: 10px 12px;
+	border-radius: 8px;
+	background: #fcf0f1;
+	box-shadow: inset 0 0 0 1px #e65054;
+	color: #8a2424;
+	font-size: 13px;
+}

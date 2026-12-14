@@ -1,0 +1,615 @@
+/**
+ * Text block — loaded in **both** the editor and the front end, which is the point.
+ *
+ * The instance CSS the server generates only exists on the front end, so anything that must look
+ * the same in the editor has to be expressed as a static rule consuming a custom property. The
+ * server sets the property (responsive, token-resolved); this file decides what to do with it.
+ *
+ * Fallbacks matter: every `var()` here carries one, so a block with no highlight colors set
+ * still looks deliberate rather than falling back to a browser default.
+ */
+
+/**
+ * Links cascade: this block's setting, then the site-wide default, then the browser's.
+ *
+ * Expressed entirely in custom-property fallbacks so nothing has to ask "did the block set
+ * this?". That question would otherwise be answered once in PHP and once in JavaScript, and the
+ * two would drift.
+ *
+ * `--jb--*` is site-wide (emitted on `:root` by BaseLayer from the design document);
+ * `--jb-*` is this block instance.
+ */
+/*
+ * `[data-jb-wrap-link]` is the block itself when the whole thing is a link.
+ *
+ * The front end has a real anchor inside the tag and would be covered by the descendant rule
+ * alone; the **editor has no anchor** — a nested editable anchor fights RichText — so the marker
+ * carries the appearance there. Styling both means one look in two contexts, which is the same
+ * reason the highlight went through custom properties instead of descendant rules.
+ */
+.wp-block-jumpblocks-text a,
+.wp-block-jumpblocks-text[ data-jb-wrap-link ] {
+	text-decoration: var( --jb-link-decoration, var( --jb--link-decoration, underline ) );
+	/* Underline thickness and distance from Styles › Links (ADR-109); `auto` is the browser's. */
+	text-decoration-thickness: var( --jb--link-thickness, auto );
+	text-underline-offset: var( --jb--link-offset, auto );
+}
+
+.wp-block-jumpblocks-text a {
+	color: var( --jb-link-color, var( --jb--link-color, currentColor ) );
+}
+
+/*
+ * A link in a heading keeps the heading's color (2026-11-21, the 0.2.x builds): Styles › Links ›
+ * Link is for links in running text. a client site's orange "LEARN MORE" headings turned navy, and
+ * Kadence, the theme sites convert from, leaves a heading's link alone. The block's own link color
+ * still applies, and so does a Row's (`--jb--section-link-color`, which only a Row with its own link
+ * color writes). Hover keeps the site's hover color. (0,1,1) + `:is()`, over the rule above.
+ */
+.wp-block-jumpblocks-text:is( h1, h2, h3, h4, h5, h6 ) a {
+	color: var( --jb-link-color, var( --jb--section-link-color, currentColor ) );
+}
+
+/*
+ * A block that is one link takes the link color only when it has no text color of its own
+ * (QA 2026-11-20). At (0,2,0) this beat the instance's own `color` at (0,1,0), so a Loop card's
+ * title set red drew in the link color on the page while the canvas, whose color is inline, drew
+ * it red. At zero specificity the block's own color wins; unset, the link color applies. The
+ * anchor inside it on the page takes whichever the block drew.
+ */
+:where( .wp-block-jumpblocks-text[ data-jb-wrap-link ] ) {
+	color: var( --jb-link-color, var( --jb--link-color, currentColor ) );
+}
+
+/* A heading that is one link: the heading rule above, at the same zero specificity, later. */
+:where( .wp-block-jumpblocks-text:is( h1, h2, h3, h4, h5, h6 )[ data-jb-wrap-link ] ) {
+	color: var( --jb-link-color, var( --jb--section-link-color, currentColor ) );
+}
+
+.wp-block-jumpblocks-text[ data-jb-wrap-link ] a:not( :hover, :focus-visible ) {
+	color: inherit;
+}
+
+/* Styles › Links › Underline "On hover": none at rest, underline on hover (ADR-109). */
+.wp-block-jumpblocks-text a:hover,
+.wp-block-jumpblocks-text[ data-jb-wrap-link ]:hover {
+	text-decoration: var( --jb-link-decoration, var( --jb--link-hover-decoration, var( --jb--link-decoration, underline ) ) );
+}
+
+.wp-block-jumpblocks-text[ data-link-hover='underline' ] a:hover,
+.wp-block-jumpblocks-text[ data-link-hover='underline' ][ data-jb-wrap-link ]:hover {
+	text-decoration: underline;
+}
+
+.wp-block-jumpblocks-text a:hover,
+.wp-block-jumpblocks-text a:focus-visible,
+.wp-block-jumpblocks-text[ data-jb-wrap-link ]:hover {
+	color: var(
+		--jb-link-hover-color,
+		var( --jb--link-hover-color, var( --jb-link-color, var( --jb--link-color, currentColor ) ) )
+	);
+}
+
+/**
+ * Highlight+.
+ *
+ * `background-color: transparent` overrides the browser's yellow `<mark>` default — without it,
+ * a highlight with no colors set is bright yellow in the editor and correct on the page, which
+ * is the mismatch Principle 5 exists to prevent.
+ *
+ * **Every property is a fallback chain, and the fallbacks are the old hard-coded defaults.** A
+ * highlight nobody has styled keeps exactly the appearance it had when padding and radius were
+ * fixed values: `0.2em` of inline padding and a small radius, because a highlight with a
+ * background needs breathing room and a softened edge to read as deliberate rather than as a
+ * selection artifact. Setting a value replaces that default; setting none changes nothing.
+ *
+ * **Block padding defaults to `0`, deliberately.** Padding on an inline element overflows the
+ * line box and collides with the line above, so the default stays inline-only — but it is now
+ * *available* rather than forbidden, because a designer who wants a boxed callout has usually
+ * also raised the line height to make room.
+ *
+ * Everything arrives as a `--jb-highlight-*` property on the block root rather than as a
+ * descendant rule in the generated instance CSS. That is not a style choice: instance CSS is
+ * generated server-side and does not exist in the editor, so a descendant rule would render on
+ * the page and nowhere in the canvas. Found the hard way on 2026-07-28.
+ */
+.wp-block-jumpblocks-text .jb-highlight {
+	/* Then the site's one Highlight style (Styles › Typography › Highlight, 2026-11-20). */
+	background-color: var( --jb-highlight-bg, var( --jb--highlight-bg, transparent ) );
+	color: var( --jb-highlight-color, var( --jb--highlight-color, inherit ) );
+
+	font-size: var( --jb-highlight-font-size, inherit );
+	font-family: var( --jb-highlight-font-family, inherit );
+	font-weight: var( --jb-highlight-font-weight, var( --jb--highlight-font-weight, inherit ) );
+	line-height: var( --jb-highlight-line-height, inherit );
+	letter-spacing: var( --jb-highlight-letter-spacing, inherit );
+	text-transform: var( --jb-highlight-text-transform, var( --jb--highlight-text-transform, inherit ) );
+
+	border-block-start-width: var( --jb-highlight-border-bs, 0 );
+	border-inline-end-width: var( --jb-highlight-border-ie, 0 );
+	border-block-end-width: var( --jb-highlight-border-be, 0 );
+	border-inline-start-width: var( --jb-highlight-border-is, 0 );
+	border-block-start-style: var( --jb-highlight-border-bs-style, var( --jb-highlight-border-style, solid ) );
+	border-inline-end-style: var( --jb-highlight-border-ie-style, var( --jb-highlight-border-style, solid ) );
+	border-block-end-style: var( --jb-highlight-border-be-style, var( --jb-highlight-border-style, solid ) );
+	border-inline-start-style: var( --jb-highlight-border-is-style, var( --jb-highlight-border-style, solid ) );
+	border-block-start-color: var( --jb-highlight-border-bs-color, var( --jb-highlight-border-color, currentColor ) );
+	border-inline-end-color: var( --jb-highlight-border-ie-color, var( --jb-highlight-border-color, currentColor ) );
+	border-block-end-color: var( --jb-highlight-border-be-color, var( --jb-highlight-border-color, currentColor ) );
+	border-inline-start-color: var( --jb-highlight-border-is-color, var( --jb-highlight-border-color, currentColor ) );
+
+	border-start-start-radius: var( --jb-highlight-radius-ss, var( --jb--radius--small ) );
+	border-start-end-radius: var( --jb-highlight-radius-se, var( --jb--radius--small ) );
+	border-end-start-radius: var( --jb-highlight-radius-es, var( --jb--radius--small ) );
+	border-end-end-radius: var( --jb-highlight-radius-ee, var( --jb--radius--small ) );
+
+	padding-block-start: var( --jb-highlight-pad-bs, 0 );
+	padding-block-end: var( --jb-highlight-pad-be, 0 );
+	padding-inline-start: var( --jb-highlight-pad-is, 0.2em );
+	padding-inline-end: var( --jb-highlight-pad-ie, 0.2em );
+
+	/* Keeps each line's highlight tight to its own text rather than one box spanning the wrap. */
+	box-decoration-break: clone;
+	-webkit-box-decoration-break: clone;
+}
+
+/**
+ * Text shadow, composed from its four parts.
+ *
+ * `text-shadow` is one CSS property built from four inputs, which does not fit the
+ * one-attribute-one-longhand model the rest of the block uses. Storing the composed string
+ * instead would be a *computed stored value*, which `attributes.md` §6 rule 5 forbids — and for
+ * good reason: the editor could no longer offer four fields without parsing its own output back.
+ *
+ * So the parts stay separate attributes and compose here, which also means the editor and the
+ * page compose them identically, from this one file.
+ *
+ * Unset resolves to `0 0 0 transparent` — a valid no-op — so this rule costs nothing on a block
+ * with no shadow, and the block stylesheet needs no gating class.
+ */
+.wp-block-jumpblocks-text {
+	text-shadow: var( --jb-shadow-x, 0 ) var( --jb-shadow-y, 0 ) var( --jb-shadow-blur, 0 )
+		var( --jb-shadow-color, rgb( 20 22 26 / 22% ) );
+}
+
+/**
+ * Text gradient, composed from its stops.
+ *
+ * **The stops are ordinary color values, so a gradient stays on the palette.** Kadence stores a
+ * gradient as one literal string — pick "brand blue" from its palette and `#0693e3` is frozen into
+ * your content, so recoloring the site later leaves every gradient behind. That is the same
+ * criticism this project leveled at core's Highlight format. Here each stop is a
+ * `{ token, custom }` value like every other color, so a palette pick emits
+ * `var( --jb--color--primary )` and follows the palette, while a custom pick stores the literal the
+ * designer actually chose. Same UI, no freeze.
+ *
+ * `data-gradient` is both the type selector and the on/off gate: absent, no rule matches and there
+ * is no gradient at all. That means turning a gradient off clears one attribute and leaves the
+ * stops, angle and positions intact — the same reasoning as `textShadowEnabled`.
+ *
+ * `-webkit-text-fill-color` rather than `color`, so the block's own text color is preserved
+ * underneath rather than overwritten; switching the gradient off restores it with nothing to undo.
+ */
+/*
+ * The gradient paints the text run, not the block (ADR-106). The body span becomes an inline-block,
+ * so it is as wide as the text (its widest line) and as tall as its lines, and the block's own
+ * `text-align` still places it. Painted on the full-width block, a short heading showed only the
+ * first slice of the gradient and the stops on the bar did not land where the words were.
+ *
+ * It also frees the block's background color, which `background-clip: text` used to clip away.
+ */
+.wp-block-jumpblocks-text[ data-gradient ] > .jb-text__body,
+.wp-block-jumpblocks-text[ data-gradient ] > a > .jb-text__body,
+.wp-block-jumpblocks-text[ data-gradient ] > .jb-text__label > .jb-text__body {
+	display: inline-block;
+	max-width: 100%;
+	background-clip: text;
+	-webkit-background-clip: text;
+	-webkit-text-fill-color: transparent;
+}
+
+/*
+ * An inline icon beside gradient words (QA 2026-12-04). As an inline-block the words were one box as
+ * wide as the line, so the icon took a line of its own. Inline, the gradient spans the run line after
+ * line and the icon sits on the first line's baseline. Beside has its own layout and keeps the box.
+ */
+.wp-block-jumpblocks-text[ data-gradient ][ data-jb-icon ]:not( [ data-jb-icon-layout='beside' ] ) > .jb-text__body,
+.wp-block-jumpblocks-text[ data-gradient ][ data-jb-icon ]:not( [ data-jb-icon-layout='beside' ] ) > a > .jb-text__body,
+.wp-block-jumpblocks-text[ data-gradient ][ data-jb-icon ]:not( [ data-jb-icon-layout='beside' ] ) > .jb-text__label > .jb-text__body {
+	display: inline;
+	-webkit-box-decoration-break: slice;
+	box-decoration-break: slice;
+}
+
+.wp-block-jumpblocks-text[ data-gradient='linear' ] .jb-text__body {
+	background-image: linear-gradient(
+		var( --jb-grad-angle, var( --jb--grad-text-angle, 180deg ) ),
+		var( --jb-grad-from, var( --jb--grad-text-from, var( --jb--color--primary ) ) ) var( --jb-grad-from-pos, 0% ),
+		var( --jb-grad-to, var( --jb--grad-text-to, var( --jb--color--secondary ) ) ) var( --jb-grad-to-pos, 100% )
+	);
+}
+
+.wp-block-jumpblocks-text[ data-gradient='radial' ] .jb-text__body {
+	background-image: radial-gradient(
+		circle,
+		var( --jb-grad-from, var( --jb--grad-text-from, var( --jb--color--primary ) ) ) var( --jb-grad-from-pos, 0% ),
+		var( --jb-grad-to, var( --jb--grad-text-to, var( --jb--color--secondary ) ) ) var( --jb-grad-to-pos, 100% )
+	);
+}
+
+/**
+ * The optional middle stop (ADR-096).
+ *
+ * A separate rule, gated by `data-gradient-via`, because CSS cannot drop a stop whose variable is
+ * unset. Render writes the attribute only when a middle color is stored, so a two-stop gradient is
+ * untouched by this rule existing.
+ */
+.wp-block-jumpblocks-text[ data-gradient='linear' ][ data-gradient-via ] .jb-text__body {
+	background-image: linear-gradient(
+		var( --jb-grad-angle, var( --jb--grad-text-angle, 180deg ) ),
+		var( --jb-grad-from, var( --jb--grad-text-from, var( --jb--color--primary ) ) ) var( --jb-grad-from-pos, 0% ),
+		var( --jb-grad-via, var( --jb--grad-text-via, transparent ) ) var( --jb-grad-via-pos, 50% ),
+		var( --jb-grad-to, var( --jb--grad-text-to, var( --jb--color--secondary ) ) ) var( --jb-grad-to-pos, 100% )
+	);
+}
+
+.wp-block-jumpblocks-text[ data-gradient='radial' ][ data-gradient-via ] .jb-text__body {
+	background-image: radial-gradient(
+		circle,
+		var( --jb-grad-from, var( --jb--grad-text-from, var( --jb--color--primary ) ) ) var( --jb-grad-from-pos, 0% ),
+		var( --jb-grad-via, var( --jb--grad-text-via, transparent ) ) var( --jb-grad-via-pos, 50% ),
+		var( --jb-grad-to, var( --jb--grad-text-to, var( --jb--color--secondary ) ) ) var( --jb-grad-to-pos, 100% )
+	);
+}
+
+/**
+ * A gradient on the Highlight+ words only (ADR-096).
+ *
+ * An unset stop falls back to the site's Highlight+ gradient, then its Text gradient
+ * (Gradients › Where they're used), then Primary → Secondary, so choosing Gradient never makes the
+ * words vanish (Michael, 2026-11-19). The text gradient has the same chain without the first step.
+ *
+ * Same stops, angle and gating as the text gradient, on `--jb-hl-grad-*`. The gradient is composed
+ * into `--jb-hl-grad` first so one rule can paint it for all four shapes (linear or radial, with or
+ * without a middle stop).
+ *
+ * **Two layers, so the highlight's background still works.** One element cannot clip a background
+ * to its text and another to its box — except with layers: the gradient clipped to `text`, then the
+ * highlight background as a flat gradient clipped to `padding-box`. `background-color` would be
+ * clipped with the last layer's box, but it is set transparent so the flat layer is the only fill.
+ *
+ * `-webkit-text-fill-color`, as for the text gradient, so `color` (the highlight text color) stays
+ * underneath and returns the moment the gradient is switched off.
+ */
+.wp-block-jumpblocks-text[ data-highlight-gradient='linear' ] .jb-highlight {
+	--jb-hl-grad: linear-gradient(
+		var( --jb-hl-grad-angle, var( --jb--grad-highlight-angle, var( --jb--grad-text-angle, 90deg ) ) ),
+		var( --jb-hl-grad-from, var( --jb--grad-highlight-from, var( --jb--grad-text-from, var( --jb--color--primary ) ) ) ) var( --jb-hl-grad-from-pos, 0% ),
+		var( --jb-hl-grad-to, var( --jb--grad-highlight-to, var( --jb--grad-text-to, var( --jb--color--secondary ) ) ) ) var( --jb-hl-grad-to-pos, 100% )
+	);
+}
+
+.wp-block-jumpblocks-text[ data-highlight-gradient='radial' ] .jb-highlight {
+	--jb-hl-grad: radial-gradient(
+		circle,
+		var( --jb-hl-grad-from, var( --jb--grad-highlight-from, var( --jb--grad-text-from, var( --jb--color--primary ) ) ) ) var( --jb-hl-grad-from-pos, 0% ),
+		var( --jb-hl-grad-to, var( --jb--grad-highlight-to, var( --jb--grad-text-to, var( --jb--color--secondary ) ) ) ) var( --jb-hl-grad-to-pos, 100% )
+	);
+}
+
+.wp-block-jumpblocks-text[ data-highlight-gradient='linear' ][ data-highlight-gradient-via ] .jb-highlight {
+	--jb-hl-grad: linear-gradient(
+		var( --jb-hl-grad-angle, var( --jb--grad-highlight-angle, var( --jb--grad-text-angle, 90deg ) ) ),
+		var( --jb-hl-grad-from, var( --jb--grad-highlight-from, var( --jb--grad-text-from, var( --jb--color--primary ) ) ) ) var( --jb-hl-grad-from-pos, 0% ),
+		var( --jb-hl-grad-via, transparent ) var( --jb-hl-grad-via-pos, 50% ),
+		var( --jb-hl-grad-to, var( --jb--grad-highlight-to, var( --jb--grad-text-to, var( --jb--color--secondary ) ) ) ) var( --jb-hl-grad-to-pos, 100% )
+	);
+}
+
+.wp-block-jumpblocks-text[ data-highlight-gradient='radial' ][ data-highlight-gradient-via ] .jb-highlight {
+	--jb-hl-grad: radial-gradient(
+		circle,
+		var( --jb-hl-grad-from, var( --jb--grad-highlight-from, var( --jb--grad-text-from, var( --jb--color--primary ) ) ) ) var( --jb-hl-grad-from-pos, 0% ),
+		var( --jb-hl-grad-via, transparent ) var( --jb-hl-grad-via-pos, 50% ),
+		var( --jb-hl-grad-to, var( --jb--grad-highlight-to, var( --jb--grad-text-to, var( --jb--color--secondary ) ) ) ) var( --jb-hl-grad-to-pos, 100% )
+	);
+}
+
+/*
+ * Background gradients (Michael, QA 2026-12-04): the block's and Highlight+'s, each Color or Gradient.
+ * Same parts and gates as the text gradient (`Gradient.php`); an unset stop falls back to the site's
+ * Backgrounds gradient, then Primary → Secondary. The highlight's sits under a highlight text gradient
+ * as its second layer (below), and alone otherwise.
+ */
+.wp-block-jumpblocks-text[ data-bg-gradient='linear' ] {
+	--jb-bg-grad-img: linear-gradient(
+		var( --jb-bg-grad-angle, var( --jb--grad-background-angle, 135deg ) ),
+		var( --jb-bg-grad-from, var( --jb--grad-background-from, var( --jb--color--primary ) ) ) var( --jb-bg-grad-from-pos, 0% ),
+		var( --jb-bg-grad-to, var( --jb--grad-background-to, var( --jb--color--secondary ) ) ) var( --jb-bg-grad-to-pos, 100% )
+	);
+}
+
+.wp-block-jumpblocks-text[ data-bg-gradient='linear' ][ data-bg-gradient-via ] {
+	--jb-bg-grad-img: linear-gradient(
+		var( --jb-bg-grad-angle, var( --jb--grad-background-angle, 135deg ) ),
+		var( --jb-bg-grad-from, var( --jb--grad-background-from, var( --jb--color--primary ) ) ) var( --jb-bg-grad-from-pos, 0% ),
+		var( --jb-bg-grad-via, var( --jb--grad-background-via, transparent ) ) var( --jb-bg-grad-via-pos, 50% ),
+		var( --jb-bg-grad-to, var( --jb--grad-background-to, var( --jb--color--secondary ) ) ) var( --jb-bg-grad-to-pos, 100% )
+	);
+}
+
+.wp-block-jumpblocks-text[ data-bg-gradient='radial' ] {
+	--jb-bg-grad-img: radial-gradient(
+		circle,
+		var( --jb-bg-grad-from, var( --jb--grad-background-from, var( --jb--color--primary ) ) ) var( --jb-bg-grad-from-pos, 0% ),
+		var( --jb-bg-grad-to, var( --jb--grad-background-to, var( --jb--color--secondary ) ) ) var( --jb-bg-grad-to-pos, 100% )
+	);
+}
+
+.wp-block-jumpblocks-text[ data-bg-gradient='radial' ][ data-bg-gradient-via ] {
+	--jb-bg-grad-img: radial-gradient(
+		circle,
+		var( --jb-bg-grad-from, var( --jb--grad-background-from, var( --jb--color--primary ) ) ) var( --jb-bg-grad-from-pos, 0% ),
+		var( --jb-bg-grad-via, var( --jb--grad-background-via, transparent ) ) var( --jb-bg-grad-via-pos, 50% ),
+		var( --jb-bg-grad-to, var( --jb--grad-background-to, var( --jb--color--secondary ) ) ) var( --jb-bg-grad-to-pos, 100% )
+	);
+}
+
+.wp-block-jumpblocks-text[ data-bg-gradient ] {
+	background-image: var( --jb-bg-grad-img );
+}
+
+.wp-block-jumpblocks-text[ data-highlight-bg-gradient='linear' ] .jb-highlight {
+	--jb-hlbg-grad-img: linear-gradient(
+		var( --jb-hlbg-grad-angle, var( --jb--grad-background-angle, 135deg ) ),
+		var( --jb-hlbg-grad-from, var( --jb--grad-background-from, var( --jb--color--primary ) ) ) var( --jb-hlbg-grad-from-pos, 0% ),
+		var( --jb-hlbg-grad-to, var( --jb--grad-background-to, var( --jb--color--secondary ) ) ) var( --jb-hlbg-grad-to-pos, 100% )
+	);
+}
+
+.wp-block-jumpblocks-text[ data-highlight-bg-gradient='linear' ][ data-highlight-bg-gradient-via ] .jb-highlight {
+	--jb-hlbg-grad-img: linear-gradient(
+		var( --jb-hlbg-grad-angle, var( --jb--grad-background-angle, 135deg ) ),
+		var( --jb-hlbg-grad-from, var( --jb--grad-background-from, var( --jb--color--primary ) ) ) var( --jb-hlbg-grad-from-pos, 0% ),
+		var( --jb-hlbg-grad-via, var( --jb--grad-background-via, transparent ) ) var( --jb-hlbg-grad-via-pos, 50% ),
+		var( --jb-hlbg-grad-to, var( --jb--grad-background-to, var( --jb--color--secondary ) ) ) var( --jb-hlbg-grad-to-pos, 100% )
+	);
+}
+
+.wp-block-jumpblocks-text[ data-highlight-bg-gradient='radial' ] .jb-highlight {
+	--jb-hlbg-grad-img: radial-gradient(
+		circle,
+		var( --jb-hlbg-grad-from, var( --jb--grad-background-from, var( --jb--color--primary ) ) ) var( --jb-hlbg-grad-from-pos, 0% ),
+		var( --jb-hlbg-grad-to, var( --jb--grad-background-to, var( --jb--color--secondary ) ) ) var( --jb-hlbg-grad-to-pos, 100% )
+	);
+}
+
+.wp-block-jumpblocks-text[ data-highlight-bg-gradient='radial' ][ data-highlight-bg-gradient-via ] .jb-highlight {
+	--jb-hlbg-grad-img: radial-gradient(
+		circle,
+		var( --jb-hlbg-grad-from, var( --jb--grad-background-from, var( --jb--color--primary ) ) ) var( --jb-hlbg-grad-from-pos, 0% ),
+		var( --jb-hlbg-grad-via, var( --jb--grad-background-via, transparent ) ) var( --jb-hlbg-grad-via-pos, 50% ),
+		var( --jb-hlbg-grad-to, var( --jb--grad-background-to, var( --jb--color--secondary ) ) ) var( --jb-hlbg-grad-to-pos, 100% )
+	);
+}
+
+.wp-block-jumpblocks-text[ data-highlight-bg-gradient ] .jb-highlight {
+	background-image: var( --jb-hlbg-grad-img );
+}
+
+.wp-block-jumpblocks-text[ data-highlight-gradient ] .jb-highlight {
+	background-color: transparent;
+	background-image:
+		var( --jb-hl-grad ),
+		var( --jb-hlbg-grad-img, linear-gradient( var( --jb-highlight-bg, var( --jb--highlight-bg, transparent ) ), var( --jb-highlight-bg, var( --jb--highlight-bg, transparent ) ) ) );
+	background-clip: text, padding-box;
+	-webkit-background-clip: text, padding-box;
+	-webkit-text-fill-color: transparent;
+}
+
+/* Forced colors drop background images, so text painted only by one would vanish. */
+@media ( forced-colors: active ) {
+	.wp-block-jumpblocks-text[ data-highlight-gradient ] .jb-highlight {
+		-webkit-text-fill-color: currentColor;
+	}
+}
+
+/**
+ * `span` and `div` are normalized to block display (§B.15).
+ *
+ * The block is a top-level element, so an inline `span` would ignore max-width, block padding and
+ * alignment — every layout control in the panel would silently do nothing for one tag out of nine.
+ * The tag choice is about *semantics*; it should not quietly change which settings work.
+ */
+span.wp-block-jumpblocks-text {
+	display: block;
+}
+
+/**
+ * The inline icon. ADR-015.
+ *
+ * It lives *inside* the tag beside the text, so `currentColor` and the text's own font size are the
+ * defaults — an icon in a heading is part of the heading, not a thing parked next to it. Both are
+ * overridable, and neither has to be set for the icon to look right.
+ *
+ * `1em` rather than a pixel default is what makes that true: the icon scales with whatever size the
+ * text is at that breakpoint, including a fluid `clamp()`, without the icon size needing its own
+ * responsive value.
+ *
+ * ## Padding, background and radius make it a badge
+ *
+ * `content-box` is the load-bearing choice: padding grows the *box* while the glyph stays at its
+ * chosen size, so a circular badge is padding plus `--jb-icon-radius: 50%` rather than a size that
+ * has to be recomputed every time the padding changes.
+ */
+.wp-block-jumpblocks-text .jb-icon {
+	box-sizing: content-box;
+
+	/*
+	 * `inline-flex` rather than `inline`, so padding forms a real box around the glyph and the
+	 * glyph centers inside it. An inline element's vertical padding does not affect layout, which
+	 * is why a background on an inline icon otherwise looks lopsided.
+	 */
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: var( --jb-icon-size, 1em );
+	height: var( --jb-icon-size, 1em );
+	padding:
+		var( --jb-icon-pad-bs, 0 ) var( --jb-icon-pad-ie, 0 )
+		var( --jb-icon-pad-be, 0 ) var( --jb-icon-pad-is, 0 );
+	border-start-start-radius: var( --jb-icon-radius-ss, 0 );
+	border-start-end-radius: var( --jb-icon-radius-se, 0 );
+	border-end-end-radius: var( --jb-icon-radius-ee, 0 );
+	border-end-start-radius: var( --jb-icon-radius-es, 0 );
+	background: var( --jb-icon-bg, transparent );
+	color: var( --jb-icon-color, currentColor );
+
+	/*
+	 * `-0.125em` is the usual optical correction and the default: an SVG box sits on the baseline
+	 * while a glyph's visual center sits above it, so a strictly baseline-aligned icon reads as
+	 * sitting slightly low. Choosing `baseline` explicitly gives the uncorrected CSS behavior,
+	 * which is why "unset" and "baseline" are genuinely different values here rather than two
+	 * names for one thing.
+	 */
+	vertical-align: var( --jb-icon-valign, -0.125em );
+}
+
+/*
+ * Hover is on the **block**, not the icon.
+ *
+ * An arrow on a linked heading should react when the heading is hovered — pointing at the 16px
+ * glyph itself is a target nobody aims for, and on a wrap-linked block the whole thing is one
+ * click target anyway. `:focus-within` comes along so keyboard users get the same feedback, which
+ * a pointer-only rule silently denies them.
+ */
+.wp-block-jumpblocks-text:hover .jb-icon,
+.wp-block-jumpblocks-text:focus-within .jb-icon {
+	background: var( --jb-icon-bg-hover, var( --jb-icon-bg, transparent ) );
+	color: var( --jb-icon-hover-color, var( --jb-icon-color, currentColor ) );
+}
+
+/*
+ * Margin rather than flex `gap`, because the tag is not a flex container — making it one would
+ * change how the text itself wraps, which is a large side effect for a small spacing job.
+ */
+.wp-block-jumpblocks-text[ data-jb-icon='before' ] .jb-icon {
+	margin-inline-end: var( --jb-icon-gap, 0.4em );
+}
+
+.wp-block-jumpblocks-text[ data-jb-icon='after' ] .jb-icon {
+	margin-inline-start: var( --jb-icon-gap, 0.4em );
+}
+
+/*
+ * Beside (client pilot, 2026-11-19): the icon in a column of its own, every line of the words
+ * beside it. A grid on the tag, or on the wrap link when there is one, since the anchor is then the
+ * only child. The icon centers on the **first** line (`1lh` is the text's line height, the icon box
+ * is its size plus vertical padding), never above the top of the words: a checklist item reads as
+ * one marker per item however many lines it wraps to. `iconVerticalAlign` is inline-only.
+ */
+:is( .wp-block-jumpblocks-text[ data-jb-icon-layout='beside' ], .wp-block-jumpblocks-text[ data-jb-icon-layout='beside' ] > a ) {
+	display: grid;
+	grid-template-columns: auto minmax( 0, 1fr );
+	align-items: start;
+	column-gap: var( --jb-icon-gap, 0.4em );
+}
+
+:is( .wp-block-jumpblocks-text[ data-jb-icon-layout='beside' ][ data-jb-icon='after' ], .wp-block-jumpblocks-text[ data-jb-icon-layout='beside' ][ data-jb-icon='after' ] > a ) {
+	grid-template-columns: minmax( 0, 1fr ) auto;
+}
+
+.wp-block-jumpblocks-text[ data-jb-icon-layout='beside' ] .jb-icon {
+	margin-inline: 0;
+	margin-block-start: max( 0px, ( 1lh - var( --jb-icon-size, 1em ) - var( --jb-icon-pad-bs, 0px ) - var( --jb-icon-pad-be, 0px ) ) / 2 );
+	vertical-align: initial;
+}
+
+.wp-block-jumpblocks-text[ data-jb-icon-layout='beside' ] :is( .jb-text__words, .jb-text__body ) {
+	display: block;
+	min-width: 0;
+}
+
+/*
+ * The editor wraps its text in a span the front end does not have — `RichText` owns its own element,
+ * so the icon cannot be its sibling inside it. This span exists **only in the editor**, so every
+ * rule here is editor-only by construction.
+ *
+ * ## Why not `display: contents`
+ *
+ * It was `display: contents` to make the span add no box, so the two contexts laid out identically.
+ * That is true and it made the block **impossible to type into**: `contents` removes the element's
+ * box entirely, so a `contenteditable` gets no hit area and no caret. Clicking the block focused the
+ * `<p>` wrapper instead and every keystroke went nowhere — on an empty block there was nothing to
+ * click at all.
+ *
+ * `inline` achieves the same layout goal honestly: a span carrying only text participates in the
+ * same inline formatting context the bare text would, so the editor still matches the page.
+ *
+ * The empty case needs a target of its own, since an empty inline span is zero pixels wide and a
+ * new block is exactly when a user wants to click it.
+ */
+.wp-block-jumpblocks-text .jb-text__body {
+	display: inline;
+}
+
+.wp-block-jumpblocks-text .jb-text__body:empty {
+	display: inline-block;
+	min-width: 2em;
+	min-height: 1em;
+}
+
+/*
+ * A custom icon takes its width from its own viewBox (ADR-097): height is the icon size, and an
+ * `<svg>` with a viewBox and `width: auto` sizes itself to that ratio, so a 10×20 mark is not
+ * centered in a square of empty space. Lucide icons never carry the attribute.
+ */
+.wp-block-jumpblocks-text .jb-icon[ data-jb-icon-fit ] {
+	width: auto;
+}
+
+/*
+ * The words as a part of their own, when JumpBlocks Pro animates the icon first (ADR-102). An inline
+ * box cannot be transformed, so the words become one inline block for the entry; the wrapper exists
+ * only on a block whose icon animates on its own.
+ */
+.jb-text__label {
+	display: inline-block;
+}
+
+
+/* A side with no width draws nothing (ADR-108): see the same rule in the Row's stylesheet. */
+:where( .wp-block-jumpblocks-text ) {
+	border-width: 0;
+}
+
+/*
+ * Inside a Row, the browser's margins go (2026-11-16).
+ *
+ * A Text block is an `h1`/`p`, so it arrives with the user agent's margins. An H1 at 104px carried
+ * ~70px above and below (Jumplabs). Zero specificity, so it removes only the browser's margins: a
+ * margin set on the block, or Typography › Space after, still wins.
+ */
+:where( .jb-row-block .wp-block-jumpblocks-text ) {
+	margin-block: 0;
+}
+
+/*
+ * Text's own default space after, in a Column, when another block follows (2026-11-16).
+ *
+ * Space between text is typography, not the Column's layout spacing. Without some default, two Text
+ * blocks would touch on a page nobody styled. So: 1rem after body text, and after a heading 1rem
+ * or half its size, whichever is larger. It applies only when no Space after preset and no margin
+ * of the block's own is set; both of those win, because this is zero specificity.
+ *
+ * Not before a Row or Container, which bring Row spacing, and not before the editor's appender,
+ * so the canvas measures what the page does. Nothing after the last block.
+ */
+:where( .jb-column-block > .wp-block-jumpblocks-text:has( + :not( .wp-block-jumpblocks-row, .wp-block-jumpblocks-container, .block-list-appender ) ) ) {
+	margin-block-end: 1rem;
+}
+
+:where( .jb-column-block > :is( h1, h2, h3, h4, h5, h6 ).wp-block-jumpblocks-text:has( + :not( .wp-block-jumpblocks-row, .wp-block-jumpblocks-container, .block-list-appender ) ) ) {
+	margin-block-end: max( 1rem, 0.5em );
+}

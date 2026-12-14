@@ -1,0 +1,639 @@
+/**
+ * Column — one cell of a Row. ADR-019.
+ *
+ * The column draws almost nothing. Its width is the Row's `grid-template-columns`; its position is
+ * the grid's. What is here is what a column needs to be a usable container for the blocks inside.
+ */
+
+/*
+ * A Column's own values, and no one else's.
+ *
+ * Custom properties inherit, so a Column inside another took its photo, colors, overlay and shadow,
+ * and painted the photo again over any card between them (found 2026-12-01, with text on the card
+ * unreadable). Cleared on every Column instead, so each fallback below applies.
+ *
+ * `:where()`, so it never beats a Column's own values, inline in the editor or on its class on the
+ * page, whichever stylesheet loads first. Not `inherits: false`: the `::before` and `::after` layers
+ * read these, and inherit them from their Column. `column-nested-background.spec.js` fails if a
+ * property `render.php` sets is neither here nor registered as not inheriting.
+ */
+:where( .jb-column-block ) {
+	--jb-column-bg: initial;
+	--jb-column-bg-hover: initial;
+	--jb-column-bg-repeat: initial;
+	--jb-column-bg-size: initial;
+	--jb-column-bg-x: initial;
+	--jb-column-bg-y: initial;
+	--jb-column-easing: initial;
+	--jb-column-image: initial;
+	--jb-column-lift-scale: initial;
+	--jb-column-lift-shadow-blur: initial;
+	--jb-column-lift-shadow-color: initial;
+	--jb-column-lift-shadow-spread: initial;
+	--jb-column-lift-shadow-x: initial;
+	--jb-column-lift-shadow-y: initial;
+	--jb-column-lift-y: initial;
+	--jb-column-overlay-angle: initial;
+	--jb-column-overlay-blend: initial;
+	--jb-column-overlay-color: initial;
+	--jb-column-overlay-color-hover: initial;
+	--jb-column-overlay-from: initial;
+	--jb-column-overlay-from-hover: initial;
+	--jb-column-overlay-from-pos: initial;
+	--jb-column-overlay-from-pos-hover: initial;
+	--jb-column-overlay-opacity: initial;
+	--jb-column-overlay-opacity-hover: initial;
+	--jb-column-overlay-to: initial;
+	--jb-column-overlay-to-hover: initial;
+	--jb-column-overlay-to-pos: initial;
+	--jb-column-overlay-to-pos-hover: initial;
+	--jb-column-shadow-blur: initial;
+	--jb-column-shadow-color: initial;
+	--jb-column-shadow-spread: initial;
+	--jb-column-shadow-x: initial;
+	--jb-column-shadow-y: initial;
+	--jb-column-text: initial;
+	--jb-column-text-hover: initial;
+	--jb-column-transition: initial;
+}
+
+.jb-column-block {
+	display: flex;
+	flex-direction: column;
+
+
+	/*
+	 * **The inline padding is applied here, from a custom property — not emitted as a longhand.**
+	 *
+	 * The same shape the Row uses, and for a reason that only shows up once something needs to
+	 * override it. Content-edge alignment is a rule on `[data-content-edge]`, which out-specifies
+	 * the instance class on the page — and loses outright in the editor, because there the value
+	 * arrives as an **inline style**, and inline beats any stylesheet rule at any specificity.
+	 *
+	 * Measured on a real page: the gate was on the element, the rule was in the canvas, the element
+	 * matched it, and the editor still drew the designer's 32px instead of a 415px inset. The page
+	 * was right and the canvas was wrong — the editor lying (Principle 5) — and no amount of
+	 * specificity in the rule could have fixed it.
+	 *
+	 * Routing the value through `--jb-column-pad-is` leaves nothing inline to win, so both surfaces
+	 * resolve through the same cascade. Zero default, unlike the Row's 30px: a column is inside a
+	 * Row that already handled the window edge.
+	 */
+	padding-inline-start: var( --jb-column-pad-is, 0 );
+	padding-inline-end: var( --jb-column-pad-ie, 0 );
+
+	/*
+	 * See the note in the row's stylesheet: a grid track is sized by its content's minimum size,
+	 * so a column without this pushes its track wider than its share and overflows the row.
+	 * Needed on both sides — the row sets it on its children, this sets it on the column itself so
+	 * a column nested in something else behaves too.
+	 */
+	min-width: 0;
+
+	/*
+	 * `border-box`, said rather than assumed — the fourth application of ADR-029's lesson, and the
+	 * one that was hiding inside the comment below.
+	 *
+	 * That comment reasons that `width: 100%` is safe *because* the box is border-box. Nothing ever
+	 * set it, and no theme reliably does either: measured on a real page, a column computed
+	 * `content-box`, so `width: 100%` meant "the track, **plus** padding, **plus** border".
+	 *
+	 * It stayed invisible for as long as columns had no padding. The moment one gets padding and a
+	 * border — which is precisely how a card is made — every column overflows its track. Measured on
+	 * a six-card grid: 421px tracks holding 487px cards, overlapping by 42px and swallowing the 24px
+	 * gap entirely. Reported as "why no column gap?".
+	 */
+	box-sizing: border-box;
+
+	/*
+	 * The column fills its track, said rather than assumed (ADR-029's lesson, third application).
+	 *
+	 * A grid item with `width: auto` stretches to its track by default, and relying on that default
+	 * held on every block theme and broke in the editor canvas under Kadence: the row's tracks were
+	 * a correct `381.328px x 3` while the three columns measured **39 / 26 / 26** — content width,
+	 * the size of the empty-block appender. The front end was correct throughout, so the canvas
+	 * showed a layout the page would never produce, which is Principle 5 exactly.
+	 *
+	 * Everything CSS-visible was identical between the working and broken canvases: same children,
+	 * same `position`, `display`, `justify-self` and `grid-column`, `justify-items: normal` on the
+	 * row, no inline style, and **no rule anywhere setting a width on the column** — the only
+	 * theme rule that reaches it is `html :where( .wp-block ) { margin-block: 28px; max-width: 840px }`,
+	 * whose `max-width` a later rule resets to `none` and whose margins are the wrong axis.
+	 * `justify-self: stretch` did not fix it; `width: 100%` did, on the first try and repeatably.
+	 *
+	 * That rule survey is worth trusting only because the second one was: the first pass scanned
+	 * **zero** rules and reported no matches, because `if ( rule.cssRules )` is truthy for every
+	 * `CSSStyleRule` in Chrome — nested-rule support gives each one an empty `CSSRuleList` — so the
+	 * walker recursed into nothing and skipped the lot. Re-run with `.length` guarding the recursion
+	 * it scanned 3,998 rules and reached the same conclusion. A survey that finds nothing and a
+	 * survey that looks at nothing are the same output.
+	 *
+	 * So the mechanism is not fully explained, and this comment does not pretend otherwise. What is
+	 * established: the default was load-bearing, it is not reliable across themes, and stating the
+	 * width outright removes the dependency. `box-sizing` is `border-box` and the column carries no
+	 * inline padding of its own, so `100%` is the track and produces no overflow — measured,
+	 * `scrollWidth === clientWidth` at 1144.
+	 */
+	width: 100%;
+
+	/*
+	 * Side margins resize the column instead of moving it (disco column-01, client review JB-2): with
+	 * `100%` a negative inline-start margin slid the whole box over and left a gap at the far edge.
+	 * `stretch` is the track less the margins, so with no margin it is the same `100%` as above.
+	 */
+	width: -webkit-fill-available;
+	width: -moz-available;
+	width: stretch;
+
+	/*
+	 * `justify-content` is the vertical axis here, because the column is a column-direction flex
+	 * container. That is what makes "top / middle / bottom" mean what a designer expects rather
+	 * than what the flex spec calls it.
+	 */
+	justify-content: flex-start;
+
+	/*
+	 * Background and text composed from custom properties rather than set directly (ADR-056).
+	 *
+	 * The point is the hover pair below. A `:hover` rule generated at render exists on the page and
+	 * nowhere in the editor, so a designer setting a hover background would see nothing until they
+	 * previewed — Principle 5's failure, and the same one Highlight+ hit. A rule *here* runs in
+	 * both documents, and the canvas only has to supply the values.
+	 *
+	 * Every `var()` has a fallback. Without one an undefined custom property is invalid at computed
+	 * value time, which does not skip the declaration — it resets the property to its initial value.
+	 * `background-color: var( --jb-column-bg )` on a column with no background set would compute to
+	 * `transparent` and, worse, the hover rule would knock out the base color rather than inherit
+	 * it.
+	 */
+	background-color: var( --jb-column-bg, transparent );
+	background-image: var( --jb-column-image, none );
+	background-position: var( --jb-column-bg-x, 50% ) var( --jb-column-bg-y, 50% );
+	background-repeat: var( --jb-column-bg-repeat, no-repeat );
+	background-size: var( --jb-column-bg-size, cover );
+	color: var( --jb-column-text, inherit );
+}
+
+/*
+ * Hover, which falls all the way back to the resting value when nothing is set — so this rule is
+ * always present and does nothing until a hover color exists. No gate attribute needed.
+ *
+ * The transition reads the site's Motion setting (ADR-057) with the same 150ms the button ships,
+ * so a linked column feels like the rest of the site rather than snapping. It transitions only the
+ * two properties that can change here; `all` would animate layout and fight the editor.
+ */
+.jb-column-block {
+	transition:
+		background-color var( --jb--transition-duration, 150ms ) var( --jb--transition-easing, ease ),
+		color var( --jb--transition-duration, 150ms ) var( --jb--transition-easing, ease );
+}
+
+/*
+ * A transition is a preference, not a decoration. Removed outright rather than shortened — a 1ms
+ * transition is still a transition — which is the rule the button's stylesheet already follows.
+ */
+@media ( prefers-reduced-motion: reduce ) {
+
+	.jb-column-block {
+		transition: none;
+	}
+}
+
+.jb-column-block:hover {
+	background-color: var( --jb-column-bg-hover, var( --jb-column-bg, transparent ) );
+	color: var( --jb-column-text-hover, var( --jb-column-text, inherit ) );
+}
+
+/*
+ * The whole column as one link.
+ *
+ * A stretched overlay, because a column holds arbitrary blocks and an `<a>` wrapped around a block
+ * that contains its own link is invalid HTML — the parser unnests it and the result is anyone's
+ * guess. The overlay covers the column and carries the accessible name; `render.php` refuses to
+ * emit it without one.
+ *
+ * Gated on `data-jb-link` so `position: relative` is not imposed on every column in the document:
+ * a positioned ancestor changes what `position: absolute` inside the column resolves against, and
+ * that is not a side effect a link setting should have on blocks that have no link.
+ */
+.jb-column-block[ data-jb-link ] {
+	position: relative;
+}
+
+.jb-column-block__link {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+}
+
+/*
+ * The label is the accessible name and nothing else — visible text would sit on top of the column's
+ * real content. The clipped-rect idiom rather than `display: none`, which would take the name away
+ * from the screen reader too.
+ *
+ * **On its own element, not on the anchor.** Putting these five declarations on the anchor is the
+ * obvious shortcut and it silently destroys the feature: `width: 1px` and `height: 1px` beat
+ * `inset: 0`, so the overlay collapses to a single pixel in the corner and the column is not
+ * clickable anywhere. It looks correct in the markup and in the accessibility tree, which is why it
+ * survived review here until a revert check went looking for the rule that made a button reachable
+ * and found the button had never been covered.
+ */
+.jb-column-block__label {
+	position: absolute;
+	overflow: hidden;
+	clip-path: inset( 50% );
+	width: 1px;
+	height: 1px;
+	white-space: nowrap;
+}
+
+/*
+ * Anything the visitor can operate stays above the overlay.
+ *
+ * Without this a linked column swallows the button inside it, which is the failure every
+ * stretched-link implementation ships with and then documents as a caveat. `position: relative`
+ * with no offsets moves nothing; it only creates the stacking context `z-index` needs.
+ */
+.jb-column-block[ data-jb-link ] :is( a, button, input, select, textarea, summary, [ tabindex ] ):not( .jb-column-block__link ) {
+	position: relative;
+	z-index: 2;
+}
+
+
+/*
+ * The centered inserter on an empty column. Editor-only; `render.php` emits nothing like it.
+ *
+ * A target rather than a hint. Gutenberg's own appender sits in the row's corner and serves the
+ * whole row, so in a three-column layout there was no way to say *which* column you meant. This
+ * replaces it per column and disappears the moment the column holds anything.
+ */
+.jb-column-block.is-empty {
+	align-items: center;
+	justify-content: center;
+	min-height: 104px;
+
+	/*
+	 * The guide, and only while the column is empty. Once it holds anything the content shows where
+	 * the column is, and a dashed box around it is decoration competing with the design.
+	 */
+	border-radius: 2px;
+	outline: 1px dashed color-mix( in srgb, var( --wp-admin-theme-color, #3858e9 ) 42%, transparent );
+	outline-offset: -1px;
+}
+
+.jb-column-block.is-empty .block-list-appender {
+	margin: 0;
+}
+
+/*
+ * A grid, so the glyph and its circle occupy the *same cell*.
+ *
+ * They used to be a flex column with the `svg` set `position: absolute` and no offsets, which lands
+ * an element at its **static** position — where it would have sat in flow, below the circle — rather
+ * than centered on it. It read as very nearly right, which is why it survived: a couple of pixels
+ * high, in a 26px circle.
+ *
+ * Stacking them in one grid cell and centering that cell needs no offsets and no magic numbers, so
+ * it cannot drift if the circle is ever resized. The optional label keeps its own row beneath.
+ */
+.jb-column-block.is-empty .block-editor-button-block-appender {
+	display: grid;
+	grid-template-columns: auto;
+	gap: 6px;
+	place-items: center;
+	width: auto;
+	padding: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
+	color: #8b94a3;
+}
+
+.jb-column-block.is-empty .block-editor-button-block-appender::before {
+	content: '';
+	grid-area: 1 / 1;
+	width: 26px;
+	height: 26px;
+	border: 1px solid color-mix( in srgb, var( --wp-admin-theme-color, #3858e9 ) 22%, #fff );
+	border-radius: 50%;
+	background: color-mix( in srgb, var( --wp-admin-theme-color, #3858e9 ) 12%, #fff );
+}
+
+/* Same cell as the circle, and `static` so the grid centers it rather than its static position. */
+.jb-column-block.is-empty .block-editor-button-block-appender svg {
+	position: static;
+	grid-area: 1 / 1;
+	fill: var( --wp-admin-theme-color, #3858e9 );
+}
+
+/*
+ * Gated on the attribute existing.
+ *
+ * `content: attr( … )` on a missing attribute is an empty string, not an absent box — the pseudo
+ * element still generates a grid row, and the `gap` above it still applies. Measured: a 28px circle
+ * inside a 34px button, six pixels of which were dead click target below the glyph with nothing in
+ * them. With no label there is now one row, and the button is the circle.
+ */
+.jb-column-block.is-empty .block-editor-button-block-appender[ data-jb-label ]::after {
+	content: attr( data-jb-label );
+	grid-area: 2 / 1;
+	font-size: 10px;
+	font-weight: 500;
+}
+
+/* --- the column's padding properties -------------------------------------------- */
+
+/*
+ * The designer's inline padding, as custom properties (see the note at the top of this file).
+ *
+ * `inherits: false` for the same reason the Row's padding properties carry it: a Column nested in a
+ * Column would otherwise read its parent's value and align to an edge nobody asked for. The Row
+ * found this the expensive way — ~300px of dead space in a nested row.
+ */
+@property --jb-column-pad-is { syntax: '*'; inherits: false; }
+@property --jb-column-pad-ie { syntax: '*'; inherits: false; }
+
+/*
+ * ## Row spacing is between containers, not between lines of text (2026-11-16, second pass)
+ *
+ * The first pass gave the Column `row-gap: var( --jb--row-spacing, 16px )`. A gap applies between
+ * *every* pair of children, so a heading and its subtitle drifted 16px apart on top of their own
+ * margins. On a client's cards that measured 20px where the design says 4px. Raising Row spacing to fix
+ * the look changed every Column on the site at once.
+ *
+ * Michael's rule: the Column's spacing is **layout**. It keeps stacked containers from touching.
+ * Space between text is **typography**: the block's own margins, its Typography › Space after
+ * preset, or Text's own default (in the Text stylesheet).
+ *
+ * So Row spacing lands only where a Row or Container is one of the two neighbors, as the top margin
+ * of the block *below*. Two cases:
+ * - **Container above:** this rule. `:not( template )` gives it (0,0,1), which beats the zero-
+ *   specificity resets and loses to any block's own margin (an instance class, (0,1,0)).
+ * - **Row below:** the Row's stylesheet, through its own margin variable, for the same result:
+ *   its own top margin replaces the spacing.
+ *
+ * The block *above* keeps its bottom margin, so that one adds to the spacing, as margins always
+ * do in a flex column.
+ */
+:where( .jb-column-block ) > :where( .wp-block-jumpblocks-row, .wp-block-jumpblocks-container ) + :not( template ) {
+	margin-block-start: var( --jb--row-spacing, 16px );
+}
+
+/*
+ * ## Extend background (ADR-123)
+ *
+ * The column's background — color, image, hover color — and its overlay are drawn on a layer that
+ * reaches past the column on the chosen side, and the parent Row clips it at its own edge. So the
+ * background runs through the Row's padding (to the window edge in a Full Row, to the Wide edge in a
+ * Wide one, to the parent's edge when nested) while the content stays in its track and keeps the
+ * padding at any window size. `100vw` is only "far enough"; the Row's clip decides where it stops.
+ */
+.jb-column-block[ data-content-edge ] {
+	position: relative;
+	isolation: isolate;
+	/* The layer below paints it; the column's own background would stop at the track. */
+	background: none;
+}
+
+.jb-column-block[ data-content-edge ]::after {
+	content: '';
+	position: absolute;
+	z-index: -2;
+	inset: 0;
+	background-color: var( --jb-column-bg, transparent );
+	background-image: var( --jb-column-image, none );
+	background-position: var( --jb-column-bg-x, 50% ) var( --jb-column-bg-y, 50% );
+	background-repeat: var( --jb-column-bg-repeat, no-repeat );
+	background-size: var( --jb-column-bg-size, cover );
+	pointer-events: none;
+	transition: background-color var( --jb--transition-duration, 150ms ) var( --jb--transition-easing, ease );
+}
+
+.jb-column-block[ data-content-edge ]:is( :hover, :focus-within )::after {
+	background-color: var( --jb-column-bg-hover, var( --jb-column-bg, transparent ) );
+}
+
+.jb-column-block[ data-content-edge='start' ]::after,
+.jb-column-block[ data-content-edge='both' ]::after,
+.jb-column-block[ data-content-edge='start' ][ data-overlay ]::before,
+.jb-column-block[ data-content-edge='both' ][ data-overlay ]::before {
+	inset-inline-start: -100vw;
+}
+
+.jb-column-block[ data-content-edge='end' ]::after,
+.jb-column-block[ data-content-edge='both' ]::after,
+.jb-column-block[ data-content-edge='end' ][ data-overlay ]::before,
+.jb-column-block[ data-content-edge='both' ][ data-overlay ]::before {
+	inset-inline-end: -100vw;
+}
+
+/*
+ * The inner side reaches half the column gap, so the color meets its neighbor at the middle of the
+ * gap (the Row's center in a 50/50 split) while the text keeps the whole gap.
+ */
+.jb-column-block[ data-content-edge='start' ]::after,
+.jb-column-block[ data-content-edge='start' ][ data-overlay ]::before {
+	inset-inline-end: calc( var( --jb-row-gap-x, 0px ) / -2 );
+}
+
+.jb-column-block[ data-content-edge='end' ]::after,
+.jb-column-block[ data-content-edge='end' ][ data-overlay ]::before {
+	inset-inline-start: calc( var( --jb-row-gap-x, 0px ) / -2 );
+}
+
+/* Stacked, a half-bleed column has no neighbor beside it: its background runs edge to edge. The page
+   writes the same in the Row's stacking media query (Styles\Layout). */
+.jb-row-block[ data-jb-stacked ] > .jb-column-block[ data-content-edge ]::after,
+.jb-row-block[ data-jb-stacked ] > .jb-column-block[ data-content-edge ][ data-overlay ]::before {
+	inset-inline: -100vw;
+}
+
+/* The Row is where an extended background stops. `clip`, not `hidden`: no scroll container, so a
+   sticky column and the vertical overflow (a pulled-up card, an edge shape) are untouched. */
+.jb-row-block:has( > .jb-column-block[ data-content-edge ] ) {
+	overflow-x: clip;
+}
+
+
+/*
+ * ## Lift on hover (ADR-101)
+ *
+ * Behind `data-jb-lift`, so a column that sets none of it has no transform and transitions only what
+ * it did before. On `:hover` and on `:focus-within`, so a keyboard user reaching a link inside the
+ * column sees the same cue. The shadow is behind its own gate, `data-jb-lift-shadow`, so a column
+ * that only lifts keeps whatever shadow it has at rest.
+ */
+.jb-column-block[ data-jb-lift ] {
+	--jb-column-lift-duration: var( --jb-column-transition, var( --jb--transition-duration, 150ms ) );
+	--jb-column-lift-ease: var( --jb-column-easing, var( --jb--transition-easing, ease ) );
+	transition:
+		background-color var( --jb-column-lift-duration ) var( --jb-column-lift-ease ),
+		color var( --jb-column-lift-duration ) var( --jb-column-lift-ease ),
+		transform var( --jb-column-lift-duration ) var( --jb-column-lift-ease ),
+		box-shadow var( --jb-column-lift-duration ) var( --jb-column-lift-ease );
+}
+
+.jb-column-block[ data-jb-lift ]:is( :hover, :focus-within ) {
+	transform: translateY( var( --jb-column-lift-y, 0px ) ) scale( var( --jb-column-lift-scale, 1 ) );
+}
+
+.jb-column-block[ data-jb-lift-shadow ]:is( :hover, :focus-within ) {
+	box-shadow:
+		var( --jb-column-lift-shadow-x, 0 ) var( --jb-column-lift-shadow-y, 0 )
+		var( --jb-column-lift-shadow-blur, 0 ) var( --jb-column-lift-shadow-spread, 0 )
+		var( --jb-column-lift-shadow-color, rgb( 20 22 26 / 22% ) );
+}
+
+/*
+ * Reduced motion: nothing moves, and the shadow still appears. The transform is removed, not only its
+ * transition (ADR-016); the shadow change is kept because a shadow is not motion.
+ */
+@media ( prefers-reduced-motion: reduce ) {
+
+	.jb-column-block[ data-jb-lift ] {
+		transition: none;
+	}
+
+	.jb-column-block[ data-jb-lift ]:is( :hover, :focus-within ) {
+		transform: none;
+	}
+}
+
+/*
+ * ## Resting shadow (ADR-118)
+ *
+ * The Row's five values under the Row's names, behind `data-jb-shadow`. The hover shadow above
+ * (`data-jb-lift-shadow`) out-specifies this on hover, so a card can rest on one shadow and lift onto
+ * another; a column with only this keeps it on hover. No inset: on the Row that needs a layer of its
+ * own, and nothing in the corpus asked for it on a column.
+ */
+.jb-column-block[ data-jb-shadow ] {
+	box-shadow:
+		var( --jb-column-shadow-x, 0 ) var( --jb-column-shadow-y, 4px )
+		var( --jb-column-shadow-blur, 12px ) var( --jb-column-shadow-spread, 0 )
+		var( --jb-column-shadow-color, rgba( 20, 22, 26, 0.14 ) );
+}
+
+/*
+ * ## Overlay (ADR-118)
+ *
+ * A tint between the column's background and its content: the Row's overlay, on a Column. The point
+ * of it is the card that is a photograph with text on it, and usually a link.
+ *
+ * ### Order, bottom to top
+ *
+ * background color and image → overlay → content → the stretched link → anything interactive.
+ *
+ * The overlay is `z-index: -1` inside a column that is its own stacking context (`isolation`). That
+ * paints it above the column's own background (a stacking context's background is drawn below its
+ * negative layers) and below its content, which stays unpositioned. The alternative, lifting the
+ * content with `position: relative; z-index`, is what the Row does, and it would put every child
+ * level with or above the stretched link at `z-index: 1`, so the card would stop being a link
+ * everywhere it has text. `isolation` also keeps the blend mode blending with this column's
+ * background rather than with whatever is behind the column.
+ *
+ * ### Hover, and why it fades
+ *
+ * The hover values are their own custom properties (`…-hover`), read on `:hover` and `:focus-within`
+ * (a keyboard user reaching the link sees it too, as with lift, ADR-101). CSS cannot transition one
+ * gradient into another, but it can transition registered custom properties, so the stops the
+ * gradient is drawn from are registered as colors and lengths and the gradient follows them. A
+ * property that cannot be read as its type falls back to its initial value rather than to nothing.
+ * They are registered `inherits: false` and set on the `::before` itself, so a nested column's
+ * overlay cannot pick up its parent's.
+ */
+@property --jb-column-ov-color { syntax: '<color>'; inherits: false; initial-value: transparent; }
+@property --jb-column-ov-from { syntax: '<color>'; inherits: false; initial-value: transparent; }
+@property --jb-column-ov-to { syntax: '<color>'; inherits: false; initial-value: transparent; }
+@property --jb-column-ov-from-pos { syntax: '<length-percentage>'; inherits: false; initial-value: 0%; }
+@property --jb-column-ov-to-pos { syntax: '<length-percentage>'; inherits: false; initial-value: 100%; }
+
+.jb-column-block[ data-overlay ] {
+	position: relative;
+	isolation: isolate;
+}
+
+.jb-column-block[ data-overlay ]::before {
+	--jb-column-ov-color: var( --jb-column-overlay-color, transparent );
+	--jb-column-ov-from: var( --jb-column-overlay-from, transparent );
+	--jb-column-ov-to: var( --jb-column-overlay-to, transparent );
+	--jb-column-ov-from-pos: var( --jb-column-overlay-from-pos, 0% );
+	--jb-column-ov-to-pos: var( --jb-column-overlay-to-pos, 100% );
+	content: '';
+	position: absolute;
+	z-index: -1;
+	border-radius: inherit;
+	background-color: var( --jb-column-ov-color );
+	inset: 0;
+	mix-blend-mode: var( --jb-column-overlay-blend, normal );
+	opacity: var( --jb-column-overlay-opacity, 1 );
+	pointer-events: none;
+	transition-duration: var( --jb-column-transition, var( --jb--transition-duration, 150ms ) );
+	transition-property: --jb-column-ov-color, --jb-column-ov-from, --jb-column-ov-to, --jb-column-ov-from-pos, --jb-column-ov-to-pos, opacity;
+	transition-timing-function: var( --jb-column-easing, var( --jb--transition-easing, ease ) );
+}
+
+.jb-column-block[ data-overlay='gradient' ]::before {
+	background-color: transparent;
+	background-image: linear-gradient(
+		var( --jb-column-overlay-angle, 180deg ),
+		var( --jb-column-ov-from ) var( --jb-column-ov-from-pos ),
+		var( --jb-column-ov-to ) var( --jb-column-ov-to-pos )
+	);
+}
+
+.jb-column-block[ data-overlay ]:is( :hover, :focus-within )::before {
+	--jb-column-ov-color: var( --jb-column-overlay-color-hover, var( --jb-column-overlay-color, transparent ) );
+	--jb-column-ov-from: var( --jb-column-overlay-from-hover, var( --jb-column-overlay-from, transparent ) );
+	--jb-column-ov-to: var( --jb-column-overlay-to-hover, var( --jb-column-overlay-to, transparent ) );
+	--jb-column-ov-from-pos: var( --jb-column-overlay-from-pos-hover, var( --jb-column-overlay-from-pos, 0% ) );
+	--jb-column-ov-to-pos: var( --jb-column-overlay-to-pos-hover, var( --jb-column-overlay-to-pos, 100% ) );
+	opacity: var( --jb-column-overlay-opacity-hover, var( --jb-column-overlay-opacity, 1 ) );
+}
+
+/*
+ * ## Sticky (ADR-118)
+ *
+ * Stays in view while its row scrolls past, below the sticky header. `--jb-sticky-header` is the
+ * stuck JumpBlocks header's height, published on `:root` by the header's runtime; on any other theme
+ * or header it is undefined and registers to 0, so the designer's offset does the work alone. The
+ * admin bar is WordPress's own variable.
+ *
+ * `align-self: start`, because a grid item stretched to the row's height has no room to move: a
+ * sticky column that also stretches never sticks. Last in this file, so `sticky` beats the
+ * `position: relative` the link and the overlay set.
+ *
+ * Once the row stacks it goes static: `Styles\Layout` writes that into the row's collapse query on
+ * the page, and the editor marks a stacked row `data-jb-stacked`. Both out-specify this rule.
+ *
+ * The offset is registered as a length so that a bare `0` is a length too. Unregistered, `0` inside
+ * `calc()` is a unitless number, the whole `top` is invalid, and the column sticks to nothing (the
+ * failure the content-edge note above records).
+ */
+@property --jb-sticky-header { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --jb-column-sticky-offset { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
+
+.jb-column-block[ data-jb-sticky='top' ] {
+	position: sticky;
+	top: calc( var( --jb-sticky-header ) + var( --wp-admin--admin-bar--height, 0px ) + var( --jb-column-sticky-offset ) );
+	align-self: start;
+}
+
+.jb-row-block[ data-jb-stacked ] > .jb-column-block[ data-jb-sticky ] {
+	position: static;
+}
+
+/* Below 600px WordPress's admin bar scrolls away with the page; the header's own rule agrees. */
+@media screen and ( max-width: 600px ) {
+
+	.jb-column-block[ data-jb-sticky='top' ] {
+		top: calc( var( --jb-sticky-header ) + var( --jb-column-sticky-offset ) );
+	}
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+
+	.jb-column-block[ data-overlay ]::before {
+		transition: none;
+	}
+}

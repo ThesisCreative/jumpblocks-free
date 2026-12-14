@@ -1,0 +1,293 @@
+/**
+ * Timeline+ (ADR-125): steps along a line the block draws itself.
+ *
+ * The list is a grid; each step is a grid of marker and content. The line is one segment per step,
+ * from its marker's center to the next marker's center (the last step draws none), so it always
+ * meets the markers whatever each step's content measures. Markers sit above the line.
+ *
+ * Orientation is a set of custom properties, not a set of rules: vertical and horizontal are two
+ * values of the same few properties, and a horizontal Timeline that stacks below a breakpoint only
+ * swaps them (render.php writes that swap in a media query). One geometry, no duplicated rules.
+ */
+
+.jb-timeline-block {
+	--jb-tl-m: var( --jb-tl-marker-size, 40px );
+	--jb-tl-lw: var( --jb-tl-line-width, 2px );
+	--jb-tl-gap: var( --jb-tl-step-gap, var( --jb--spacing--l, 3rem ) );
+	--jb-tl-inner: var( --jb-tl-content-gap, var( --jb--spacing--xs, 1rem ) );
+	--jb-tl-bw: var( --jb-tl-marker-border, 2px );
+	/* How far each segment stops short of a marker's center: none under a filled marker, its edge for a hollow one. */
+	--jb-tl-trim: 0px;
+
+	/* Vertical: steps down the page, each a marker beside its content. */
+	--jb-tl-flow: row;
+	--jb-tl-cols: var( --jb-tl-m ) minmax( 0, 1fr );
+	--jb-tl-rows: auto;
+	--jb-tl-seg-x: calc( var( --jb-tl-m ) / 2 - var( --jb-tl-lw ) / 2 );
+	--jb-tl-seg-y: calc( var( --jb-tl-m ) / 2 + var( --jb-tl-trim ) );
+	--jb-tl-seg-w: 0px;
+	--jb-tl-seg-h: calc( 100% + var( --jb-tl-gap ) - 2 * var( --jb-tl-trim ) );
+	--jb-tl-seg-bl: var( --jb-tl-lw );
+	--jb-tl-seg-bt: 0px;
+	--jb-tl-seg-origin: top;
+	--jb-tl-seg-hidden: scaleY( 0 );
+	/* The content starts level with its marker's middle. */
+	--jb-tl-content-pad: max( 0px, calc( var( --jb-tl-m ) / 2 - 0.75em ) );
+
+	display: grid;
+	grid-auto-flow: var( --jb-tl-flow );
+	grid-auto-columns: minmax( 0, 1fr );
+	gap: var( --jb-tl-gap );
+	margin-block-start: var( --jb-tl-margin-bs, 0 );
+	margin-block-end: var( --jb-tl-margin-be, 0 );
+	/*
+	 * Straight on the page, a structural block takes the Layout width (the columns' width, ADR-127), so
+	 * it lines up with a Row's columns (ADR-123; QA 2026-11-20). Inside a column it is narrower than
+	 * that anyway. `!important` for the same reason as the Row's (ADR-029): a theme's content rule.
+	 *
+	 * Centered on the page by the layout it sits in (core's constrained layout), never by auto side
+	 * margins here: in a Column, which is a flex container, those shrink the block to its content.
+	 */
+	max-width: var( --jb-tl-max-width, var( --jb--widths--medium, 64rem ) ) !important;
+	padding: 0;
+	list-style: none;
+	counter-reset: jb-tl-step var( --jb-tl-start, 0 );
+}
+
+/* Horizontal: steps across, each a marker above its content. */
+.jb-timeline-block[ data-orientation='horizontal' ] {
+	--jb-tl-flow: column;
+	--jb-tl-cols: minmax( 0, 1fr );
+	--jb-tl-rows: var( --jb-tl-m ) auto;
+	--jb-tl-seg-x: calc( var( --jb-tl-m ) / 2 + var( --jb-tl-trim ) );
+	--jb-tl-seg-y: calc( var( --jb-tl-m ) / 2 - var( --jb-tl-lw ) / 2 );
+	--jb-tl-seg-w: calc( 100% + var( --jb-tl-gap ) - 2 * var( --jb-tl-trim ) );
+	--jb-tl-seg-h: 0px;
+	--jb-tl-seg-bl: 0px;
+	--jb-tl-seg-bt: var( --jb-tl-lw );
+	--jb-tl-seg-origin: left;
+	--jb-tl-seg-hidden: scaleX( 0 );
+	--jb-tl-content-pad: 0px;
+}
+
+/* A dot marker is small by default; a set size still wins. */
+.jb-timeline-block[ data-marker='dot' ] {
+	--jb-tl-m: var( --jb-tl-marker-size, 16px );
+}
+
+.jb-timeline-step {
+	/* A Timeline in a step takes its own width, not its parent's. */
+	--jb-tl-max-width: initial;
+	position: relative;
+	display: grid;
+	grid-template-columns: var( --jb-tl-cols );
+	grid-template-rows: var( --jb-tl-rows );
+	gap: var( --jb-tl-inner );
+	align-items: start;
+	min-width: 0;
+	margin: 0;
+	counter-increment: jb-tl-step;
+}
+
+/* The segment to the next marker. */
+.jb-timeline-step::before {
+	content: '';
+	position: absolute;
+	z-index: 0;
+	inset-inline-start: var( --jb-tl-seg-x );
+	top: var( --jb-tl-seg-y );
+	width: var( --jb-tl-seg-w );
+	height: var( --jb-tl-seg-h );
+	border-inline-start: var( --jb-tl-seg-bl ) var( --jb-tl-line-style, solid ) var( --jb-tl-line-color, var( --jb--color--neutral-300, #d4d6da ) );
+	border-top: var( --jb-tl-seg-bt ) var( --jb-tl-line-style, solid ) var( --jb-tl-line-color, var( --jb--color--neutral-300, #d4d6da ) );
+	transform-origin: var( --jb-tl-seg-origin );
+	pointer-events: none;
+}
+
+.jb-timeline-step:last-of-type::before {
+	display: none;
+}
+
+.jb-timeline__marker {
+	position: relative;
+	z-index: 1;
+	display: inline-flex;
+	box-sizing: border-box;
+	align-items: center;
+	justify-content: center;
+	width: var( --jb-tl-m );
+	height: var( --jb-tl-m );
+	border-radius: 50%;
+	background: var( --jb-tl-step-marker-color, var( --jb-tl-marker-color, var( --jb--color--primary, #1f4ed8 ) ) );
+	color: var( --jb-tl-step-marker-text, var( --jb-tl-marker-text, var( --jb--color--base, #ffffff ) ) );
+	font-size: calc( var( --jb-tl-m ) * 0.42 );
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+
+.jb-timeline__marker[ data-kind='number' ]::before {
+	content: counter( jb-tl-step );
+}
+
+/* A year or a label: a pill centered on the line, as wide as its words. */
+.jb-timeline__marker[ data-kind='text' ] {
+	justify-self: center;
+	width: auto;
+	min-width: var( --jb-tl-m );
+	padding-inline: calc( var( --jb-tl-m ) * 0.22 );
+	border-radius: calc( var( --jb-tl-m ) / 2 );
+	font-size: calc( var( --jb-tl-m ) * 0.32 );
+	white-space: nowrap;
+}
+
+/* Across, a pill starts at the step's start like a disc does, so the line still meets its middle. */
+.jb-timeline-block[ data-orientation='horizontal' ] .jb-timeline__marker[ data-kind='text' ] {
+	justify-self: start;
+}
+
+.jb-timeline__marker svg {
+	width: 55%;
+	height: 55%;
+}
+
+.jb-timeline-step__content {
+	min-width: 0;
+}
+
+.jb-timeline-step__content > :first-child {
+	margin-block-start: 0;
+}
+
+.jb-timeline-step__content > :last-child {
+	margin-block-end: 0;
+}
+
+/* Vertical: the content starts level with its marker's middle line of text. */
+.jb-timeline-step__content {
+	padding-block-start: var( --jb-tl-content-pad );
+}
+
+/* --- marker style and shape (QA 2026-12-04) ------------------------------ */
+
+/* Hollow: a ring in the marker color, the number or icon in it too unless a text color is set. The line
+ * stops at the marker's edge instead of running under it. */
+.jb-timeline-block[ data-marker-style='outline' ] {
+	--jb-tl-trim: calc( var( --jb-tl-m ) / 2 );
+}
+
+.jb-timeline-block[ data-marker-style='outline' ] .jb-timeline__marker {
+	border: var( --jb-tl-bw ) solid var( --jb-tl-step-marker-color, var( --jb-tl-marker-color, var( --jb--color--primary, #1f4ed8 ) ) );
+	background: transparent;
+	color: var( --jb-tl-step-marker-text, var( --jb-tl-marker-text, var( --jb-tl-step-marker-color, var( --jb-tl-marker-color, var( --jb--color--primary, #1f4ed8 ) ) ) ) );
+}
+
+/* A pill keeps its pill; the shapes are for the disc markers. */
+.jb-timeline-block[ data-marker-shape='rounded' ] .jb-timeline__marker:not( [ data-kind='text' ] ) {
+	border-radius: calc( var( --jb-tl-m ) / 4 );
+}
+
+.jb-timeline-block[ data-marker-shape='square' ] .jb-timeline__marker:not( [ data-kind='text' ] ) {
+	border-radius: 0;
+}
+
+/* Hexagon and diamond: the shape is a clipped layer under the number, so clipping never cuts the number. */
+.jb-timeline-block:is( [ data-marker-shape='hexagon' ], [ data-marker-shape='diamond' ] ) .jb-timeline__marker:not( [ data-kind='text' ] ) {
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+}
+
+.jb-timeline-block:is( [ data-marker-shape='hexagon' ], [ data-marker-shape='diamond' ] ) .jb-timeline__marker:not( [ data-kind='text' ] )::after {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	inset: 0;
+	background: var( --jb-tl-step-marker-color, var( --jb-tl-marker-color, var( --jb--color--primary, #1f4ed8 ) ) );
+}
+
+/* A diamond's inside is smaller than a disc's. */
+.jb-timeline-block[ data-marker-shape='diamond' ] .jb-timeline__marker:not( [ data-kind='text' ] ) {
+	font-size: calc( var( --jb-tl-m ) * 0.32 );
+}
+
+.jb-timeline-block[ data-marker-shape='hexagon' ] .jb-timeline__marker:not( [ data-kind='text' ] )::after {
+	clip-path: polygon( 25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50% );
+}
+
+.jb-timeline-block[ data-marker-shape='diamond' ] .jb-timeline__marker:not( [ data-kind='text' ] )::after {
+	clip-path: polygon( 50% 0%, 100% 50%, 50% 100%, 0% 50% );
+}
+
+/* Hollow hexagon and diamond: the outline is the shape with the same shape cut out of it, one border width in. */
+.jb-timeline-block[ data-marker-style='outline' ][ data-marker-shape='hexagon' ] .jb-timeline__marker:not( [ data-kind='text' ] )::after {
+	clip-path: polygon(
+		evenodd,
+		25% 0%,
+		75% 0%,
+		100% 50%,
+		75% 100%,
+		25% 100%,
+		0% 50%,
+		25% 0%,
+		calc( 25% + 0.618 * var( --jb-tl-bw ) ) calc( 0% + 1 * var( --jb-tl-bw ) ),
+		calc( 75% - 0.618 * var( --jb-tl-bw ) ) calc( 0% + 1 * var( --jb-tl-bw ) ),
+		calc( 100% - 1.118 * var( --jb-tl-bw ) ) 50%,
+		calc( 75% - 0.618 * var( --jb-tl-bw ) ) calc( 100% - 1 * var( --jb-tl-bw ) ),
+		calc( 25% + 0.618 * var( --jb-tl-bw ) ) calc( 100% - 1 * var( --jb-tl-bw ) ),
+		calc( 0% + 1.118 * var( --jb-tl-bw ) ) 50%,
+		calc( 25% + 0.618 * var( --jb-tl-bw ) ) calc( 0% + 1 * var( --jb-tl-bw ) )
+	);
+}
+
+.jb-timeline-block[ data-marker-style='outline' ][ data-marker-shape='diamond' ] .jb-timeline__marker:not( [ data-kind='text' ] )::after {
+	clip-path: polygon(
+		evenodd,
+		50% 0%,
+		100% 50%,
+		50% 100%,
+		0% 50%,
+		50% 0%,
+		50% calc( 0% + 1.4142 * var( --jb-tl-bw ) ),
+		calc( 100% - 1.4142 * var( --jb-tl-bw ) ) 50%,
+		50% calc( 100% - 1.4142 * var( --jb-tl-bw ) ),
+		calc( 0% + 1.4142 * var( --jb-tl-bw ) ) 50%,
+		50% calc( 0% + 1.4142 * var( --jb-tl-bw ) )
+	);
+}
+
+/* --- content centered on the marker (Down only; QA 2026-12-04) ------------ */
+
+/*
+ * The marker sits at its step's middle, so one segment cannot know where the next marker is. Each step
+ * draws two halves instead: out from its marker to the middle of the gap below (the step's line), and
+ * in from the middle of the gap above (on the content, which is positioned against the step).
+ *
+ * shortcut: Pro's draw-on-scroll and traveling dot animate only the out-half; add the in-half to
+ * motion.css if a centered Timeline with motion looks off.
+ */
+.jb-timeline-block[ data-orientation='vertical' ][ data-align='center' ] {
+	--jb-tl-content-pad: 0px;
+	--jb-tl-seg-y: calc( 50% + var( --jb-tl-trim ) );
+	--jb-tl-seg-h: calc( 50% + var( --jb-tl-gap ) / 2 - var( --jb-tl-trim ) );
+}
+
+.jb-timeline-block[ data-orientation='vertical' ][ data-align='center' ] > .jb-timeline-step {
+	align-items: center;
+}
+
+/* The in-half is positioned against the step, so the content must not be (the editor positions its inner-blocks wrapper). */
+.jb-timeline-block[ data-orientation='vertical' ][ data-align='center' ] > .jb-timeline-step > .jb-timeline-step__content {
+	position: static;
+}
+
+.jb-timeline-block[ data-orientation='vertical' ][ data-align='center' ] > .jb-timeline-step:not( :first-of-type ) > .jb-timeline-step__content::before {
+	content: '';
+	position: absolute;
+	z-index: 0;
+	inset-inline-start: var( --jb-tl-seg-x );
+	top: calc( var( --jb-tl-gap ) / -2 );
+	height: calc( 50% + var( --jb-tl-gap ) / 2 - var( --jb-tl-trim ) );
+	border-inline-start: var( --jb-tl-lw ) var( --jb-tl-line-style, solid ) var( --jb-tl-line-color, var( --jb--color--neutral-300, #d4d6da ) );
+	pointer-events: none;
+}

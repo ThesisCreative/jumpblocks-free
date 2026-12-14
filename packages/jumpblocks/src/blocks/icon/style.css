@@ -1,0 +1,143 @@
+/**
+ * Icon. ADR-050.
+ *
+ * Every value arrives as a `--jb-icon-*` property emitted by `render.php`. Nothing here is painted
+ * or sized outright: each declaration is `var( --jb-icon-…, <a sane default> )`, so an unset block
+ * is a plain icon at the text's own color and an set one is exactly what was asked for.
+ */
+
+.jb-icon-block {
+	display: flex;
+	align-items: center;
+
+	/*
+	 * `align-items` on a flex container is what centers the icon *inside* its own padded box.
+	 * Placement moves the box itself, with auto margins derived from it (`--jb-icon-place-*`, F60):
+	 * the box is `fit-content`, so the `justify-content` this used to rely on had no room to move
+	 * anything. A margin the designer set on a side still wins on that side.
+	 */
+	justify-content: var( --jb-icon-align, flex-start );
+
+	width: fit-content;
+	margin-block-start: var( --jb-icon-margin-block-start, 0 );
+	margin-block-end: var( --jb-icon-margin-block-end, 0 );
+	margin-inline-start: var( --jb-icon-margin-inline-start, var( --jb-icon-place-start, 0 ) );
+	margin-inline-end: var( --jb-icon-margin-inline-end, var( --jb-icon-place-end, 0 ) );
+
+	padding-block: var( --jb-icon-pad-bs, 0 ) var( --jb-icon-pad-be, 0 );
+	padding-inline: var( --jb-icon-pad-is, 0 ) var( --jb-icon-pad-ie, 0 );
+
+	color: var( --jb-icon-color, currentColor );
+	background: var( --jb-icon-bg, transparent );
+
+	/*
+	 * A border set to nothing still has to compute: the style is `solid` unconditionally and the
+	 * width defaults to `0`, so an unset border is invisible rather than absent. Declaring the
+	 * style only when a width exists would take a second selector to say what CSS says for free.
+	 */
+	border-block-start-width: var( --jb-icon-border-bs, 0 );
+	border-inline-end-width: var( --jb-icon-border-ie, 0 );
+	border-block-end-width: var( --jb-icon-border-be, 0 );
+	border-inline-start-width: var( --jb-icon-border-is, 0 );
+	border-block-start-style: var( --jb-icon-border-bs-style, var( --jb-icon-border-style, solid ) );
+	border-inline-end-style: var( --jb-icon-border-ie-style, var( --jb-icon-border-style, solid ) );
+	border-block-end-style: var( --jb-icon-border-be-style, var( --jb-icon-border-style, solid ) );
+	border-inline-start-style: var( --jb-icon-border-is-style, var( --jb-icon-border-style, solid ) );
+	border-block-start-color: var( --jb-icon-border-bs-color, var( --jb-icon-border-color, currentColor ) );
+	border-inline-end-color: var( --jb-icon-border-ie-color, var( --jb-icon-border-color, currentColor ) );
+	border-block-end-color: var( --jb-icon-border-be-color, var( --jb-icon-border-color, currentColor ) );
+	border-inline-start-color: var( --jb-icon-border-is-color, var( --jb-icon-border-color, currentColor ) );
+	border-start-start-radius: var( --jb-icon-radius-ss, 0 );
+	border-start-end-radius: var( --jb-icon-radius-se, 0 );
+	border-end-start-radius: var( --jb-icon-radius-es, 0 );
+	border-end-end-radius: var( --jb-icon-radius-ee, 0 );
+
+	transition:
+		color var( --jb-icon-transition, 150ms ) var( --jb-icon-easing, ease ),
+		background-color var( --jb-icon-transition, 150ms ) var( --jb-icon-easing, ease ),
+		border-color var( --jb-icon-transition, 150ms ) var( --jb-icon-easing, ease ),
+		transform var( --jb-icon-transition, 150ms ) var( --jb-icon-easing, ease );
+}
+
+/*
+ * Hover applies to a link and to a plain icon alike.
+ *
+ * A non-interactive icon that changes on hover is a small lie — it suggests something will happen
+ * — so the hover values only mean anything on the linked form. They are still emitted on both,
+ * because the *author* decides whether an icon is a target, and a rule that silently withheld them
+ * would be a setting that works on one block and not its twin.
+ */
+.jb-icon-block:hover,
+.jb-icon-block:focus-visible {
+	color: var( --jb-icon-color-hover, var( --jb-icon-color, currentColor ) );
+	background: var( --jb-icon-bg-hover, var( --jb-icon-bg, transparent ) );
+	border-block-start-color: var( --jb-icon-border-color-hover, var( --jb-icon-border-bs-color, var( --jb-icon-border-color, currentColor ) ) );
+	border-inline-end-color: var( --jb-icon-border-color-hover, var( --jb-icon-border-ie-color, var( --jb-icon-border-color, currentColor ) ) );
+	border-block-end-color: var( --jb-icon-border-color-hover, var( --jb-icon-border-be-color, var( --jb-icon-border-color, currentColor ) ) );
+	border-inline-start-color: var( --jb-icon-border-color-hover, var( --jb-icon-border-is-color, var( --jb-icon-border-color, currentColor ) ) );
+
+	/* Lift on hover (QA 2026-11-20), stored as the Button stores it: a negative value moves up. */
+	transform: translateY( var( --jb-icon-translate-y, 0 ) );
+}
+
+/* The canvas previews the state being edited (the panel's Initial · Hover track). */
+.jb-icon-block[ data-jb-preview-state='hover' ] {
+	color: var( --jb-icon-color-hover, var( --jb-icon-color, currentColor ) );
+	background: var( --jb-icon-bg-hover, var( --jb-icon-bg, transparent ) );
+	border-color: var( --jb-icon-border-color-hover, var( --jb-icon-border-color, currentColor ) );
+	transform: translateY( var( --jb-icon-translate-y, 0 ) );
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.jb-icon-block:hover,
+	.jb-icon-block:focus-visible {
+		transform: none;
+	}
+}
+
+/*
+ * The SVG takes its size from one property and its weight from another.
+ *
+ * Lucide is a stroke set, so `stroke-width` is the icon's weight and belongs beside the size — a
+ * 48px icon at the default stroke reads thin next to 16px body text.
+ */
+.jb-icon__svg {
+	display: block;
+	width: var( --jb-icon-size, 32px );
+	height: var( --jb-icon-size, 32px );
+	stroke-width: var( --jb-icon-stroke, 2 );
+}
+
+/*
+ * Editor only: the prompt shown before an icon is chosen.
+ *
+ * `render.php` renders nothing at all in that state — an empty box carrying a background and a
+ * border is a thing a designer would have to explain to themselves. But a block that vanishes the
+ * moment it is inserted cannot be configured, so the canvas shows what the page will not. This is
+ * the one place the two deliberately disagree.
+ *
+ * Styled as a prompt rather than as content: muted, dashed, and sized so the block occupies roughly
+ * what a real icon will, so choosing one does not make the layout jump.
+ */
+.jb-icon__placeholder {
+	display: grid;
+	place-items: center;
+	min-width: var( --jb-icon-size, 32px );
+	min-height: var( --jb-icon-size, 32px );
+	padding: 0.35em 0.6em;
+	border: 1px dashed currentColor;
+	border-radius: 4px;
+	opacity: 0.6;
+	font-size: 12px;
+	line-height: 1.2;
+	white-space: nowrap;
+}
+
+/*
+ * A custom icon takes its width from its own viewBox (ADR-097): height is the icon size, and an
+ * `<svg>` with a viewBox and `width: auto` sizes itself to that ratio, so a 10×20 mark is not
+ * centered in a square of empty space. Lucide icons never carry the attribute.
+ */
+.jb-icon__svg[ data-jb-icon-fit ] {
+	width: auto;
+}

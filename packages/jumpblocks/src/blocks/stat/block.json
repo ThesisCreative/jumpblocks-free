@@ -1,0 +1,325 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/stat",
+	"title": "Stat+",
+	"category": "design",
+	"description": "A number that stands on its own: formatted, with an optional ring or bar toward a goal, an icon, and any blocks for its label. JumpBlocks Pro counts it up on scroll.",
+	"keywords": [
+		"stat",
+		"statistic",
+		"number",
+		"counter",
+		"count up",
+		"progress",
+		"ring",
+		"goal",
+		"percent",
+		"kpi"
+	],
+	"textdomain": "jumpblocks",
+	"supports": {
+		"html": false,
+		"anchor": true
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php",
+	"attributes": {
+		"valueGradientType": {
+			"type": "string",
+			"enum": [
+				"linear",
+				"radial"
+			]
+		},
+		"valueGradientAngle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"valueGradientFrom": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"valueGradientFromPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"valueGradientVia": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"valueGradientViaPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"valueGradientTo": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"valueGradientToPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"fillGradientType": {
+			"type": "string",
+			"enum": [
+				"linear",
+				"radial"
+			]
+		},
+		"fillGradientAngle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"fillGradientFrom": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"fillGradientFromPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"fillGradientVia": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"fillGradientViaPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"fillGradientTo": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"fillGradientToPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"schemaVersion": {
+			"type": "number"
+		},
+		"uniqueId": {
+			"type": "string"
+		},
+		"value": {
+			"type": [
+				"number",
+				"string"
+			],
+			"default": 75
+		},
+		"startValue": {
+			"type": "number",
+			"default": 0
+		},
+		"prefix": {
+			"type": "string"
+		},
+		"suffix": {
+			"type": "string"
+		},
+		"decimals": {
+			"type": "number"
+		},
+		"abbreviate": {
+			"type": "string",
+			"enum": [
+				"none",
+				"auto",
+				"thousands",
+				"millions",
+				"billions"
+			],
+			"default": "none"
+		},
+		"grouping": {
+			"type": "boolean",
+			"default": true
+		},
+		"valueFontSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"valueFontFamily": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"valueFontWeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"valueColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"visual": {
+			"type": "string",
+			"enum": [
+				"none",
+				"ring",
+				"bar"
+			],
+			"default": "none"
+		},
+		"goal": {
+			"type": [
+				"number",
+				"string"
+			],
+			"default": 100
+		},
+		"ringSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"ringThickness": {
+			"type": "number",
+			"default": 10
+		},
+		"barHeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"barRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"trackColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"fillColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"iconName": {
+			"type": "string"
+		},
+		"iconPosition": {
+			"type": "string",
+			"enum": [
+				"above",
+				"start"
+			],
+			"default": "above"
+		},
+		"iconSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"iconColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"layout": {
+			"type": "string",
+			"enum": [
+				"stacked",
+				"beside"
+			],
+			"default": "stacked"
+		},
+		"textAlign": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"countUp": {
+			"type": "boolean",
+			"default": true
+		},
+		"countDuration": {
+			"type": "number",
+			"default": 1600
+		},
+		"countDelay": {
+			"type": "number",
+			"default": 0
+		},
+		"marginBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"hideOnDesktop": {
+			"type": "boolean"
+		},
+		"hideOnTablet": {
+			"type": "boolean"
+		},
+		"hideOnMobile": {
+			"type": "boolean"
+		},
+		"hideInRail": {
+			"type": "boolean"
+		},
+		"hideInDrawer": {
+			"type": "boolean"
+		},
+		"pushToEnd": {
+			"type": "boolean"
+		}
+	}
+}

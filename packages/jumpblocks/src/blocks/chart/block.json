@@ -1,0 +1,339 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/chart",
+	"title": "Chart+",
+	"category": "design",
+	"description": "A bar chart from a table of numbers: columns or bars, one series or grouped. Paste from a spreadsheet; the first row names the series and the first column the categories.",
+	"keywords": [ "chart", "graph", "bar", "column", "data", "statistics", "numbers" ],
+	"textdomain": "jumpblocks",
+	"supports": {
+		"html": false,
+		"anchor": true
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php",
+	"attributes": {
+		"valueGradientType": {
+			"type": "string",
+			"enum": [
+				"linear",
+				"radial"
+			]
+		},
+		"valueGradientAngle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"valueGradientFrom": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"valueGradientFromPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"valueGradientVia": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"valueGradientViaPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"valueGradientTo": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"valueGradientToPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"barGradientType": {
+			"type": "string",
+			"enum": [
+				"linear",
+				"radial"
+			]
+		},
+		"barGradientAngle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"barGradientFrom": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"barGradientFromPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"barGradientVia": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"barGradientViaPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"barGradientTo": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"barGradientToPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"schemaVersion": {
+			"type": "number",
+			"default": 1
+		},
+		"uniqueId": {
+			"type": "string"
+		},
+		"rows": {
+			"type": "array",
+			"default": [ [ "", "2025" ], [ "Q1", "12" ], [ "Q2", "19" ], [ "Q3", "15" ], [ "Q4", "24" ] ]
+		},
+		"title": {
+			"type": "string"
+		},
+		"orientation": {
+			"type": "string",
+			"enum": [ "vertical", "horizontal" ]
+		},
+		"chartType": {
+			"type": "string",
+			"enum": [
+				"bar",
+				"dot",
+				"line"
+			]
+		},
+		"showStems": {
+			"type": "boolean"
+		},
+		"barThickness": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"height": {
+			"type": [ "string", "object" ]
+		},
+		"maxValue": {
+			"type": "string"
+		},
+		"valuePrefix": {
+			"type": "string"
+		},
+		"valueSuffix": {
+			"type": "string"
+		},
+		"formatNumbers": {
+			"type": "boolean"
+		},
+		"abbreviate": {
+			"type": "string",
+			"enum": [
+				"none",
+				"auto",
+				"thousands",
+				"millions",
+				"billions"
+			]
+		},
+		"grouping": {
+			"type": "boolean"
+		},
+		"decimals": {
+			"type": "number"
+		},
+		"showValues": {
+			"type": "boolean"
+		},
+		"hideGrid": {
+			"type": "boolean"
+		},
+		"hideLegend": {
+			"type": "boolean"
+		},
+		"barRadius": {
+			"type": [ "string", "object" ]
+		},
+		"seriesColor1": {
+			"type": "string"
+		},
+		"seriesColor2": {
+			"type": "string"
+		},
+		"seriesColor3": {
+			"type": "string"
+		},
+		"seriesColor4": {
+			"type": "string"
+		},
+		"textColor": {
+			"type": "string"
+		},
+		"gridColor": {
+			"type": "string"
+		},
+		"titleFontFamily": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleFontSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleFontWeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"labelFontFamily": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"labelFontSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"labelFontWeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"labelColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"tickFontFamily": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"tickFontSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"tickFontWeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"tickColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"valueFontFamily": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"valueFontSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"valueFontWeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"valueColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockStart": {
+			"type": [ "string", "object" ]
+		},
+		"marginBlockEnd": {
+			"type": [ "string", "object" ]
+		},
+		"growOnScroll": {
+			"type": "boolean"
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"hideOnDesktop": {
+			"type": "boolean"
+		},
+		"hideOnTablet": {
+			"type": "boolean"
+		},
+		"hideOnMobile": {
+			"type": "boolean"
+		},
+		"hideInRail": {
+			"type": "boolean"
+		},
+		"hideInDrawer": {
+			"type": "boolean"
+		},
+		"pushToEnd": {
+			"type": "boolean"
+		}
+	}
+}

@@ -1,0 +1,884 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/text",
+	"title": "Text+",
+	"category": "text",
+	"description": "A paragraph or heading on the type scale. Typography, color and spacing, each settable per breakpoint.",
+	"keywords": [
+		"paragraph",
+		"heading",
+		"title",
+		"h1",
+		"h2",
+		"copy"
+	],
+	"textdomain": "jumpblocks",
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"interactivity": {
+			"clientNavigation": true
+		}
+	},
+	"attributes": {
+		"backgroundGradientType": {
+			"type": "string",
+			"enum": [
+				"linear",
+				"radial"
+			]
+		},
+		"backgroundGradientAngle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundGradientFrom": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundGradientFromPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundGradientVia": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundGradientViaPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundGradientTo": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundGradientToPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBackgroundGradientType": {
+			"type": "string",
+			"enum": [
+				"linear",
+				"radial"
+			]
+		},
+		"highlightBackgroundGradientAngle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBackgroundGradientFrom": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBackgroundGradientFromPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBackgroundGradientVia": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBackgroundGradientViaPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBackgroundGradientTo": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBackgroundGradientToPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"schemaVersion": {
+			"type": "number"
+		},
+		"uniqueId": {
+			"type": "string"
+		},
+		"content": {
+			"type": "string",
+			"default": ""
+		},
+		"tagName": {
+			"type": "string",
+			"default": "p",
+			"enum": [
+				"p",
+				"h1",
+				"h2",
+				"h3",
+				"h4",
+				"h5",
+				"h6",
+				"span",
+				"div"
+			]
+		},
+		"textAlign": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"fontSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"fontFamily": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"fontWeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"lineHeight": {
+			"type": [
+				"string",
+				"number",
+				"object"
+			]
+		},
+		"letterSpacing": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textTransform": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"linkColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"linkHoverColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"linkStyle": {
+			"type": "string",
+			"enum": [
+				"underline",
+				"none",
+				"underline-on-hover"
+			]
+		},
+		"wrapLinkUrl": {
+			"type": "string"
+		},
+		"wrapLinkNewTab": {
+			"type": "boolean"
+		},
+		"iconName": {
+			"type": "string"
+		},
+		"iconTitle": {
+			"type": "string"
+		},
+		"iconPosition": {
+			"type": "string"
+		},
+		"iconLayout": {
+			"type": "string",
+			"enum": [
+				"inline",
+				"beside"
+			]
+		},
+		"iconSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"iconColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"iconGap": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"iconHoverColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"iconPaddingBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"iconPaddingBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"iconPaddingInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"iconPaddingInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"iconBackgroundColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"iconBackgroundHoverColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"iconRadiusStartStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"iconRadiusStartEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"iconRadiusEndEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"iconRadiusEndStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"readabilityDismissed": {
+			"type": "boolean"
+		},
+		"maxWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"fontStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textDecoration": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderStartStartRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderStartEndRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderEndStartRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderEndEndRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"hideOnDesktop": {
+			"type": "boolean"
+		},
+		"hideOnTablet": {
+			"type": "boolean"
+		},
+		"hideOnMobile": {
+			"type": "boolean"
+		},
+		"hideInRail": {
+			"type": "boolean"
+		},
+		"hideInDrawer": {
+			"type": "boolean"
+		},
+		"pushToEnd": {
+			"type": "boolean"
+		},
+		"textGradientType": {
+			"type": "string",
+			"enum": [
+				"linear",
+				"radial"
+			]
+		},
+		"textGradientAngle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textGradientFrom": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textGradientFromPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textGradientTo": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textGradientToPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textGradientVia": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textGradientViaPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textShadowEnabled": {
+			"type": "boolean"
+		},
+		"textShadowX": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textShadowY": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textShadowBlur": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textShadowColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"writingMode": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textOrientation": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"maxHeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBackgroundColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightGradientType": {
+			"type": "string",
+			"enum": [
+				"linear",
+				"radial"
+			]
+		},
+		"highlightGradientAngle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightGradientFrom": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightGradientFromPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightGradientVia": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightGradientViaPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightGradientTo": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightGradientToPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightFontSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightFontFamily": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightFontWeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightLineHeight": {
+			"type": [
+				"string",
+				"number",
+				"object"
+			]
+		},
+		"highlightLetterSpacing": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightTextTransform": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBorderBlockStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBorderInlineEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBorderBlockEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBorderInlineStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBorderStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBorderColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBorderStartStartRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBorderStartEndRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBorderEndStartRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBorderEndEndRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightPaddingBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightPaddingBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightPaddingInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightPaddingInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"iconVerticalAlign": {
+			"type": "string"
+		},
+		"borderWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderSides": {
+			"type": "string",
+			"enum": [
+				"linked",
+				"separate"
+			]
+		},
+		"borderBlockStartColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockStartStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineEndColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineEndStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockEndColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockEndStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineStartColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineStartStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBorderWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBorderSides": {
+			"type": "string",
+			"enum": [
+				"linked",
+				"separate"
+			]
+		},
+		"highlightBorderBlockStartColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBorderBlockStartStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBorderInlineEndColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBorderInlineEndStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBorderBlockEndColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBorderBlockEndStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBorderInlineStartColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"highlightBorderInlineStartStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		}
+	},
+	"editorScript": "file:./index.js",
+	"render": "file:./render.php",
+	"style": "file:./style-index.css"
+}

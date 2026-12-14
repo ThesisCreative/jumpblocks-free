@@ -1,0 +1,96 @@
+/**
+ * The design chooser's own chrome. The shapes inside it come from the header block's own stylesheet,
+ * which WordPress enqueues on the editor document as well as in the canvas — nothing here draws a
+ * button, it only lays the swatches out.
+ *
+ * Editor-only: this file is imported by `src/index.js`, so it lands in `build/index.css` and is
+ * enqueued on `enqueue_block_editor_assets`. No visitor ever downloads it.
+ */
+
+.jb-burger-chooser {
+	display: grid;
+
+	/*
+	 * As many columns as fit, which at the inspector's width is four and at a narrowed one is three.
+	 * A fixed count would either overflow the sidebar or waste it.
+	 */
+	grid-template-columns: repeat( auto-fill, minmax( 56px, 1fr ) );
+	gap: 4px;
+}
+
+.jb-burger-chooser__pick {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	/*
+	 * Tall enough for the shipped 44px button plus its tile border. A designer who sets a larger one
+	 * gets it clipped rather than breaking the grid — the swatch is there to say *which design*, and
+	 * the canvas is where size is judged.
+	 */
+	height: 56px;
+	padding: 0;
+	border: 1px solid #ddd;
+	border-radius: 4px;
+	background: #fff;
+	color: #1e1e1e;
+	cursor: pointer;
+	overflow: hidden;
+}
+
+.jb-burger-chooser__pick:hover {
+	border-color: #949494;
+}
+
+/* Focus is the editor's own ring, so a keyboard user gets the affordance they already know. */
+.jb-burger-chooser__pick:focus-visible {
+	outline: 2px solid var( --wp-admin-theme-color, #3858e9 );
+	outline-offset: 1px;
+}
+
+.jb-burger-chooser__pick.is-selected {
+	border-color: var( --wp-admin-theme-color, #3858e9 );
+	box-shadow: inset 0 0 0 1px var( --wp-admin-theme-color, #3858e9 );
+}
+
+/*
+ * ## The swatch is the button, not a picture of it
+ *
+ * This file used to reset `width`, `height`, `padding`, `border`, `background` and `color` back to
+ * nothing, because when it was written the button had none of those — it was three strokes and that
+ * was all. Once the button became a box, those resets started throwing the box away.
+ *
+ * And they threw it away **unevenly**, which is how it was reported: the close swatches showed the
+ * colors and the open ones did not. `.jb-burger-chooser .jb-header__toggle` is two classes;
+ * `.jb-header.is-drawer-open .jb-header__toggle` is three, so the reset beat the resting rule and
+ * lost to the open-state one. A reset that wins some of its fights is worse than one that wins all
+ * of them, because the difference reads as a bug in the thing being previewed.
+ *
+ * So nothing here resets paint. Size, padding, border, radius, background and color all arrive as
+ * the button's own custom properties, on the button's own rules, and a swatch is wrong only if the
+ * page is wrong.
+ */
+.jb-burger-chooser .jb-header__toggle {
+	/*
+	 * Two things the chooser does have to say, and both are about a swatch not being a bar.
+	 *
+	 * **Centering.** On the page this is a `<button>`, and a button vertically centers its own
+	 * content for free. A swatch cannot be a button — it sits *inside* the one that selects it — so
+	 * it is a `<span>`, and a span centers nothing.
+	 *
+	 * **Margin.** The button's `margin-inline-start` defaults to `auto`, which is what pushes it to
+	 * the end of the bar. In a 56px tile that same auto margin shoves the swatch against one wall.
+	 * Margin is a statement about where the button sits among its neighbors, and a tile has none, so
+	 * it is the one setting a swatch honestly cannot preview.
+	 */
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin: 0;
+}
+
+/* `No change` has no shape to show, so it says so rather than showing an empty tile. */
+.jb-burger-chooser__none {
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.4px;
+}

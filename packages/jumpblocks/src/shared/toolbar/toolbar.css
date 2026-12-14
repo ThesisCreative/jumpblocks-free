@@ -1,0 +1,119 @@
+/* Block toolbar kit (ADR-157). Editor only. */
+
+.jb-tb-button {
+	position: relative;
+}
+
+.jb-tb-text {
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+.jb-tb-chevron svg {
+	width: 16px;
+	height: 16px;
+	fill: currentColor;
+	margin-inline-start: 2px;
+}
+
+/* Off: one 45° slash, the same length everywhere, centered on the icon or word. */
+.jb-tb-switch .jb-tb-slash {
+	display: none;
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 1.7px;
+	height: 39.6px;
+	border-radius: 1px;
+	background: var(--wp-admin-theme-color, #3858e9);
+	transform: translate(-50%, -50%) rotate(45deg);
+	pointer-events: none;
+}
+
+.jb-tb-switch.is-off .jb-tb-slash {
+	display: block;
+}
+
+/* A switch never takes the pressed fill, which reads as a selected menu item. */
+.jb-tb-switch.is-pressed,
+.jb-tb-switch.is-pressed:hover {
+	background: transparent;
+	color: inherit;
+}
+
+.jb-tb-badge {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	line-height: 0;
+	color: var(--wp-admin-theme-color, #3858e9);
+	pointer-events: none;
+}
+
+/* Popovers hug their content: one row of icons, nothing else. */
+.jb-tb-pop .components-popover__content {
+	width: auto;
+	min-width: 0;
+	padding: 6px;
+}
+
+.jb-tb-pop--link .components-popover__content {
+	padding: 0;
+}
+
+.jb-tb-choices {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+
+.jb-tb-choices .jb-tb-choice {
+	min-width: 36px;
+	height: 36px;
+	justify-content: center;
+}
+
+.jb-tb-choices .jb-tb-choice.is-selected,
+.jb-tb-choices .jb-tb-choice.is-selected:hover {
+	background: #1e1e1e;
+	color: #fff;
+}
+
+.jb-tb-tiles {
+	display: flex;
+	gap: 6px;
+}
+
+.jb-tb-tiles .jb-tb-tile {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 6px;
+	width: 84px;
+	height: auto;
+	padding: 8px;
+	border: 1px solid #ddd;
+	border-radius: 2px;
+}
+
+.jb-tb-tiles .jb-tb-tile.is-selected {
+	border-color: var(--wp-admin-theme-color, #3858e9);
+	box-shadow: inset 0 0 0 1px var(--wp-admin-theme-color, #3858e9);
+}
+
+.jb-tb-tile__sample {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 30px;
+	overflow: hidden;
+}
+
+.jb-tb-tile__label {
+	font-size: 12px;
+	text-align: center;
+}
+
+/* Core's button CSS sets `fill: currentColor` on every icon; the kit's line drawings stay outlines. */
+.components-button svg.jb-tb-line {
+	fill: none;
+}

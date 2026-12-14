@@ -1,0 +1,36 @@
+{
+	"_comment": "Run by tests/number-format.test.mjs (JS) and tools/verify-blocks.php (PHP). Both must produce every `want` exactly.",
+	"format": [
+		{ "name": "groups thousands", "raw": 12500, "opts": {}, "want": "12,500" },
+		{ "name": "no grouping", "raw": 12500, "opts": { "grouping": false }, "want": "12500" },
+		{ "name": "keeps the decimals it was written with", "raw": 1234.5, "opts": {}, "want": "1,234.5" },
+		{ "name": "a string keeps its trailing zero", "raw": "1234.50", "opts": {}, "want": "1,234.50" },
+		{ "name": "fixed decimals pad", "raw": 1234.5, "opts": { "decimals": 2 }, "want": "1,234.50" },
+		{ "name": "fixed decimals round half up", "raw": 1.005, "opts": { "decimals": 2 }, "want": "1.01" },
+		{ "name": "zero decimals round half up", "raw": 2.5, "opts": { "decimals": 0 }, "want": "3" },
+		{ "name": "auto: thousands with one decimal", "raw": 12500, "opts": { "abbreviate": "auto" }, "want": "12.5K" },
+		{ "name": "auto: no .0", "raw": 12000, "opts": { "abbreviate": "auto" }, "want": "12K" },
+		{ "name": "auto: rounds to one decimal", "raw": 12345, "opts": { "abbreviate": "auto" }, "want": "12.3K" },
+		{ "name": "auto: millions", "raw": 2500000, "opts": { "abbreviate": "auto" }, "want": "2.5M" },
+		{ "name": "auto: billions", "raw": 3000000000, "opts": { "abbreviate": "auto" }, "want": "3B" },
+		{ "name": "auto: below a thousand stays whole", "raw": 950, "opts": { "abbreviate": "auto" }, "want": "950" },
+		{ "name": "fixed thousands with no decimals", "raw": 12500, "opts": { "abbreviate": "thousands", "decimals": 0 }, "want": "13K" },
+		{ "name": "millions with two decimals", "raw": 26400000, "opts": { "abbreviate": "millions", "decimals": 2 }, "want": "26.40M" },
+		{ "name": "negative", "raw": -42, "opts": {}, "want": "-42" },
+		{ "name": "negative abbreviated", "raw": -12500, "opts": { "abbreviate": "auto" }, "want": "-12.5K" },
+		{ "name": "a value written for people reads as a number", "raw": "$1,250", "opts": {}, "want": "1,250" },
+		{ "name": "prefix and suffix", "raw": 12500, "opts": { "prefix": "$", "suffix": "+" }, "want": "$12,500+" },
+		{ "name": "not a number shows as written", "raw": "24/7", "opts": { "suffix": " support" }, "want": "24/7 support" },
+		{ "name": "German separators", "raw": 1234567.5, "opts": { "thousands": ".", "decimal": "," }, "want": "1.234.567,5" },
+		{ "name": "French spaces", "raw": 1234567, "opts": { "thousands": " " }, "want": "1 234 567" },
+		{ "name": "zero", "raw": 0, "opts": {}, "want": "0" },
+		{ "name": "a string number", "raw": "98.6", "opts": { "suffix": "%" }, "want": "98.6%" }
+	],
+	"frames": [
+		{ "name": "a frame keeps the final unit and decimals", "raw": 12500, "opts": { "abbreviate": "auto" }, "n": 3200, "want": "3.2K" },
+		{ "name": "the first frame of a K count", "raw": 12500, "opts": { "abbreviate": "auto" }, "n": 0, "want": "0.0K" },
+		{ "name": "a frame keeps grouping and prefix", "raw": 12500, "opts": { "prefix": "$" }, "n": 4321.4, "want": "$4,321" },
+		{ "name": "a frame keeps the written decimals", "raw": 98.6, "opts": {}, "n": 50.04, "want": "50.0" },
+		{ "name": "a count down passes through zero without -0", "raw": -5, "opts": {}, "n": -0.2, "want": "0" }
+	]
+}

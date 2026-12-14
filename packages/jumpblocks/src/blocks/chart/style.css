@@ -1,0 +1,482 @@
+/**
+ * Chart (ADR-126): bars as boxes, each as long as its share of the scale (`--v`, 0 to 1).
+ *
+ * Columns: the plot is a fixed height, the groups share it across, each a row of bars standing on the
+ * axis. Bars: the plot grows with the categories, each a row of bars from the axis across. The grid
+ * lines (`--t`) are drawn behind on the same scale, so a bar at 0.5 ends on the middle line.
+ */
+
+.jb-chart {
+	--jb-chart-label: 2.25rem;
+
+	margin-block-start: var( --jb-chart-margin-bs, 0 ) !important;
+	margin-block-end: var( --jb-chart-margin-be, 0 ) !important;
+
+	/*
+	 * Straight on the page, the Layout width (the columns' width, ADR-127), as the other structural
+	 * blocks; centered by the layout it sits in, never by auto margins (they shrink it in a Column).
+	 */
+	max-width: var( --jb--widths--medium, 64rem ) !important;
+	margin-inline: 0;
+	color: var( --jb-chart-text, inherit );
+	font-size: 0.875em;
+}
+
+.jb-chart__title {
+	margin-block-end: 0.75em;
+	color: var( --jb-chart-title-color, inherit );
+	font-family: var( --jb-chart-title-family, inherit );
+	font-size: var( --jb-chart-title-size, 1.15em );
+	font-weight: var( --jb-chart-title-weight, 600 );
+}
+
+/*
+ * The gutters fit their labels (QA 2026-12-04): the scale's from its longest label, the Bars label
+ * column from its longest category name, both counted at render. A character is taken as 0.62em, a
+ * little over a digit's width in most text faces.
+ *
+ * shortcut: a character estimate, not a measurement; measure with JS if a wide display face clips.
+ */
+.jb-chart {
+	--jb-chart-gutter: calc( var( --jb-chart-tick-chars, 4 ) * 0.62 * var( --jb-chart-tick-size, 0.85em ) + 0.6em );
+}
+
+.jb-chart__plot {
+	position: relative;
+	padding-inline-start: var( --jb-chart-gutter );
+}
+
+/* --- grid lines ----------------------------------------------------------- */
+
+.jb-chart__tick {
+	position: absolute;
+	border-color: var( --jb-chart-grid, color-mix( in srgb, currentColor 15%, transparent ) );
+	pointer-events: none;
+}
+
+.jb-chart__tick-label {
+	position: absolute;
+	color: var( --jb-chart-tick-color, color-mix( in srgb, currentColor 70%, transparent ) );
+	font-family: var( --jb-chart-tick-family, inherit );
+	font-size: var( --jb-chart-tick-size, 0.85em );
+	font-weight: var( --jb-chart-tick-weight, inherit );
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+/* --- columns (vertical) --------------------------------------------------- */
+
+.jb-chart[ data-orientation='vertical' ] .jb-chart__plot {
+	padding-block-end: var( --jb-chart-label );
+}
+
+.jb-chart[ data-orientation='vertical' ] .jb-chart__tick {
+	inset-inline: var( --jb-chart-gutter ) 0;
+	bottom: calc( var( --jb-chart-label ) + var( --t ) * var( --jb-chart-height, 300px ) );
+	border-block-start: 1px solid var( --jb-chart-grid, color-mix( in srgb, currentColor 15%, transparent ) );
+}
+
+.jb-chart[ data-orientation='vertical' ] .jb-chart__tick-label {
+	inset-inline-end: calc( 100% + 0.5em );
+	transform: translateY( -50% );
+}
+
+.jb-chart[ data-orientation='vertical' ] .jb-chart__groups {
+	position: relative;
+	display: flex;
+	height: var( --jb-chart-height, 300px );
+	gap: 1rem;
+}
+
+.jb-chart[ data-orientation='vertical' ] .jb-chart__group {
+	position: relative;
+	display: flex;
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+.jb-chart[ data-orientation='vertical' ] .jb-chart__bars {
+	display: flex;
+	flex: 1;
+	align-items: flex-end;
+	justify-content: center;
+	gap: 3px;
+}
+
+.jb-chart[ data-orientation='vertical' ] .jb-chart__bar {
+	position: relative;
+	flex: 1 1 0;
+	max-width: var( --jb-chart-bar, 4rem );
+	height: calc( var( --v ) * 100% );
+	border-start-start-radius: var( --jb-chart-radius, 4px );
+	border-start-end-radius: var( --jb-chart-radius, 4px );
+	background: var( --jb-chart-paint );
+}
+
+.jb-chart[ data-orientation='vertical' ] .jb-chart__value {
+	position: absolute;
+	inset-inline: -1em;
+	bottom: 100%;
+	padding-block-end: 0.25em;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+
+.jb-chart[ data-orientation='vertical' ] .jb-chart__label {
+	position: absolute;
+	inset-inline: 0;
+	top: 100%;
+	padding-block-start: 0.5em;
+	text-align: center;
+	overflow-wrap: anywhere;
+}
+
+/* --- bars (horizontal) ---------------------------------------------------- */
+
+.jb-chart[ data-orientation='horizontal' ] {
+	/* The label column is a set width, so the grid lines know where the bars start. Labels wrap. */
+	--jb-chart-labels: min( calc( var( --jb-chart-label-chars, 6 ) * 0.62 * var( --jb-chart-cat-size, 1em ) + 0.25em ), 12em );
+	--jb-chart-axis: calc( var( --jb-chart-labels ) + 1rem );
+}
+
+.jb-chart[ data-orientation='horizontal' ] .jb-chart__plot {
+	padding-inline-start: 0;
+
+	/* Room for a value after the longest bar, and for the last axis label. */
+	padding-inline-end: 3em;
+	padding-block-end: 1.75em;
+}
+
+.jb-chart[ data-orientation='horizontal' ] .jb-chart__groups {
+	display: grid;
+	grid-template-columns: var( --jb-chart-labels ) minmax( 0, 1fr );
+
+	/* Each label beside its own bars: the bars come first in the markup, so fill back. */
+	grid-auto-flow: row dense;
+	gap: 0.75rem 1rem;
+}
+
+.jb-chart[ data-orientation='horizontal' ] .jb-chart__group {
+	display: contents;
+}
+
+.jb-chart[ data-orientation='horizontal' ] .jb-chart__label {
+	grid-column: 1;
+	align-self: center;
+	text-align: end;
+	overflow-wrap: anywhere;
+}
+
+.jb-chart[ data-orientation='horizontal' ] .jb-chart__bars {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	grid-column: 2;
+	align-self: center;
+	gap: 3px;
+}
+
+.jb-chart[ data-orientation='horizontal' ] .jb-chart__bar {
+	position: relative;
+	width: calc( var( --v ) * 100% );
+	min-height: var( --jb-chart-bar, 1.25rem );
+	border-start-end-radius: var( --jb-chart-radius, 4px );
+	border-end-end-radius: var( --jb-chart-radius, 4px );
+	background: var( --jb-chart-paint );
+}
+
+.jb-chart[ data-orientation='horizontal' ] .jb-chart__value {
+	position: absolute;
+	inset-inline-start: calc( 100% + 0.4em );
+	top: 50%;
+	transform: translateY( -50% );
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+/* The ticks run across the bars' column, which starts after the labels and the gap. */
+.jb-chart[ data-orientation='horizontal' ] .jb-chart__tick {
+	top: 0;
+	bottom: 1.75em;
+	inset-inline-start: calc( var( --jb-chart-axis, 0px ) + var( --t ) * ( 100% - 3em - var( --jb-chart-axis, 0px ) ) );
+	border-inline-start: 1px solid var( --jb-chart-grid, color-mix( in srgb, currentColor 15%, transparent ) );
+}
+
+.jb-chart[ data-orientation='horizontal' ] .jb-chart__tick-label {
+	top: 100%;
+	transform: translateX( -50% );
+	padding-block-start: 0.35em;
+}
+
+/* --- legend and the data table -------------------------------------------- */
+
+.jb-chart__legend {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.5em 1.25em;
+	margin: 1em 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.jb-chart__key {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45em;
+}
+
+.jb-chart__key::before {
+	content: '';
+	width: 0.8em;
+	height: 0.8em;
+	border-radius: 2px;
+	background: var( --c );
+}
+
+/* --- text parts (QA 2026-12-04) ------------------------------------------------ */
+
+.jb-chart__label {
+	color: var( --jb-chart-cat-color, inherit );
+	font-family: var( --jb-chart-cat-family, inherit );
+	font-size: var( --jb-chart-cat-size, inherit );
+	font-weight: var( --jb-chart-cat-weight, inherit );
+}
+
+.jb-chart__value {
+	color: var( --jb-chart-val-color, inherit );
+	font-family: var( --jb-chart-val-family, inherit );
+	font-size: var( --jb-chart-val-size, inherit );
+	font-weight: var( --jb-chart-val-weight, inherit );
+}
+
+/* --- paint: a series color, or one series' gradient ------------------------------ */
+
+.jb-chart__bar {
+	--jb-chart-paint: var( --c );
+}
+
+.jb-chart[ data-bar-gradient='linear' ] {
+	--jb-chart-bar-grad-img: linear-gradient(
+		var( --jb-chart-bar-grad-angle, var( --jb--grad-background-angle, 135deg ) ),
+		var( --jb-chart-bar-grad-from, var( --jb--grad-background-from, var( --jb--color--primary ) ) ) var( --jb-chart-bar-grad-from-pos, 0% ),
+		var( --jb-chart-bar-grad-to, var( --jb--grad-background-to, var( --jb--color--secondary ) ) ) var( --jb-chart-bar-grad-to-pos, 100% )
+	);
+}
+
+.jb-chart[ data-bar-gradient='linear' ][ data-bar-gradient-via ] {
+	--jb-chart-bar-grad-img: linear-gradient(
+		var( --jb-chart-bar-grad-angle, var( --jb--grad-background-angle, 135deg ) ),
+		var( --jb-chart-bar-grad-from, var( --jb--grad-background-from, var( --jb--color--primary ) ) ) var( --jb-chart-bar-grad-from-pos, 0% ),
+		var( --jb-chart-bar-grad-via, var( --jb--grad-background-via, transparent ) ) var( --jb-chart-bar-grad-via-pos, 50% ),
+		var( --jb-chart-bar-grad-to, var( --jb--grad-background-to, var( --jb--color--secondary ) ) ) var( --jb-chart-bar-grad-to-pos, 100% )
+	);
+}
+
+.jb-chart[ data-bar-gradient='radial' ] {
+	--jb-chart-bar-grad-img: radial-gradient(
+		circle,
+		var( --jb-chart-bar-grad-from, var( --jb--grad-background-from, var( --jb--color--primary ) ) ) var( --jb-chart-bar-grad-from-pos, 0% ),
+		var( --jb-chart-bar-grad-to, var( --jb--grad-background-to, var( --jb--color--secondary ) ) ) var( --jb-chart-bar-grad-to-pos, 100% )
+	);
+}
+
+.jb-chart[ data-bar-gradient='radial' ][ data-bar-gradient-via ] {
+	--jb-chart-bar-grad-img: radial-gradient(
+		circle,
+		var( --jb-chart-bar-grad-from, var( --jb--grad-background-from, var( --jb--color--primary ) ) ) var( --jb-chart-bar-grad-from-pos, 0% ),
+		var( --jb-chart-bar-grad-via, var( --jb--grad-background-via, transparent ) ) var( --jb-chart-bar-grad-via-pos, 50% ),
+		var( --jb-chart-bar-grad-to, var( --jb--grad-background-to, var( --jb--color--secondary ) ) ) var( --jb-chart-bar-grad-to-pos, 100% )
+	);
+}
+
+.jb-chart[ data-bar-gradient ] .jb-chart__bar {
+	--jb-chart-paint: var( --jb-chart-bar-grad-img );
+}
+
+/* --- dots and lines (QA 2026-12-04) ------------------------------------------- */
+
+/* A dot at each value's end instead of a bar; Bar thickness is its size. The bar box stays, unpainted, so values and the scale line up as before. */
+.jb-chart[ data-chart ] {
+	--jb-chart-dot: var( --jb-chart-bar, 14px );
+}
+
+.jb-chart[ data-chart ] .jb-chart__bar {
+	max-width: none;
+	border-radius: 0;
+	background: none;
+}
+
+.jb-chart[ data-chart ] .jb-chart__bar::before {
+	content: '';
+	position: absolute;
+	width: var( --jb-chart-dot );
+	height: var( --jb-chart-dot );
+	border-radius: 50%;
+	background: var( --jb-chart-paint );
+}
+
+.jb-chart[ data-chart ] .jb-chart__bar[ data-empty ]::before {
+	display: none;
+}
+
+.jb-chart[ data-chart ][ data-orientation='vertical' ] .jb-chart__bar::before {
+	top: 0;
+	left: 50%;
+	transform: translate( -50%, -50% );
+}
+
+.jb-chart[ data-chart ][ data-orientation='vertical' ] .jb-chart__value {
+	padding-block-end: calc( var( --jb-chart-dot ) / 2 + 0.25em );
+}
+
+.jb-chart[ data-chart ][ data-orientation='horizontal' ] .jb-chart__bar {
+	min-height: var( --jb-chart-dot );
+}
+
+.jb-chart[ data-chart ][ data-orientation='horizontal' ] .jb-chart__bar::before {
+	top: 50%;
+	inset-inline-end: 0;
+	transform: translate( 50%, -50% );
+}
+
+.jb-chart[ data-chart ][ data-orientation='horizontal' ] .jb-chart__value {
+	inset-inline-start: calc( 100% + var( --jb-chart-dot ) / 2 + 0.4em );
+}
+
+/* Stems: a thin line from the axis to each dot. */
+.jb-chart[ data-stems ][ data-orientation='vertical' ] .jb-chart__bar {
+	background: linear-gradient( var( --c ), var( --c ) ) 50% 0 / 2px 100% no-repeat;
+}
+
+.jb-chart[ data-stems ][ data-orientation='horizontal' ] .jb-chart__bar {
+	background: linear-gradient( var( --c ), var( --c ) ) 0 50% / 100% 2px no-repeat;
+}
+
+/* A line chart: each category's dots on one center line, joined per series by the SVG under them. */
+.jb-chart[ data-chart='line' ] .jb-chart__groups {
+	gap: 0;
+}
+
+.jb-chart[ data-chart='line' ] .jb-chart__bars {
+	position: relative;
+}
+
+.jb-chart[ data-chart='line' ] .jb-chart__bar {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+}
+
+.jb-chart__lines {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	pointer-events: none;
+}
+
+/* shortcut: the line takes the series color, never the bar gradient; an SVG gradient like Stat's ring would do it. */
+.jb-chart__lines polyline {
+	fill: none;
+	stroke: var( --c );
+	stroke-width: 2px;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+	vector-effect: non-scaling-stroke;
+}
+
+/* Value labels painted with a gradient (QA 2026-12-04). */
+.jb-chart[ data-value-gradient='linear' ] .jb-chart__value {
+	--jb-chart-value-grad-img: linear-gradient(
+		var( --jb-chart-value-grad-angle, var( --jb--grad-text-angle, 135deg ) ),
+		var( --jb-chart-value-grad-from, var( --jb--grad-text-from, var( --jb--color--primary ) ) ) var( --jb-chart-value-grad-from-pos, 0% ),
+		var( --jb-chart-value-grad-to, var( --jb--grad-text-to, var( --jb--color--secondary ) ) ) var( --jb-chart-value-grad-to-pos, 100% )
+	);
+}
+
+.jb-chart[ data-value-gradient='linear' ][ data-value-gradient-via ] .jb-chart__value {
+	--jb-chart-value-grad-img: linear-gradient(
+		var( --jb-chart-value-grad-angle, var( --jb--grad-text-angle, 135deg ) ),
+		var( --jb-chart-value-grad-from, var( --jb--grad-text-from, var( --jb--color--primary ) ) ) var( --jb-chart-value-grad-from-pos, 0% ),
+		var( --jb-chart-value-grad-via, var( --jb--grad-text-via, transparent ) ) var( --jb-chart-value-grad-via-pos, 50% ),
+		var( --jb-chart-value-grad-to, var( --jb--grad-text-to, var( --jb--color--secondary ) ) ) var( --jb-chart-value-grad-to-pos, 100% )
+	);
+}
+
+.jb-chart[ data-value-gradient='radial' ] .jb-chart__value {
+	--jb-chart-value-grad-img: radial-gradient(
+		circle,
+		var( --jb-chart-value-grad-from, var( --jb--grad-text-from, var( --jb--color--primary ) ) ) var( --jb-chart-value-grad-from-pos, 0% ),
+		var( --jb-chart-value-grad-to, var( --jb--grad-text-to, var( --jb--color--secondary ) ) ) var( --jb-chart-value-grad-to-pos, 100% )
+	);
+}
+
+.jb-chart[ data-value-gradient='radial' ][ data-value-gradient-via ] .jb-chart__value {
+	--jb-chart-value-grad-img: radial-gradient(
+		circle,
+		var( --jb-chart-value-grad-from, var( --jb--grad-text-from, var( --jb--color--primary ) ) ) var( --jb-chart-value-grad-from-pos, 0% ),
+		var( --jb-chart-value-grad-via, var( --jb--grad-text-via, transparent ) ) var( --jb-chart-value-grad-via-pos, 50% ),
+		var( --jb-chart-value-grad-to, var( --jb--grad-text-to, var( --jb--color--secondary ) ) ) var( --jb-chart-value-grad-to-pos, 100% )
+	);
+}
+
+.jb-chart[ data-value-gradient ] .jb-chart__value {
+	background-image: var( --jb-chart-value-grad-img );
+	background-clip: text;
+	-webkit-background-clip: text;
+	-webkit-text-fill-color: transparent;
+}
+
+/* Forced colors drop background images, so a label painted only by one would vanish. */
+@media ( forced-colors: active ) {
+	.jb-chart[ data-value-gradient ] .jb-chart__value {
+		-webkit-text-fill-color: currentColor;
+	}
+}
+
+/* Visually hidden, read by assistive technology. */
+.jb-chart__data {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset( 50% );
+	white-space: nowrap;
+	border: 0;
+}
+
+/* --- the data grid's add and remove buttons (editor only) ------------------------ */
+
+.jb-chart__editor .jb-grid-edge {
+	width: 2rem;
+	padding: 2px !important;
+	border: 0 !important;
+	background: none !important;
+	text-align: center;
+	vertical-align: middle;
+}
+
+.jb-chart__editor .jb-grid-edge-col {
+	width: 2rem;
+}
+
+.jb-chart__editor .jb-grid-edge-row td {
+	padding-block: 2px !important;
+}
+
+/* Quiet until the grid is pointed at or a button has focus; Add category stays visible. */
+.jb-chart__editor .jb-grid-edge .components-button {
+	opacity: 0;
+	transition: opacity 120ms ease-out;
+}
+
+.jb-chart__editor:hover .jb-grid-edge .components-button,
+.jb-chart__editor .jb-grid-edge .components-button:focus-visible,
+.jb-chart__editor tbody:last-child .jb-grid-edge .components-button {
+	opacity: 1;
+}

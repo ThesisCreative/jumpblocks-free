@@ -1,0 +1,112 @@
+{
+	"$comment": "Header Setup presets (ADR-129, docs/schema/header-recipe.md §6). The one source: HeaderRecipe.php reads it and packages/header-setup imports it. Each preset is a partial recipe merged over the defaults.",
+	"order": [ "corporate", "classic", "centered-boutique", "split-centered", "stacked", "minimal", "two-row-retail", "agency", "scratch" ],
+	"presets": {
+		"corporate": {
+			"name": "Corporate",
+			"description": "Contact strip, links on the right, and a button.",
+			"recipe": {
+				"topRow": "contact-strip",
+				"menuAlignment": "end",
+				"button": { "label": "Book a consultation" },
+				"colors": { "stuck": "shadow" },
+				"megaMenus": { "services": "cards" }
+			}
+		},
+		"classic": {
+			"name": "Classic",
+			"description": "Logo on the left, links on the right, one button.",
+			"recipe": {
+				"menuAlignment": "end"
+			}
+		},
+		"centered-boutique": {
+			"name": "Centered logo",
+			"description": "Announcement bar and a centered logo, with links on the left and a button on the right.",
+			"recipe": {
+				"topRow": "announcement",
+				"logoPosition": "center",
+				"button": { "label": "Book a consultation" },
+				"menuFolds": "tablet-and-phone",
+				"menuPanel": { "side": "left", "width": { "value": 360, "unit": "px" } },
+				"panelContent": { "hasContactDetails": false, "hasSocialIcons": true }
+			}
+		},
+		"split-centered": {
+			"name": "Split centered",
+			"description": "A centered logo with the links split evenly on either side of it.",
+			"recipe": {
+				"logoPosition": "split",
+				"button": { "isShown": false },
+				"menuFolds": "tablet-and-phone"
+			}
+		},
+		"stacked": {
+			"name": "Stacked",
+			"description": "A centered logo with the menu on its own row beneath it, and a button beside the logo.",
+			"recipe": {
+				"logoPosition": "stacked"
+			}
+		},
+		"minimal": {
+			"name": "Minimal",
+			"description": "Just the logo and a menu button. Everything else lives in the menu panel.",
+			"recipe": {
+				"button": { "isShown": false },
+				"menuFolds": "always",
+				"menuPanel": { "kind": "full-screen", "coversHeader": true, "backdrop": "blur" },
+				"panelContent": { "hasSocialIcons": true }
+			}
+		},
+		"two-row-retail": {
+			"name": "Two-row retail",
+			"description": "Contact and social row on top, a wide search beside the logo, links on a row below.",
+			"recipe": {
+				"topRow": "contact-social",
+				"search": { "style": "shop-row" },
+				"button": { "label": "Shop now", "style": "outline", "onPhone": "top-bar" },
+				"menuFolds": "tablet-and-phone"
+			}
+		},
+		"agency": {
+			"name": "Agency",
+			"description": "Centered links, an outline button, a full-screen menu panel on phones.",
+			"recipe": {
+				"menuAlignment": "center",
+				"button": { "label": "Start a project", "style": "outline", "onPhone": "top-bar" },
+				"menuFolds": "phone",
+				"menuPanel": { "kind": "full-screen", "coversHeader": true }
+			}
+		},
+		"scratch": {
+			"name": "Start from scratch",
+			"description": "Every answer starts at its default. Change what you like.",
+			"recipe": {}
+		}
+	},
+	"defaults": {
+		"schemaVersion": 1,
+		"preset": "scratch",
+		"topRow": "none",
+		"logoPosition": "start",
+		"menuAlignment": "beside-logo",
+		"mainMenu": { "source": "pages", "items": [], "menuId": 0, "hasPlaceholders": false },
+		"button": { "isShown": true, "label": "Contact us", "pageId": 0, "url": "", "style": "solid", "onPhone": "menu-panel" },
+		"secondMenu": { "isShown": false, "items": [] },
+		"menuFolds": "out-of-room",
+		"menuButtonSide": "auto",
+		"sticky": "on",
+		"shrinksWhenStuck": true,
+		"menuPanel": { "kind": "side", "side": "right", "width": { "value": 400, "unit": "px" }, "coversHeader": false, "backdrop": "dim", "background": "light" },
+		"search": { "style": "none" },
+		"panelContent": { "hasContactDetails": true, "hasSocialIcons": false },
+		"colors": { "header": "light", "topRow": "dark", "edge": "line", "button": "primary", "stuck": "same" },
+		"megaMenus": {},
+		"conditionalHeaders": { "home": "same", "posts": "same" }
+	},
+	"defaultPages": {
+		"mainMenu": [ "services", "industries", "about", "insights", "contact" ],
+		"secondMenu": [ "careers", "form-adv", "client-login" ],
+		"button": "contact"
+	}
+}

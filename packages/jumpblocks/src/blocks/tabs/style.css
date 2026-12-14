@@ -1,0 +1,705 @@
+/*
+ * Tabs+. ADR-038.
+ *
+ * Loaded via block.json's `style` field, so it reaches a page only when a tabs block renders
+ * (Locked Decision 6), and it loads in the canvas as well — which is what lets the editor and the
+ * page share one layout implementation instead of two that drift.
+ *
+ * ## The block is the browser's, not ours
+ *
+ * A tabs widget is an exclusive disclosure group, and `<details name>` is exactly that natively.
+ * This file places those disclosures in a grid; it does not implement them. There is no
+ * accompanying JavaScript — open and close, the keyboard, the ARIA and the "one at a time" rule all
+ * come from the element.
+ *
+ * ## Everything degrades to plain, never to hidden
+ *
+ * Strip this file and the result is an unstyled but complete list of openable sections. That is the
+ * property ADR-031 chose `<details>` for: a `role="tab"` implementation hides its panels in CSS and
+ * needs script to reveal them, so a failed asset is a page with unreachable content.
+ *
+ * ## The three things measured before this was written (Chromium 151)
+ *
+ * 1. `display: contents` on `<details>` does **not** hoist the pane into this grid — Chrome
+ *    generates a `::details-content` box which becomes the grid item. That box is what gets placed.
+ * 2. CSS cannot count elements, so the tab count arrives as `--jb-tabs-count`, set inline by both
+ *    `render.php` and the editor. `grid-auto-flow: column` and spanning a large fixed number were
+ *    both tried and both left the pane one tab wide.
+ * 3. Alignment needs filler tracks, and they have to be real grid items. Pinning the first summary
+ *    to column 2 let auto-placement drop a later summary into the filler — measured as two tabs
+ *    rendering in the wrong order. The container's `::before`/`::after` occupy those tracks instead.
+ */
+
+/* A nested tabs must not take its parent's margins: block margins do not inherit (2026-11-14). */
+@property --jb-tabs-margin-block-start { syntax: '*'; inherits: false; }
+@property --jb-tabs-margin-block-end { syntax: '*'; inherits: false; }
+
+.jb-tabs {
+	display: grid;
+
+	/*
+	 * A filler track, the tabs, a filler track. Both fillers are zero unless an alignment asks for
+	 * them, so the default costs nothing.
+	 */
+	grid-template-columns:
+		var( --jb-tabs-lead, 0 )
+		repeat( var( --jb-tabs-count, 1 ), var( --jb-tabs-track, max-content ) )
+		var( --jb-tabs-trail, 1fr );
+	column-gap: var( --jb-tabs-gap, 0 );
+
+	/*
+	 * The block's own margin, owned rather than left to the theme (ADR-030). A theme rule that beats
+	 * a single class either discards a set margin or supplies one nobody asked for, and both have
+	 * shipped. The value arrives as a property no stylesheet can assign.
+	 */
+	margin-block-start: var( --jb-tabs-margin-block-start, 0 ) !important;
+	margin-block-end: var( --jb-tabs-margin-block-end, 0 ) !important;
+	margin-inline-start: var( --jb-tabs-margin-inline-start, 0 ) !important;
+	margin-inline-end: var( --jb-tabs-margin-inline-end, 0 ) !important;
+
+	/*
+	 * Straight on the page, a structural block takes the Layout width (the columns' width, ADR-127), so
+	 * it lines up with a Row's columns (ADR-123; QA 2026-11-20). Inside a column it is narrower than
+	 * that anyway. `!important` for the same reason as the Row's (ADR-029): a theme's content rule.
+	 *
+	 * Centered on the page by the layout it sits in (core's constrained layout), never by auto side
+	 * margins here: in a Column, which is a flex container, those shrink the block to its content.
+	 */
+	max-width: var( --jb-tabs-max-width, var( --jb--widths--medium, 64rem ) ) !important;
+}
+
+/* A page does not begin or end with a gap. Same note as the list and the accordion (ADR-030). */
+.jb-tabs:first-child {
+	margin-block-start: min( var( --jb-tabs-margin-block-start, 0px ), 0px ) !important;
+}
+
+.jb-tabs:last-child {
+	margin-block-end: min( var( --jb-tabs-margin-block-end, 0px ), 0px ) !important;
+}
+
+/*
+ * The filler tracks.
+ *
+ * Real grid items, because auto-placement will otherwise put a summary in a filler column — measured
+ * at two tabs, where tab 2 rendered to the left of tab 1. Empty, decorative, and invisible to
+ * assistive technology since `content: ''` on a pseudo-element contributes no accessible name.
+ */
+.jb-tabs::before,
+.jb-tabs::after {
+	content: '';
+	grid-row: 1;
+}
+
+/* --- alignment ------------------------------------------------------------ */
+
+.jb-tabs[ data-align='center' ] {
+	--jb-tabs-lead: 1fr;
+	--jb-tabs-trail: 1fr;
+}
+
+.jb-tabs[ data-align='end' ] {
+	--jb-tabs-lead: 1fr;
+	--jb-tabs-trail: 0;
+}
+
+/* Equal-width tabs filling the row, which is the arrangement a two- or three-tab block usually wants. */
+.jb-tabs[ data-align='stretch' ] {
+	--jb-tabs-lead: 0;
+	--jb-tabs-trail: 0;
+	--jb-tabs-track: minmax( 0, 1fr );
+}
+
+/* --- the pane ------------------------------------------------------------- */
+
+/*
+ * `display: contents` lifts the summary and the disclosure box into the grid so the tabs can sit in
+ * one row while their content sits below. The `<details>` element itself draws nothing.
+ *
+ * **`:where()`, so a hidden pane can beat this.** `Styles\Visibility` emits
+ * `.jb-tab-pane-xxxxxx{display:none}` on the same element, and at equal specificity the winner is
+ * whichever stylesheet loaded later — which is not a thing a rule should depend on. Measured
+ * exactly that way: the media query matched, the declaration was there, and the tab stayed on the
+ * page. `:where()` scores zero, so any instance rule outranks it and source order stops mattering.
+ */
+:where( .jb-tabs > .jb-tabs__pane ) {
+	display: contents;
+}
+
+/*
+ * The generated disclosure box, placed beneath the whole tab row.
+ *
+ * All of them occupy the same cell; the `name` group guarantees at most one is open, and a closed
+ * one is `content-visibility: hidden` so it neither paints nor sizes the row. Verified with
+ * `checkVisibility()` rather than by reading the spec.
+ */
+.jb-tabs > .jb-tabs__pane::details-content {
+	grid-row: 2;
+	grid-column: 1 / -1;
+
+	/*
+	 * `interpolate-size` is what lets `height: auto` animate, set here rather than on `:root` so the
+	 * block cannot change how anything else on the page transitions. A browser without it switches
+	 * instantly — correct, not broken.
+	 */
+	interpolate-size: allow-keywords;
+
+	/*
+	 * A grid, so the panel inside stretches to fill the box rather than sitting at the top of it.
+	 *
+	 * The generated box already spans the right area — every row of the tab column, in the vertical
+	 * layout — but `.jb-tabs__content` is a plain block inside it and takes only the height of its
+	 * own text. Measured on a real page: the tab column ran 164px and the bordered panel beside it
+	 * stopped at 106px, ending halfway down the third tab.
+	 */
+	display: grid;
+}
+
+/*
+ * A closed pane must not intercept the pointer.
+ *
+ * Every pane's generated box is placed in the *same* grid cell, and a closed one is
+ * `content-visibility: hidden` — which stops it painting and stops it sizing the row, but does not
+ * stop it being a hit target. It is still stretched across that cell, and being later in DOM order
+ * it lands on top of the open pane. Measured: hit-testing the middle of the open tab's content
+ * returned the *last* tab's box, so a link inside a tab could not be clicked and, in the editor, an
+ * inner block could not be selected at all. Reported as "unable to select the inner blocks to edit".
+ *
+ * This was visible in the very first capability probe — the element at the pane area came back as
+ * the third pane — and was written off as a probe artifact rather than read as the answer it was.
+ *
+ * `pointer-events`, not `display: none`. Taking the box out of layout would fix this too and would
+ * take the free behavior with it: a fragment link into a closed tab opens it, and find-in-page
+ * reveals text inside one. Both need the content to still be there to be found.
+ */
+.jb-tabs > .jb-tabs__pane:not( [ open ] )::details-content {
+	pointer-events: none;
+}
+
+/* --- the tab itself ------------------------------------------------------- */
+
+.jb-tabs__trigger {
+	grid-row: 1;
+
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+
+	padding-block-start: var( --jb-tabs-title-pad-bs, 0.75rem );
+	padding-block-end: var( --jb-tabs-title-pad-be, 0.75rem );
+	padding-inline-start: var( --jb-tabs-title-pad-is, 1.25rem );
+	padding-inline-end: var( --jb-tabs-title-pad-ie, 1.25rem );
+
+	background: var( --jb-tabs-title-bg, var( --jb-tabs-preset-title-bg, transparent ) );
+	color: var( --jb-tabs-title-color, var( --jb-tabs-preset-title-color, inherit ) );
+
+	border-block-start-color: var( --jb-tabs-title-border-bs-color, var( --jb-tabs-title-border-color, var( --jb-tabs-preset-title-border-color, transparent ) ) );
+	border-inline-end-color: var( --jb-tabs-title-border-ie-color, var( --jb-tabs-title-border-color, var( --jb-tabs-preset-title-border-color, transparent ) ) );
+	border-block-end-color: var( --jb-tabs-title-border-be-color, var( --jb-tabs-title-border-color, var( --jb-tabs-preset-title-border-color, transparent ) ) );
+	border-inline-start-color: var( --jb-tabs-title-border-is-color, var( --jb-tabs-title-border-color, var( --jb-tabs-preset-title-border-color, transparent ) ) );
+	border-block-start-style: var( --jb-tabs-title-border-bs-style, var( --jb-tabs-title-border-style, var( --jb-tabs-preset-title-border-style, none ) ) );
+	border-inline-end-style: var( --jb-tabs-title-border-ie-style, var( --jb-tabs-title-border-style, var( --jb-tabs-preset-title-border-style, none ) ) );
+	border-block-end-style: var( --jb-tabs-title-border-be-style, var( --jb-tabs-title-border-style, var( --jb-tabs-preset-title-border-style, none ) ) );
+	border-inline-start-style: var( --jb-tabs-title-border-is-style, var( --jb-tabs-title-border-style, var( --jb-tabs-preset-title-border-style, none ) ) );
+	border-block-start-width: var( --jb-tabs-title-border-bs, var( --jb-tabs-preset-title-border-bs, var( --jb-tabs-preset-title-border-width, 0 ) ) );
+	border-inline-end-width: var( --jb-tabs-title-border-ie, var( --jb-tabs-preset-title-border-ie, var( --jb-tabs-preset-title-border-width, 0 ) ) );
+	border-block-end-width: var( --jb-tabs-title-border-be, var( --jb-tabs-preset-title-border-be, var( --jb-tabs-preset-title-border-width, 0 ) ) );
+	border-inline-start-width: var( --jb-tabs-title-border-is, var( --jb-tabs-preset-title-border-is, var( --jb-tabs-preset-title-border-width, 0 ) ) );
+	border-start-start-radius: var( --jb-tabs-title-radius-ss, var( --jb-tabs-preset-title-radius-ss, 0 ) );
+	border-start-end-radius: var( --jb-tabs-title-radius-se, var( --jb-tabs-preset-title-radius-se, 0 ) );
+	border-end-start-radius: var( --jb-tabs-title-radius-es, 0 );
+	border-end-end-radius: var( --jb-tabs-title-radius-ee, 0 );
+
+	/*
+	 * The UA's disclosure triangle, removed — `list-style` is how Firefox and Chrome draw it,
+	 * `::-webkit-details-marker` in older WebKit. Both, because one alone leaves a stray triangle on
+	 * the other engine and it reads as a broken icon.
+	 */
+	list-style: none;
+
+	/* A tab label is a label, not a paragraph: wrapping mid-word makes the row ragged. */
+	text-align: center;
+	transition: background-color 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out;
+}
+
+.jb-tabs__trigger::-webkit-details-marker {
+	display: none;
+}
+
+.jb-tabs__title {
+	margin: 0;
+
+	font-family: var( --jb-tabs-title-font-family, inherit );
+	font-size: var( --jb-tabs-title-font-size, inherit );
+	font-weight: var( --jb-tabs-title-font-weight, inherit );
+	line-height: var( --jb-tabs-title-line-height, inherit );
+	letter-spacing: var( --jb-tabs-title-letter-spacing, inherit );
+	text-transform: var( --jb-tabs-title-text-transform, none );
+	color: inherit;
+}
+
+/*
+ * Hover, and then the selected tab.
+ *
+ * Order matters: the selected rules come last so a selected tab keeps its own colors while the
+ * pointer is over it. Both fall back through the preset chain to the normal value, so setting only
+ * a hover color leaves everything else alone.
+ */
+.jb-tabs__trigger:hover {
+	background: var( --jb-tabs-title-bg-hover, var( --jb-tabs-preset-title-bg-hover, var( --jb-tabs-title-bg, var( --jb-tabs-preset-title-bg, transparent ) ) ) );
+	color: var( --jb-tabs-title-color-hover, var( --jb-tabs-preset-title-color-hover, var( --jb-tabs-title-color, var( --jb-tabs-preset-title-color, inherit ) ) ) );
+	border-block-start-color: var( --jb-tabs-title-border-color-hover, var( --jb-tabs-preset-title-border-color-hover, var( --jb-tabs-title-border-bs-color, var( --jb-tabs-title-border-color, var( --jb-tabs-preset-title-border-color, transparent ) ) ) ) );
+	border-inline-end-color: var( --jb-tabs-title-border-color-hover, var( --jb-tabs-preset-title-border-color-hover, var( --jb-tabs-title-border-ie-color, var( --jb-tabs-title-border-color, var( --jb-tabs-preset-title-border-color, transparent ) ) ) ) );
+	border-block-end-color: var( --jb-tabs-title-border-color-hover, var( --jb-tabs-preset-title-border-color-hover, var( --jb-tabs-title-border-be-color, var( --jb-tabs-title-border-color, var( --jb-tabs-preset-title-border-color, transparent ) ) ) ) );
+	border-inline-start-color: var( --jb-tabs-title-border-color-hover, var( --jb-tabs-preset-title-border-color-hover, var( --jb-tabs-title-border-is-color, var( --jb-tabs-title-border-color, var( --jb-tabs-preset-title-border-color, transparent ) ) ) ) );
+}
+
+.jb-tabs > .jb-tabs__pane[ open ] > .jb-tabs__trigger {
+	background: var( --jb-tabs-title-bg-active, var( --jb-tabs-preset-title-bg-active, var( --jb-tabs-title-bg, var( --jb-tabs-preset-title-bg, transparent ) ) ) );
+	color: var( --jb-tabs-title-color-active, var( --jb-tabs-preset-title-color-active, var( --jb-tabs-title-color, var( --jb-tabs-preset-title-color, inherit ) ) ) );
+	border-block-start-color: var( --jb-tabs-title-border-color-active, var( --jb-tabs-preset-title-border-color-active, var( --jb-tabs-title-border-bs-color, var( --jb-tabs-title-border-color, var( --jb-tabs-preset-title-border-color, transparent ) ) ) ) );
+	border-inline-end-color: var( --jb-tabs-title-border-color-active, var( --jb-tabs-preset-title-border-color-active, var( --jb-tabs-title-border-ie-color, var( --jb-tabs-title-border-color, var( --jb-tabs-preset-title-border-color, transparent ) ) ) ) );
+	border-block-end-color: var( --jb-tabs-title-border-color-active, var( --jb-tabs-preset-title-border-color-active, var( --jb-tabs-title-border-be-color, var( --jb-tabs-title-border-color, var( --jb-tabs-preset-title-border-color, transparent ) ) ) ) );
+	border-inline-start-color: var( --jb-tabs-title-border-color-active, var( --jb-tabs-preset-title-border-color-active, var( --jb-tabs-title-border-is-color, var( --jb-tabs-title-border-color, var( --jb-tabs-preset-title-border-color, transparent ) ) ) ) );
+}
+
+/*
+ * The keyboard outline, kept.
+ *
+ * `:focus-visible` rather than `:focus` for the reason ADR-023 gives: `:focus` fires on mouse
+ * clicks too, so a focus ring built for keyboard users flashes on every click, which is why authors
+ * historically removed it and left keyboard users with nothing.
+ */
+.jb-tabs__trigger:focus-visible {
+	outline: 2px solid var( --jb--color--contrast, currentColor );
+	outline-offset: -2px;
+}
+
+/* --- the content ---------------------------------------------------------- */
+
+.jb-tabs__content {
+	min-height: var( --jb-tabs-content-min-height, 0 );
+
+	padding-block-start: var( --jb-tabs-content-pad-bs, 1.25rem );
+	padding-block-end: var( --jb-tabs-content-pad-be, 1.25rem );
+	padding-inline-start: var( --jb-tabs-content-pad-is, 1.25rem );
+	padding-inline-end: var( --jb-tabs-content-pad-ie, 1.25rem );
+
+	background: var( --jb-tabs-content-bg, var( --jb-tabs-preset-content-bg, transparent ) );
+	color: var( --jb-tabs-content-color, inherit );
+
+	border-block-start-color: var( --jb-tabs-content-border-bs-color, var( --jb-tabs-content-border-color, var( --jb-tabs-preset-content-border-color, transparent ) ) );
+	border-inline-end-color: var( --jb-tabs-content-border-ie-color, var( --jb-tabs-content-border-color, var( --jb-tabs-preset-content-border-color, transparent ) ) );
+	border-block-end-color: var( --jb-tabs-content-border-be-color, var( --jb-tabs-content-border-color, var( --jb-tabs-preset-content-border-color, transparent ) ) );
+	border-inline-start-color: var( --jb-tabs-content-border-is-color, var( --jb-tabs-content-border-color, var( --jb-tabs-preset-content-border-color, transparent ) ) );
+	border-block-start-style: var( --jb-tabs-content-border-bs-style, var( --jb-tabs-content-border-style, var( --jb-tabs-preset-content-border-style, none ) ) );
+	border-inline-end-style: var( --jb-tabs-content-border-ie-style, var( --jb-tabs-content-border-style, var( --jb-tabs-preset-content-border-style, none ) ) );
+	border-block-end-style: var( --jb-tabs-content-border-be-style, var( --jb-tabs-content-border-style, var( --jb-tabs-preset-content-border-style, none ) ) );
+	border-inline-start-style: var( --jb-tabs-content-border-is-style, var( --jb-tabs-content-border-style, var( --jb-tabs-preset-content-border-style, none ) ) );
+	border-block-start-width: var( --jb-tabs-content-border-bs, var( --jb-tabs-preset-content-border-bs, var( --jb-tabs-preset-content-border-width, 0 ) ) );
+	border-inline-end-width: var( --jb-tabs-content-border-ie, var( --jb-tabs-preset-content-border-ie, var( --jb-tabs-preset-content-border-width, 0 ) ) );
+	border-block-end-width: var( --jb-tabs-content-border-be, var( --jb-tabs-preset-content-border-be, var( --jb-tabs-preset-content-border-width, 0 ) ) );
+	border-inline-start-width: var( --jb-tabs-content-border-is, var( --jb-tabs-preset-content-border-is, var( --jb-tabs-preset-content-border-width, 0 ) ) );
+	border-start-start-radius: var( --jb-tabs-content-radius-ss, 0 );
+	border-start-end-radius: var( --jb-tabs-content-radius-se, 0 );
+	border-end-start-radius: var( --jb-tabs-content-radius-es, 0 );
+	border-end-end-radius: var( --jb-tabs-content-radius-ee, 0 );
+}
+
+/*
+ * Link color inside a tab, as a property rather than a descendant rule, so the editor shows the same
+ * thing the page does (ADR-029). Anchors only — a `color` on the container would repaint text the
+ * designer set separately.
+ *
+ * Buttons are anchors too, and they are not links in this sense (F24, stress test 2026-11-18). The
+ * rule tied the Button's own one-class color rule and loaded later, so a Primary button in a pane
+ * took the tab's link color: navy on navy. Core's `.wp-element-button` is excluded for the same
+ * reason. `:where()` keeps the specificity where it was.
+ */
+.jb-tabs__content :where( a:not( .wp-block-jumpblocks-button, .wp-element-button ) ) {
+	color: var( --jb-tabs-content-link-color, inherit );
+}
+
+/*
+ * …and the same color handed to Text blocks, which draw their own links (`text/style.css`) at
+ * (0,1,1) and so never saw the rule above: a link in a Text block, which is nearly every link in a
+ * tab, ignored the setting. The Text block reads `--jb-link-color` first, so the tab supplies it at
+ * zero specificity: a Text block's own link color still wins, and an unset tab value leaves the
+ * property invalid, which the Text block reads as unset.
+ */
+:where( .jb-tabs__content .wp-block-jumpblocks-text ) {
+	--jb-link-color: var( --jb-tabs-content-link-color );
+}
+
+/* --- vertical -------------------------------------------------------------- */
+
+/*
+ * Gap between tabs is only *between* tabs, as a Row's column gap is (Michael, QA 2026-12-04). As a
+ * column gap it also sat between the empty filler tracks and the first and last tab, so a tab with
+ * no padding could not line up with the content's left edge. The second tab onward takes it as a
+ * margin instead; the stacked layouts below take it back.
+ *
+ * Stretch has no fillers to fit: its tabs are the only tracks, so a column gap is exactly right.
+ */
+.jb-tabs:not( [ data-layout='vertical' ] ) {
+	column-gap: 0;
+}
+
+:where( .jb-tabs:not( [ data-layout='vertical' ] ) > .jb-tabs__pane ~ .jb-tabs__pane > .jb-tabs__trigger ) {
+	margin-inline-start: var( --jb-tabs-gap, 0 );
+}
+
+.jb-tabs[ data-align='stretch' ]:not( [ data-layout='vertical' ] ) {
+	grid-template-columns: repeat( var( --jb-tabs-count, 1 ), minmax( 0, 1fr ) );
+	column-gap: var( --jb-tabs-gap, 0 );
+}
+
+.jb-tabs[ data-align='stretch' ]:not( [ data-layout='vertical' ] )::before,
+.jb-tabs[ data-align='stretch' ]:not( [ data-layout='vertical' ] )::after {
+	display: none;
+}
+
+:where( .jb-tabs[ data-align='stretch' ] > .jb-tabs__pane ~ .jb-tabs__pane > .jb-tabs__trigger ) {
+	margin-inline-start: 0;
+}
+
+/*
+ * Tabs down one side, content beside them. Same markup, same disclosures; only the placement
+ * changes, which is the whole argument for building tabs on the accordion's mechanism.
+ */
+.jb-tabs[ data-layout='vertical' ] {
+	grid-template-columns: var( --jb-tabs-track, max-content ) 1fr;
+	/*
+	 * One row per title, then a filler (F61, stress test 2026-11-18). The panel spans every row, so
+	 * a pane taller than the titles grew the title rows to share its height: titles changed size
+	 * with the content. The trailing `1fr` row takes that height instead and the titles keep their own.
+	 */
+	grid-template-rows: repeat( var( --jb-tabs-count, 1 ), max-content ) 1fr;
+	/*
+	 * Gap between tabs is between the tabs, which here are stacked: a row gap (QA 2026-11-20). It was
+	 * the column gap, which put the space between the tabs and the content instead.
+	 */
+	column-gap: 0;
+	row-gap: var( --jb-tabs-gap, 0 );
+}
+
+/* The horizontal fillers have no meaning here, and an empty grid item would take a real cell. */
+.jb-tabs[ data-layout='vertical' ]::before,
+.jb-tabs[ data-layout='vertical' ]::after {
+	display: none;
+}
+
+.jb-tabs[ data-layout='vertical' ] .jb-tabs__trigger {
+	grid-row: auto;
+	grid-column: 1;
+	justify-content: flex-start;
+	text-align: start;
+}
+
+.jb-tabs[ data-layout='vertical' ] > .jb-tabs__pane::details-content {
+	grid-row: 1 / -1;
+	grid-column: 2;
+}
+
+/* --- collapse to a stack --------------------------------------------------- */
+
+/*
+ * Below the collapse point the tabs become an accordion — which costs nothing, because they already
+ * are one. Dropping `display: grid` makes every grid placement above inert and the disclosures fall
+ * back into normal flow, stacked, each with its content directly beneath its own label.
+ *
+ * The pixel values are written out here rather than read from the breakpoint tokens, because a media
+ * query cannot read a custom property — `@media (max-width: var(--x))` is not valid CSS and never
+ * will be (see `Styles\Breakpoints`). Same compromise, and same values, as the accordion's column
+ * collapse.
+ */
+/*
+ * The pane half is `:where()`'d for the same reason the `display: contents` rule above is: it puts
+ * `display` on the very element `Styles\Visibility` hides, and at (0,2,0) it outranked the instance
+ * rule outright. Measured — the media query matched, `display: none` was in the stylesheet, and a
+ * pane hidden on mobile stayed on the page, because *collapsing* had already claimed the property.
+ *
+ * The wrapper half keeps its specificity. Nothing competes for the container's display, and
+ * lowering it would be a change nobody asked for.
+ */
+/*
+ * `--jb-tabs-stacked` is how the runtime knows it is stacked, and it is set **here** rather than
+ * computed there.
+ *
+ * The breakpoints live in these two media queries and nowhere else. A runtime that matched its own
+ * `matchMedia( '(max-width: 767px)' )` would be a second spelling of one number — the shape this
+ * project keeps finding as a bug — and it would be wrong by a pixel the day a token moves. So the
+ * query that decides the layout also publishes the fact, and JavaScript reads the fact.
+ *
+ * Same mechanism as `--jb-nav-collapsed` on the navigation, for the same reason.
+ */
+.jb-tabs {
+	--jb-tabs-stacked: 0;
+}
+
+@media ( max-width: 1024px ) {
+	.jb-tabs[ data-collapse='tablet' ] {
+		display: block;
+		--jb-tabs-stacked: 1;
+	}
+
+	:where( .jb-tabs[ data-collapse='tablet' ] > .jb-tabs__pane ) {
+		display: block;
+	}
+
+	/* Stacked, Gap between tabs still separates the tabs (QA 2026-11-20). */
+	:where( .jb-tabs[ data-collapse='tablet' ] > .jb-tabs__pane + .jb-tabs__pane ) {
+		margin-block-start: var( --jb-tabs-gap, 0 );
+	}
+
+	.jb-tabs[ data-collapse='tablet' ] > .jb-tabs__pane > .jb-tabs__trigger {
+		margin-inline-start: 0;
+	}
+}
+
+@media ( max-width: 767px ) {
+	.jb-tabs[ data-collapse='mobile' ] {
+		display: block;
+		--jb-tabs-stacked: 1;
+	}
+
+	:where( .jb-tabs[ data-collapse='mobile' ] > .jb-tabs__pane ) {
+		display: block;
+	}
+
+	/* Stacked, Gap between tabs still separates the tabs (QA 2026-11-20). */
+	:where( .jb-tabs[ data-collapse='mobile' ] > .jb-tabs__pane + .jb-tabs__pane ) {
+		margin-block-start: var( --jb-tabs-gap, 0 );
+	}
+
+	.jb-tabs[ data-collapse='mobile' ] > .jb-tabs__pane > .jb-tabs__trigger {
+		margin-inline-start: 0;
+	}
+}
+
+/* --- presets --------------------------------------------------------------- */
+
+/*
+ * A starting point, not a lock.
+ *
+ * Each preset sets `--jb-tabs-preset-*`, which every rule above reads *after* the instance value —
+ * so anything a designer sets in the inspector wins, whatever the specificity of the preset rule.
+ * Setting `--jb-tabs-*` here instead would out-specify the instance class and quietly ignore the
+ * designer, which is the trap the Button+'s preset layer already avoids this way.
+ */
+.jb-tabs[ data-preset='boxed' ] {
+	--jb-tabs-preset-title-border-width: 1px;
+	--jb-tabs-preset-title-border-style: solid;
+	--jb-tabs-preset-title-border-color: var( --jb--color--neutral-300, #e3e6eb );
+	--jb-tabs-preset-title-bg: var( --jb--color--neutral-100, #f6f7f9 );
+	--jb-tabs-preset-title-bg-active: var( --jb--color--neutral-000, #fff );
+	--jb-tabs-preset-title-radius-ss: 4px;
+	--jb-tabs-preset-title-radius-se: 4px;
+	--jb-tabs-preset-content-border-width: 1px;
+	--jb-tabs-preset-content-border-style: solid;
+	--jb-tabs-preset-content-border-color: var( --jb--color--neutral-300, #e3e6eb );
+}
+
+/* The active tab's bottom border is dropped so the tab and its panel read as one surface. */
+.jb-tabs[ data-preset='boxed' ] > .jb-tabs__pane[ open ] > .jb-tabs__trigger {
+	border-block-end-color: transparent;
+}
+
+.jb-tabs[ data-preset='bar' ] {
+	--jb-tabs-preset-title-bg: var( --jb--color--neutral-100, #f6f7f9 );
+	--jb-tabs-preset-title-bg-active: var( --jb--color--primary, #1f4ed8 );
+	--jb-tabs-preset-title-color-active: var( --jb--color--neutral-000, #fff );
+	--jb-tabs-preset-title-radius-ss: 4px;
+	--jb-tabs-preset-title-radius-se: 4px;
+	/* One side each: a multi-value width in one property is invalid in a longhand (QA 2026-11-20). */
+	--jb-tabs-preset-content-border-bs: 2px;
+	--jb-tabs-preset-content-border-style: solid;
+	--jb-tabs-preset-content-border-color: var( --jb--color--primary, #1f4ed8 );
+}
+
+.jb-tabs[ data-preset='underline' ] {
+	/*
+	 * Only the bottom. This was `0 0 2px` in the all-sides property, which each one-side longhand
+	 * read as invalid and so drew `medium` on every side: a box, not an underline (QA 2026-11-20).
+	 */
+	--jb-tabs-preset-title-border-be: 2px;
+	--jb-tabs-preset-title-border-style: solid;
+	--jb-tabs-preset-title-border-color: transparent;
+	--jb-tabs-preset-title-border-color-active: var( --jb--color--primary, #1f4ed8 );
+	--jb-tabs-preset-title-color-active: var( --jb--color--primary, #1f4ed8 );
+}
+
+/* Nothing but the label. The starting point for a designer who wants to build the look themselves. */
+.jb-tabs[ data-preset='minimal' ] {
+	--jb-tabs-preset-title-color-active: var( --jb--color--primary, #1f4ed8 );
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.jb-tabs__trigger {
+		transition: none;
+	}
+}
+
+/* ------------------------------------------------------------- editor only */
+
+/*
+ * The setup screen and its previews.
+ *
+ * Editor-only selectors in the block's own stylesheet, exactly as the Row's chooser and the
+ * divider's resizer are — they cost a page their bytes and nothing else, and keeping a feature's CSS
+ * in one file beats splitting it across two for the sake of rules that never match on the front end.
+ */
+.jb-tabs__setup {
+	padding: 24px;
+	border: 1px dashed var( --jb--color--neutral-300, #e3e6eb );
+	border-radius: 6px;
+	background: var( --jb--color--neutral-100, #f6f7f9 );
+}
+
+.jb-tabs__chooser {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	align-items: center;
+}
+
+.jb-tabs__chooser-title {
+	color: var( --jb--color--neutral-700, #5b6472 );
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.jb-tabs__chooser-grid {
+	display: grid;
+	width: 100%;
+	max-width: 640px;
+	gap: 12px;
+	grid-template-columns: repeat( auto-fit, minmax( 140px, 1fr ) );
+}
+
+/*
+ * `height: auto` and a column direction, because the editor's Button is a flex row sized for a
+ * label. Left as a Button rather than a bare element so it keeps focus handling and the tooltip.
+ */
+.jb-tabs__chooser-option.components-button {
+	display: flex;
+	height: auto;
+	flex-direction: column;
+	gap: 8px;
+	padding: 12px;
+	border: 1px solid var( --jb--color--neutral-300, #e3e6eb );
+	border-radius: 4px;
+	background: var( --jb--color--neutral-000, #fff );
+}
+
+.jb-tabs__chooser-option.components-button:hover {
+	border-color: var( --wp-admin-theme-color, #3858e9 );
+}
+
+.jb-tabs__chooser-label {
+	color: var( --jb--color--neutral-700, #5b6472 );
+	font-size: 12px;
+}
+
+/*
+ * The preview is a real `.jb-tabs`, so it inherits the grid, the preset variables and the
+ * selected-tab rule. Only its scale is set here — the tabs and the panel are empty boxes given a
+ * height, because the shape is the whole message and sample words would be noise at this size.
+ */
+.jb-tabs__preview {
+	width: 100%;
+	pointer-events: none;
+}
+
+.jb-tabs__preview .jb-tabs__trigger {
+	min-width: 26px;
+	height: 14px;
+	padding: 3px 4px;
+}
+
+.jb-tabs__preview .jb-tabs__content {
+	min-height: 44px;
+	padding: 6px;
+}
+
+/*
+ * Stand-in text: a bar for each label, lines for the body.
+ *
+ * Without them a preset that paints no fills — Underline, Minimal — drew four invisible boxes, and
+ * the picker offered two blank cards. Measured by looking at it.
+ *
+ * These represent *content*, not styling, which is the line that keeps the preview honest: the
+ * tab's own background, border and selected-state color still come from the real rules, so the
+ * card cannot show a look the preset does not produce. Only the words are faked, because words at
+ * this size would be unreadable anyway.
+ */
+.jb-tabs__preview .jb-tabs__trigger::after {
+	display: block;
+	width: 100%;
+	height: 4px;
+	border-radius: 1px;
+	background: currentColor;
+	content: '';
+	opacity: 0.45;
+}
+
+.jb-tabs__preview .jb-tabs__content::after {
+	display: block;
+	height: 100%;
+	min-height: 32px;
+	background: repeating-linear-gradient(
+		to bottom,
+		var( --jb--color--neutral-300, #e3e6eb ) 0 4px,
+		transparent 4px 10px
+	);
+	content: '';
+}
+
+/*
+ * A span cannot generate `::details-content`, so the preview's panel is placed directly. The
+ * horizontal case reuses the row-2 span; the vertical case sits beside the tabs.
+ */
+.jb-tabs__preview > .jb-tabs__content {
+	grid-row: 2;
+	grid-column: 1 / -1;
+}
+
+.jb-tabs__preview[ data-layout='vertical' ] > .jb-tabs__content {
+	grid-row: 1 / -1;
+	grid-column: 2;
+}
+
+.jb-tabs__preview > .jb-tabs__pane {
+	display: contents;
+}
+
+.jb-tabs__chooser-skip.components-button {
+	height: auto;
+	color: var( --jb--color--neutral-700, #5b6472 );
+	font-size: 12px;
+}
+
+.jb-tabs__empty-note {
+	margin: 0;
+	color: var( --jb--color--neutral-700, #5b6472 );
+	font-size: 12px;
+}
+
+/* --- a pane's own title icon (QA 2026-11-20) -------------------------------- */
+
+/* At the title's size, in its color (the trigger's `currentColor`), so it follows Hover and Active. */
+.jb-tabs__trigger .jb-pane-icon {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	font-size: var( --jb-tabs-title-font-size, inherit );
+}
+
+.jb-tabs__trigger .jb-pane-icon svg {
+	width: 1em;
+	height: 1em;
+}
+
+.jb-tabs__trigger:has( > .jb-pane-icon ) {
+	gap: 0.5em;
+}

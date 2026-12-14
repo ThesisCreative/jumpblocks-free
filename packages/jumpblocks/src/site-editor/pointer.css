@@ -1,0 +1,69 @@
+/*
+ * The Site Editor's sidebar is dark in every current core theme variant, and its own tokens
+ * (`--wp-admin-theme-color` and friends) are not reliably present in this subtree. So this draws
+ * itself from `currentColor` and translucent white rather than from a palette it cannot see —
+ * which also means it stays legible if core changes the sidebar's ground.
+ */
+
+/*
+ * No side padding of its own. Measured against WordPress 7.1.1: the screen's content wrapper
+ * already pads 16px, putting its text edge at x=28, and the nav item group below reaches the same
+ * edge by full-bleeding to x=12 and padding each item back in by 16. So the alignment target is
+ * the wrapper's padding box — adding our own 16px on top inset this box 16px further than
+ * everything around it, which is what "match the margins" meant.
+ */
+.jb-site-editor-pointer {
+	padding: 0 0 16px;
+}
+
+.jb-site-editor-pointer__link {
+	background: rgba( 255, 255, 255, 0.07 );
+	border: 1px solid rgba( 255, 255, 255, 0.14 );
+	border-radius: 4px;
+	color: inherit;
+	display: block;
+	padding: 12px 14px;
+	text-decoration: none;
+}
+
+.jb-site-editor-pointer__link:hover,
+.jb-site-editor-pointer__link:focus {
+	background: rgba( 255, 255, 255, 0.12 );
+	color: inherit;
+}
+
+.jb-site-editor-pointer__link:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+.jb-site-editor-pointer__label {
+	display: block;
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.jb-site-editor-pointer__description {
+	display: block;
+	font-size: 12px;
+	margin-block-start: 2px;
+	opacity: 0.75;
+}
+
+.jb-site-editor-pointer__row {
+	align-items: center;
+	display: flex;
+	gap: 8px;
+	justify-content: space-between;
+}
+
+/*
+ * Sized in `em` so it tracks the label rather than needing to be re-tuned if the font size moves.
+ * `flex: none` because a flex item with an SVG child will otherwise shrink below its own box.
+ */
+.jb-site-editor-pointer__icon {
+	flex: none;
+	height: 1.1em;
+	opacity: 0.85;
+	width: 1.1em;
+}

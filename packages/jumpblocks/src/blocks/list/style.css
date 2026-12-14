@@ -1,0 +1,411 @@
+/*
+ * List+. ADR-028.
+ *
+ * Loaded via block.json's `style` field, so it reaches a page only when a list renders (Locked
+ * Decision 7).
+ *
+ * ## One engine
+ *
+ * Every marker is drawn in a column every item shares (QA 2026-11-20; see "markers" below). There
+ * used to be two — native `::marker` for bullets and numerals, a drawn one for icons — kept
+ * identical in layout by this column. Native `::marker` takes no margin, padding or alignment, so
+ * the gap, the indent and a large marker's alignment were all out of its reach.
+ *
+ * ## The marker column
+ *
+ * `--jb-list-marker-size` and `--jb-list-marker-gap` are in **em**, so the column tracks the type at
+ * every size without the responsive axis having to be touched.
+ */
+
+/* A nested list must not take its parent's margins: block margins do not inherit (2026-11-14). */
+@property --jb-list-margin-block-start { syntax: '*'; inherits: false; }
+@property --jb-list-margin-block-end { syntax: '*'; inherits: false; }
+
+/* Nor its indent: a nested list starts from its own (QA 2026-11-20). */
+@property --jb-list-indent { syntax: '*'; inherits: false; }
+
+.wp-block-jumpblocks-list {
+	--jb-list-marker: var( --jb-list-marker-size, 1em );
+	--jb-list-gap: var( --jb-list-marker-gap, 0.5em );
+
+	/*
+	 * The column that makes the two engines agree. Numerals need room for the widest one, which is
+	 * why it is `ch`-based rather than sized to the glyph — `VIII.` is four characters where `I.` is
+	 * two, and a column sized to the current marker would move as the list grew.
+	 */
+	--jb-list-column: max( var( --jb-list-marker ), 2.5ch );
+
+	/*
+	 * The UA's own list margin and padding, removed — and the designer's margin applied, here,
+	 * where no stylesheet on the page can reach it (ADR-030).
+	 *
+	 * This used to be emitted on the instance rule instead, to win a (0,1,0) tie against core's
+	 * `:root :where( .is-layout-constrained ) > *` by source order. That reasoning was correct and
+	 * was calibrated to block themes only. Under Kadence there is no `.is-layout-constrained` on the
+	 * page at all — measured, zero elements — so the tie it was written for does not exist, and what
+	 * does exist is `.single-content ul, .single-content ol { margin: 0 0 var( --global-md-spacing ) }`
+	 * at **(0,1,1)**, which simply beats a single class.
+	 *
+	 * The result was not a wrong margin, it was no margin: a list with `48px / 32px` set computed
+	 * *identically* to a list with nothing set. The bottom value even looked right, because Kadence's
+	 * spacing happens to be 2rem — a false green sitting on top of a dead feature.
+	 */
+	margin-block-start: var( --jb-list-margin-block-start, 0 ) !important;
+	margin-block-end: var( --jb-list-margin-block-end, 0 ) !important;
+	margin-inline-start: var( --jb-list-margin-inline-start, 0 ) !important;
+	margin-inline-end: var( --jb-list-margin-inline-end, 0 ) !important;
+	/*
+	 * The list's own padding is structural — it is the marker indent and nothing else, since every
+	 * designer-facing padding attribute on this block is an *item* padding. So it is owned outright
+	 * rather than reset and hoped for (ADR-030's recipe, applied to a fourth property).
+	 *
+	 * `padding: 0` at (0,1,0) lost to Kadence's `.single-content ul, ol { padding-left: 2em }` at
+	 * (0,1,1). Measured: `2em` at a 17px root is `34px`, and the drawn engine's list carried exactly
+	 * that while the native engine's did not — the native branch's selector is
+	 * `:not( [data-marker=…], … )`, which takes its most specific argument and lands at (0,2,0),
+	 * beating the theme. So the two engines disagreed by 34px on the one claim the block cannot
+	 * afford to lose: that swapping a bullet for an icon does not move the text.
+	 *
+	 * The indent is `listIndent`, arriving as a custom property; the single `!important` here
+	 * decides only whether it is applied.
+	 */
+	padding-block: 0 !important;
+	padding-inline-end: 0 !important;
+	padding-inline-start: var( --jb-list-indent, var( --jb--list-indent, 0 ) ) !important;
+}
+
+/*
+ * A page does not begin or end with a gap (ADR-030).
+ *
+ * This is core's rule, reproduced rather than relied on. Core ships
+ * `:root :where( .is-layout-constrained ) > :first-child { margin-block-start: 0 }` at (0,2,0), and
+ * the margin above used to lose to it on purpose — that is core saying an edge gap is not what the
+ * designer meant, and it was pinned by a spec so it would not be "fixed" by accident.
+ *
+ * Two things forced it to move here. The `!important` above outranks core's rule, so leaving this to
+ * core would now produce the edge gap core was preventing. And core's rule is **absent entirely on a
+ * classic or hybrid theme** — measured under Kadence — so the behavior the block theme had was never
+ * reaching the themes we exist to convert. Owning it is what makes the two agree.
+ *
+ * The one deliberate difference from core: core scopes its rule to a constrained layout container,
+ * and this is not scoped, so a list first inside a Row column zeroes there too. That is the same
+ * answer to the same question — nothing should start with a gap it did not ask for — applied in one
+ * more place rather than one fewer.
+ *
+ * **A negative margin passes through** (`min( …, 0px )`, 2026-11-14). The rule exists to remove a gap
+ * nobody asked for; a pull over the block above is not a gap, it is a layout. Same rule on every
+ * block that owns its edges: Row, Pro Buttons, Accordion, Tabs, Table.
+ */
+.jb-list:first-child {
+	margin-block-start: min( var( --jb-list-margin-block-start, 0px ), 0px ) !important;
+}
+
+.jb-list:last-child {
+	margin-block-end: min( var( --jb-list-margin-block-end, 0px ), 0px ) !important;
+}
+
+/*
+ * The item box.
+ *
+ * Its `display` is the marker grid, set with the markers below.
+ */
+.jb-list__item {
+	background: var( --jb-list-item-bg, transparent );
+
+	padding-block-start: var( --jb-list-item-pad-bs, 0 );
+	padding-block-end: var( --jb-list-item-pad-be, 0 );
+	padding-inline-start: var( --jb-list-item-pad-is, 0 );
+	padding-inline-end: var( --jb-list-item-pad-ie, 0 );
+
+	border-start-start-radius: var( --jb-list-item-radius-ss, 0 );
+	border-start-end-radius: var( --jb-list-item-radius-se, 0 );
+	border-end-start-radius: var( --jb-list-item-radius-es, 0 );
+	border-end-end-radius: var( --jb-list-item-radius-ee, 0 );
+}
+
+/*
+ * `center` is kept and is genuinely right for one case — a single-line item with a large icon, which
+ * is where designers reach for it. It is not warned about: the wrap failure is visible the instant it
+ * happens, and it is a taste call rather than a defect.
+ *
+ * Engine B only. A native marker aligns to the first line box and offers no way to say otherwise,
+ * which is one more reason the icon branch forces the drawn engine.
+ */
+.wp-block-jumpblocks-list[ data-marker-align='center' ] .jb-list__item {
+	align-items: center;
+}
+
+/* The nested list indents to the parent's **text** edge, not its marker edge. Aligning a child
+   marker under its parent's makes two levels read as one. */
+.jb-list__text {
+	min-width: 0;
+	grid-column: 2;
+}
+
+/*
+ * A link in a list item follows the container's link color, like every other block's does.
+ *
+ * `--jb--link-color` is the **site-wide** name: a Row writes it scoped to itself so that everything
+ * inside adopts it, which is the precedence its panel promises in words — "every block inside this
+ * row that does not set its own". Text+ reads it, the List+ did not, so a test-site footer
+ * built from a list had to work around it with Text blocks standing in for list items.
+ *
+ * The chain matches Text+'s exactly (`blocks/text/style.css`), because two blocks resolving one
+ * idea differently is how a container's setting comes to mean different things in different
+ * children. The List has no link color of its own, so `--jb-link-color` is only ever inherited —
+ * it is in the chain so that giving the List one later needs no change here.
+ */
+.jb-list__text a {
+	color: var( --jb-link-color, var( --jb--link-color, currentColor ) );
+}
+
+.jb-list__text a:hover,
+.jb-list__text a:focus-visible {
+	color: var(
+		--jb-link-hover-color,
+		var( --jb--link-hover-color, var( --jb-link-color, var( --jb--link-color, currentColor ) ) )
+	);
+}
+
+.jb-list__item > .wp-block-jumpblocks-list {
+	grid-column: 2;
+	margin-block-start: var( --jb-list-item-gap, var( --jb--list-item-gap, 0.5rem ) );
+}
+
+/* --- the rhythm ----------------------------------------------------------- */
+
+.wp-block-jumpblocks-list {
+	display: grid;
+	grid-template-columns: repeat( var( --jb-list-columns, 1 ), minmax( 0, 1fr ) );
+	row-gap: var( --jb-list-item-gap, var( --jb--list-item-gap, 0.5rem ) );
+	column-gap: var( --jb-list-column-gap, 1rem );
+}
+
+/*
+ * Grid, never `column-count`.
+ *
+ * `column-count` flows down the first column then across, so a numbered list reads 1-2-3 on the left
+ * and 4-5 on the right — visual order disagreeing with DOM order, which is an accessibility problem
+ * rather than a taste one. It also breaks an item background across a column boundary.
+ */
+
+/* Inline: tags, meta rows, breadcrumbs. Columns stop meaning anything, so the track collapses. */
+.wp-block-jumpblocks-list[ data-layout='inline' ] {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	column-gap: var( --jb-list-column-gap, 1rem );
+}
+
+.wp-block-jumpblocks-list[ data-layout='inline' ] .jb-list__item {
+	display: inline-grid;
+}
+
+/* --- markers -------------------------------------------------------------- */
+
+/*
+ * One engine: every marker is drawn (QA 2026-11-20).
+ *
+ * There were two. Bullets and numerals used native `::marker`, which takes no margin, no padding and
+ * no alignment, so "Gap to text" could only widen the list's indent, and a larger marker sat on the
+ * text's baseline instead of beside its first line. Icons were already drawn. Now every marker is a
+ * cell of a column every item shares: the gap is that column's gap, the indent is the list's own
+ * padding (`listIndent`), and the marker is centered on the first line whatever its size.
+ *
+ * Numbers stay the list's own `list-item` counter, incremented explicitly because a grid item is not
+ * a `display: list-item`. `start` on the `<ol>` still sets it (verified, Chrome 2026-11-20); a
+ * reversed list counts down from the reset `render.php` writes, since the implicit one counts the
+ * list's `list-item` children and these have none. `role="list"` on the list keeps it a list to
+ * assistive technology with `list-style: none` (see `render.php`).
+ */
+@property --jb-list-line {
+	syntax: '<length>';
+	inherits: true;
+	initial-value: 0;
+}
+
+.wp-block-jumpblocks-list {
+	list-style: none;
+}
+
+.jb-list__item {
+	display: grid;
+	grid-template-columns: var( --jb-list-column ) minmax( 0, 1fr );
+	column-gap: var( --jb-list-gap );
+
+	/* First line, not center: on an item that wraps, a centered marker floats away from it. */
+	align-items: start;
+	counter-increment: list-item;
+
+	/* One line of this item's text, as a length the marker cell can use at its own font size. */
+	--jb-list-line: 1lh;
+}
+
+ol.wp-block-jumpblocks-list[ reversed ] > .jb-list__item {
+	counter-increment: list-item -1;
+}
+
+/* No marker, no column. */
+.wp-block-jumpblocks-list[ data-marker='none' ] > .jb-list__item {
+	grid-template-columns: minmax( 0, 1fr );
+	column-gap: 0;
+}
+
+.wp-block-jumpblocks-list[ data-marker='none' ] > .jb-list__item > .jb-list__text,
+.wp-block-jumpblocks-list[ data-marker='none' ] > .jb-list__item > .wp-block-jumpblocks-list {
+	grid-column: 1;
+}
+
+/* The drawn marker: one line tall, the glyph centered in it. */
+.wp-block-jumpblocks-list:not( [ data-marker='icon' ], [ data-marker='none' ] ) > .jb-list__item::before {
+	display: flex;
+	grid-row: 1;
+	grid-column: 1;
+	align-items: center;
+	justify-content: center;
+	min-height: var( --jb-list-line );
+	color: var( --jb-list-marker-color, var( --jb--list-marker-color, currentColor ) );
+	font-size: var( --jb-list-marker, 1em );
+	font-weight: var( --jb-list-marker-font-weight, inherit );
+	line-height: 1;
+}
+
+/*
+ * Shapes are painted, not typed: a `•` is a different size and height in every font, which is the
+ * misalignment this replaces. `em` here is the marker size.
+ */
+.wp-block-jumpblocks-list[ data-marker='disc' ] > .jb-list__item::before {
+	content: '';
+	background: radial-gradient( circle closest-side, currentColor 0 90%, transparent 100% ) center / 0.4em 0.4em no-repeat;
+}
+
+.wp-block-jumpblocks-list[ data-marker='circle' ] > .jb-list__item::before {
+	content: '';
+	background: radial-gradient( circle closest-side, transparent 0 62%, currentColor 66% 90%, transparent 100% ) center / 0.42em 0.42em no-repeat;
+}
+
+.wp-block-jumpblocks-list[ data-marker='square' ] > .jb-list__item::before {
+	content: '';
+	background: linear-gradient( currentColor, currentColor ) center / 0.34em 0.34em no-repeat;
+}
+
+/* An arrow (QA 2026-11-20): Lucide's arrow-right as a mask, painted in the marker color. */
+.wp-block-jumpblocks-list[ data-marker='arrow' ] > .jb-list__item::before {
+	content: '';
+	background-color: currentColor;
+	mask: url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='m12 5 7 7-7 7'/%3E%3C/svg%3E" ) center / 0.9em 0.9em no-repeat;
+}
+
+.wp-block-jumpblocks-list[ data-marker='dash' ] > .jb-list__item::before {
+	content: '—';
+}
+
+/* Numerals, right-aligned in the column so `9.` and `10.` share their text edge. */
+.wp-block-jumpblocks-list[ data-marker='numeral' ] > .jb-list__item::before {
+	content: counter( list-item, var( --jb-list-numerals, decimal ) ) var( --jb-list-suffix, '.' );
+	justify-content: flex-end;
+	font-family: var( --jb-list-marker-font-family, inherit );
+	font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The numeral suffix: four names, and the stylesheet owns the quoted strings (a quoted string is the
+ * shape `Styles\Value`'s allow-list refuses, correctly). Unset is a period, as a native `1.` was.
+ */
+.wp-block-jumpblocks-list[ data-suffix='period' ] {
+	--jb-list-suffix: '.';
+}
+
+.wp-block-jumpblocks-list[ data-suffix='paren' ] {
+	--jb-list-suffix: ')';
+}
+
+.wp-block-jumpblocks-list[ data-suffix='dash' ] {
+	--jb-list-suffix: ' —';
+}
+
+.wp-block-jumpblocks-list[ data-suffix='none' ] {
+	--jb-list-suffix: '';
+}
+
+/*
+ * An icon marker is a real element the item renders, not generated content — a mask would mean a
+ * second icon pipeline and an SVG hand-escaped into generated CSS.
+ */
+.jb-list__marker {
+	display: flex;
+	grid-row: 1;
+	grid-column: 1;
+	align-items: center;
+	justify-content: center;
+
+	/* One line box, at the item's own font size, so `lh` is the item's line. */
+	min-height: 1lh;
+	color: var( --jb-list-marker-color, var( --jb--list-marker-color, currentColor ) );
+}
+
+.jb-list__marker .jb-icon {
+	width: var( --jb-list-marker, 1em );
+	height: var( --jb-list-marker, 1em );
+}
+
+/* --- separators ----------------------------------------------------------- */
+
+/*
+ * One control, three answers (ADR-028 §3). A boolean for stripes beside an enum for dividers let two
+ * settings contradict each other about one question — *how are items separated?*
+ *
+ * The divider sits **between** items and never after the last one, which is the rule people get
+ * wrong. `+` says exactly that and needs no `:not(:last-child)`.
+ */
+.wp-block-jumpblocks-list[ data-separator='divider' ] .jb-list__item + .jb-list__item {
+	border-block-start:
+		var( --jb-list-divider-width, 1px )
+		var( --jb-list-divider-style, solid )
+		var( --jb-list-divider-color, var( --jb--color--neutral-500, currentColor ) );
+	padding-block-start: var( --jb-list-item-pad-bs, var( --jb--spacing--xxs, 0.5rem ) );
+}
+
+/* In inline mode the same setting becomes a vertical rule — the separator a meta row wants. No new
+   control: the block already knows its direction. */
+.wp-block-jumpblocks-list[ data-separator='divider' ][ data-layout='inline' ] .jb-list__item + .jb-list__item {
+	border-block-start: 0;
+	border-inline-start:
+		var( --jb-list-divider-width, 1px )
+		var( --jb-list-divider-style, solid )
+		var( --jb-list-divider-color, var( --jb--color--neutral-500, currentColor ) );
+	padding-block-start: 0;
+	padding-inline-start: var( --jb-list-column-gap, 1rem );
+}
+
+/*
+ * Dividers in columns, in the canvas (QA 2026-11-20): the first row draws no rule. The page writes
+ * the same reset per breakpoint in render.php; the canvas has one breakpoint at a time.
+ */
+.wp-block-jumpblocks-list[ data-separator='divider' ][ data-divider-columns='2' ] > .jb-list__item:nth-child( -n + 2 ) {
+	border-block-start: 0;
+	padding-block-start: var( --jb-list-item-pad-bs, 0 );
+}
+
+.wp-block-jumpblocks-list[ data-separator='divider' ][ data-divider-columns='3' ] > .jb-list__item:nth-child( -n + 3 ) {
+	border-block-start: 0;
+	padding-block-start: var( --jb-list-item-pad-bs, 0 );
+}
+
+.wp-block-jumpblocks-list[ data-separator='divider' ][ data-divider-columns='4' ] > .jb-list__item:nth-child( -n + 4 ) {
+	border-block-start: 0;
+	padding-block-start: var( --jb-list-item-pad-bs, 0 );
+}
+
+.wp-block-jumpblocks-list[ data-separator='stripe' ] .jb-list__item:nth-child( even ) {
+	background: var( --jb-list-stripe-bg, var( --jb--color--neutral-100, transparent ) );
+}
+
+/*
+ * A custom icon takes its width from its own viewBox (ADR-097): height is the icon size, and an
+ * `<svg>` with a viewBox and `width: auto` sizes itself to that ratio, so a 10×20 mark is not
+ * centered in a square of empty space. Lucide icons never carry the attribute.
+ */
+.jb-list__marker .jb-icon[ data-jb-icon-fit ] {
+	width: auto;
+}

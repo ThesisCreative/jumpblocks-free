@@ -1,0 +1,127 @@
+/**
+ * Header Setup's preview: the real header, with its real words, over a stand-in page. ADR-129 §3.
+ *
+ * Loaded only on the preview page (`Content\HeaderPreview`). The header's words used to be bars of
+ * their own color; SPEC.md (2 Dec 2026) asks for real text, so only the page under it is a stand-in.
+ */
+
+body.jb-hs-preview {
+	margin: 0;
+	overflow-x: hidden;
+}
+
+/* The header starts at the very top: no admin bar, and no offset left behind for one. */
+html {
+	margin-top: 0 !important;
+	--wp-admin--admin-bar--height: 0px !important;
+}
+
+/*
+ * What moved, flashed on the wizard's command (`preview.js`): a ring in the admin color, inside the
+ * frame so it is never clipped by the edge of the preview.
+ */
+[data-jb-hs].jb-hs-flash {
+	outline: 3px solid var( --jb-hs-accent, #2271b1 );
+	outline-offset: -1px;
+	transition: outline-color 0.3s ease;
+}
+
+/* The stand-in page: something for the menu panel and its scrim to sit over. */
+.jb-hs-page {
+	padding: clamp( 16px, 3vw, 40px );
+	color: inherit;
+}
+
+.jb-hs-hero {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: clamp( 24px, 5vw, 64px ) clamp( 20px, 4vw, 56px );
+	min-height: 280px;
+	border-radius: 6px;
+	background-color: color-mix( in srgb, currentColor 7%, transparent );
+}
+
+.jb-hs-hero > span,
+.jb-hs-lines > span {
+	display: block;
+	height: 22px;
+	width: min( 560px, 70% );
+	border-radius: 6px;
+	background-color: color-mix( in srgb, currentColor 14%, transparent );
+}
+
+.jb-hs-hero > .jb-hs-short,
+.jb-hs-lines > .jb-hs-short {
+	width: min( 340px, 45% );
+}
+
+.jb-hs-hero > .jb-hs-button {
+	width: 160px;
+	height: 44px;
+	margin-block-start: 10px;
+	background: none;
+	border: 2px solid color-mix( in srgb, currentColor 18%, transparent );
+	border-radius: 4px;
+}
+
+.jb-hs-lines {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	margin-block-start: 32px;
+}
+
+.jb-hs-lines > span {
+	height: 10px;
+	width: 85%;
+	background-color: color-mix( in srgb, currentColor 8%, transparent );
+}
+
+/*
+ * A mega menu with placeholders in it says so (`preview.js`). Preview only: never in a real header.
+ * Hung just under the panel's bottom edge, so it never covers a layout's own content.
+ */
+.jb-nav__panel > .jb-hs-sample-chip {
+	position: absolute;
+	z-index: 2;
+	top: calc(100% + 8px);
+	inset-inline-end: 16px;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+	padding: 3px 9px;
+	border-radius: 999px;
+	background: #fff4d6;
+	color: #6b4e00;
+	font: 600 11px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	letter-spacing: 0.02em;
+	pointer-events: none;
+}
+
+/*
+ * The pretend scroll (`stuck` in `preview.js`): the page slides up under the header while it shows its
+ * stuck look. The stage is lifted so the page passes beneath it.
+ */
+.jb-hs-stage {
+	position: relative;
+	z-index: 2;
+}
+
+.jb-hs-page {
+	transition: transform 0.6s ease;
+}
+
+.jb-hs-scrolled .jb-hs-page {
+	transform: translateY( -160px );
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+
+	.jb-hs-page {
+		transition: none;
+	}
+}
+
+/* A social icon with no URL yet (`HeaderPreview::unset_social()`): shown, faded, so the switch has something to show. */
+.wp-block-social-link.jb-hs-unset {
+	opacity: 0.45;
+}

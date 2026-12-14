@@ -1,0 +1,72 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/tab-pane",
+	"title": "Tab+",
+	"category": "design",
+	"description": "One tab of a Tabs+ block: the label on the tab, and whatever the tab shows.",
+	"textdomain": "jumpblocks",
+	"parent": [
+		"jumpblocks/tabs"
+	],
+	"usesContext": [
+		"jumpblocks/tabsTitleTag",
+		"jumpblocks/tabsGroup",
+		"jumpblocks/tabsCollapse",
+		"jumpblocks/tabsStackedAccordion",
+		"jumpblocks/tabsStartClosed"
+	],
+	"attributes": {
+		"uniqueId": {
+			"type": "string"
+		},
+		"titleIcon": {
+			"type": "string"
+		},
+		"titleIconPosition": {
+			"type": "string",
+			"enum": [ "before", "after" ]
+		},
+		"schemaVersion": {
+			"type": "number"
+		},
+		"title": {
+			"type": "string",
+			"default": ""
+		},
+		"initiallyOpen": {
+			"type": "boolean",
+			"default": false
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"hideOnDesktop": {
+			"type": "boolean",
+			"default": false
+		},
+		"hideOnTablet": {
+			"type": "boolean",
+			"default": false
+		},
+		"hideOnMobile": {
+			"type": "boolean",
+			"default": false
+		},
+		"hideInRail": {
+			"type": "boolean"
+		},
+		"hideInDrawer": {
+			"type": "boolean"
+		},
+		"pushToEnd": {
+			"type": "boolean"
+		}
+	},
+	"supports": {
+		"html": false,
+		"anchor": true
+	},
+	"editorScript": "file:./index.js",
+	"render": "file:./render.php"
+}

@@ -1,0 +1,19 @@
+{
+	"name": "@jumpblocks/header-setup",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Header Setup's wizard, preview frame and placement rules, shared by JumpBlocks and Jumpstarter (ADR-129). Bundled at build time; no runtime dependency between the two.",
+	"license": "GPL-2.0-or-later",
+	"type": "module",
+	"main": "src/index.js",
+	"sideEffects": [
+		"*.css"
+	],
+	"scripts": {
+		"test": "node --test tests/*.test.js"
+	},
+	"peerDependencies": {
+		"@wordpress/element": "*",
+		"@wordpress/i18n": "*"
+	}
+}

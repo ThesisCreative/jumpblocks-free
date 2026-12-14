@@ -1,0 +1,530 @@
+{
+	"_comment": "Shared fixture for the custom-CSS escape hatch (ADR-056). `tests/custom-css.test.mjs` runs it through the JS half; `tools/verify-blocks.php` runs the same cases through `Styles\\CustomCss`. The editor scopes to `[data-block=…]` and PHP to the instance class, so the scope root is a parameter of each case rather than baked into the expectation — everything else about the grammar has to agree exactly. The sanitizer owns brace nesting — not just the count — because a count passed `} body { … } .x {` and the scoping pass only rejected it by an accident that an unrelated fix later removed.",
+	"sanitize": [
+		{
+			"name": "plain declarations are untouched",
+			"css": "position: sticky; top: 2rem;",
+			"want": "position: sticky; top: 2rem;"
+		},
+		{
+			"name": "a closing tag cannot be formed",
+			"css": "color: red; </style><script>alert(1)</script>",
+			"want": "color: red; /style>script>alert(1)/script>"
+		},
+		{
+			"name": "the media-query range syntax survives",
+			"css": "@media (width < 600px) { selector { padding: 0; } }",
+			"want": "@media (width < 600px) { selector { padding: 0; } }"
+		},
+		{
+			"name": "an import goes with its url",
+			"css": "@import url(https://evil.example/x.css); color: red;",
+			"want": "color: red;"
+		},
+		{
+			"name": "legacy expression syntax is removed",
+			"css": "width: expression( alert(1) );",
+			"want": "width:  alert(1) );"
+		},
+		{
+			"name": "a javascript url is removed",
+			"css": "background: url(javascript:alert(1));",
+			"want": "background: url(alert(1));"
+		},
+		{
+			"name": "comments go, so a brace cannot hide in one",
+			"css": "color: red; /* } body { display:none } /* */",
+			"want": "color: red;"
+		},
+		{
+			"name": "a stray close brace refuses the whole value",
+			"css": "color: red}",
+			"want": ""
+		},
+		{
+			"name": "a trailing open brace refuses too",
+			"css": "selector { color: red;",
+			"want": ""
+		},
+		{
+			"name": "whitespace only is nothing",
+			"css": "   \n\t  ",
+			"want": ""
+		},
+		{
+			"name": "a payload that closes before it opens is refused, balanced or not",
+			"css": "} body { display: none; } .x {",
+			"want": ""
+		}
+	],
+	"scope": [
+		{
+			"name": "bare declarations wrap in the instance rule",
+			"selector": ".jb-column-abc123",
+			"css": "position: sticky; top: 2rem;",
+			"want": ".jb-column-abc123{position: sticky; top: 2rem;}"
+		},
+		{
+			"name": "the selector token becomes the block",
+			"selector": ".jb-column-abc123",
+			"css": "selector { outline: 2px solid red; }",
+			"want": ".jb-column-abc123{outline: 2px solid red;}"
+		},
+		{
+			"name": "a pseudo-class on the token stays attached",
+			"selector": ".jb-row-abc123",
+			"css": "selector:hover { outline-color: blue; }",
+			"want": ".jb-row-abc123:hover{outline-color: blue;}"
+		},
+		{
+			"name": "a descendant rule is prefixed",
+			"selector": ".jb-row-abc123",
+			"css": "p { color: rebeccapurple; }",
+			"want": ".jb-row-abc123 p{color: rebeccapurple;}"
+		},
+		{
+			"name": "every selector in a list is prefixed",
+			"selector": ".jb-row-abc123",
+			"css": "h2, p { margin: 0; }",
+			"want": ".jb-row-abc123 h2,.jb-row-abc123 p{margin: 0;}"
+		},
+		{
+			"name": "a rule that tries to reach the page is brought back inside",
+			"selector": ".jb-row-abc123",
+			"css": "body { display: none; }",
+			"want": ".jb-row-abc123 body{display: none;}"
+		},
+		{
+			"name": "an at-rule keeps its block and scopes what is inside",
+			"selector": ".jb-column-abc123",
+			"css": "@media (width < 600px) { selector { padding: 0; } }",
+			"want": "@media (width < 600px){.jb-column-abc123{padding: 0;}}"
+		},
+		{
+			"name": "an empty rule body emits nothing",
+			"selector": ".jb-row-abc123",
+			"css": "p { }",
+			"want": ""
+		},
+		{
+			"name": "the editor's scope root is just another selector",
+			"selector": "[data-block=\"3f6d1a\"]",
+			"css": "p { color: red; }",
+			"want": "[data-block=\"3f6d1a\"] p{color: red;}"
+		},
+		{
+			"name": "a reversed payload parses to no rules at all",
+			"selector": ".jb-column-abc123",
+			"css": "} body { display: none; } .x {",
+			"want": ""
+		},
+		{
+			"name": "declarations before a rule stay declarations",
+			"selector": ".jb-column-abc123",
+			"css": "outline: 3px solid rgb(9, 8, 7); p { color: rgb(6, 5, 4); }",
+			"want": ".jb-column-abc123{outline: 3px solid rgb(9, 8, 7);}.jb-column-abc123 p{color: rgb(6, 5, 4);}"
+		},
+		{
+			"name": "declarations after a rule too",
+			"selector": ".jb-column-abc123",
+			"css": "p { color: red; } outline: 1px solid blue;",
+			"want": ".jb-column-abc123{outline: 1px solid blue;}.jb-column-abc123 p{color: red;}"
+		},
+		{
+			"name": "declarations either side of a media query",
+			"selector": ".jb-row-abc123",
+			"css": "color: red; @media (width < 600px) { selector { padding: 0; } } margin: 0;",
+			"want": ".jb-row-abc123{color: red; margin: 0;}@media (width < 600px){.jb-row-abc123{padding: 0;}}"
+		},
+		{
+			"name": "an unfinished comment is refused",
+			"selector": ".jb-row-abc123",
+			"css": "color: red; /* brand colour",
+			"want": ""
+		},
+		{
+			"name": "removing a comment cannot make another one",
+			"selector": ".jb-row-abc123",
+			"css": "color: red //**/*",
+			"want": ""
+		},
+		{
+			"name": "a comment mark in a string is text",
+			"selector": ".jb-row-abc123",
+			"css": "selector::after { content: \"/* not a comment\"; }",
+			"want": ".jb-row-abc123::after{content: \"/* not a comment\";}"
+		},
+		{
+			"name": "a whole comment in a string is text",
+			"selector": ".jb-row-abc123",
+			"css": "selector::after { content: \"/* kept */\"; }",
+			"want": ".jb-row-abc123::after{content: \"/* kept */\";}"
+		},
+		{
+			"name": "a quote in a comment opens nothing",
+			"selector": ".jb-row-abc123",
+			"css": "/* it's */ p { color: red; }",
+			"want": ".jb-row-abc123 p{color: red;}"
+		},
+		{
+			"name": "an unfinished double-quoted string is refused",
+			"selector": ".jb-row-abc123",
+			"css": "selector::after { content: \"hello; }",
+			"want": ""
+		},
+		{
+			"name": "an unfinished single-quoted string is refused",
+			"selector": ".jb-row-abc123",
+			"css": "selector::after { content: 'hello; }",
+			"want": ""
+		},
+		{
+			"name": "a newline in a string ends it unfinished",
+			"selector": ".jb-row-abc123",
+			"css": "selector::after { content: \"a\nb\"; }",
+			"want": ""
+		},
+		{
+			"name": "so does a carriage return or a form feed",
+			"selector": ".jb-row-abc123",
+			"css": "selector::after { content: \"a\fb\"; } p::after { content: \"a\rb\"; }",
+			"want": ""
+		},
+		{
+			"name": "an escaped newline in a string is allowed",
+			"selector": ".jb-row-abc123",
+			"css": "selector::after { content: \"a\\\nb\"; }",
+			"want": ".jb-row-abc123::after{content: \"a\\\nb\";}"
+		},
+		{
+			"name": "so is an escaped carriage return and line feed",
+			"selector": ".jb-row-abc123",
+			"css": "selector::after { content: \"a\\\r\nb\"; }",
+			"want": ".jb-row-abc123::after{content: \"a\\\r\nb\";}"
+		},
+		{
+			"name": "so is the newline that ends a hex escape",
+			"selector": ".jb-row-abc123",
+			"css": "selector::after { content: \"\\41\nb\"; }",
+			"want": ".jb-row-abc123::after{content: \"\\41\nb\";}"
+		},
+		{
+			"name": "an escaped quote does not end a string",
+			"selector": ".jb-row-abc123",
+			"css": "selector::after { content: \"\\\"{\"; } p { color: red; }",
+			"want": ".jb-row-abc123::after{content: \"\\\"{\";}.jb-row-abc123 p{color: red;}"
+		},
+		{
+			"name": "an escaped backslash does not escape the quote after it",
+			"selector": ".jb-row-abc123",
+			"css": "selector::after { content: \"\\\\\"{\"; }",
+			"want": ""
+		},
+		{
+			"name": "the other quote does not end a string",
+			"selector": ".jb-row-abc123",
+			"css": "selector::after { content: \"it's\"; }",
+			"want": ".jb-row-abc123::after{content: \"it's\";}"
+		},
+		{
+			"name": "braces in strings are text, so the rules between them are scoped",
+			"selector": ".jb-row-abc123",
+			"css": "selector{content:\"{\"; } body{display:none} .z{content:\"}\"; }",
+			"want": ".jb-row-abc123{content:\"{\";}.jb-row-abc123 body{display:none}.jb-row-abc123 .z{content:\"}\";}"
+		},
+		{
+			"name": "a semicolon in a string or brackets does not end a declaration",
+			"selector": ".jb-row-abc123",
+			"css": "color: red; [data-x=\";\"] { margin: 0; }",
+			"want": ".jb-row-abc123{color: red;}.jb-row-abc123 [data-x=\";\"]{margin: 0;}"
+		},
+		{
+			"name": "an unquoted url holds anything up to its parenthesis",
+			"selector": ".jb-row-abc123",
+			"css": "selector{background:url(a{/*b.png)} p{color:red}",
+			"want": ".jb-row-abc123{background:url(a{/*b.png)}.jb-row-abc123 p{color:red}"
+		},
+		{
+			"name": "a quote in an unquoted url opens nothing",
+			"selector": ".jb-row-abc123",
+			"css": "selector{background:url(a\"b)} body{color:red} .z{content:\"}\"}",
+			"want": ".jb-row-abc123{background:url(a\"b)}.jb-row-abc123 body{color:red}.jb-row-abc123 .z{content:\"}\"}"
+		},
+		{
+			"name": "an escaped parenthesis does not end a url",
+			"selector": ".jb-row-abc123",
+			"css": "selector{background:url(a\\)}b)}",
+			"want": ".jb-row-abc123{background:url(a\\)}b)}"
+		},
+		{
+			"name": "an unfinished url is refused",
+			"selector": ".jb-row-abc123",
+			"css": "selector{background:url(a.png}",
+			"want": ""
+		},
+		{
+			"name": "a url spelled with escapes is still a url",
+			"selector": ".jb-row-abc123",
+			"css": "selector{background:u\\72 l(a\"{)}",
+			"want": ".jb-row-abc123{background:u\\72 l(a\"{)}"
+		},
+		{
+			"name": "a quoted url is a function holding a string",
+			"selector": ".jb-row-abc123",
+			"css": "selector{background:url( \"a)}b\" )}",
+			"want": ".jb-row-abc123{background:url( \"a)}b\" )}"
+		},
+		{
+			"name": "a name that only ends in url is an ordinary function",
+			"selector": ".jb-row-abc123",
+			"css": "selector{background:my-url(a\")}\")}",
+			"want": ".jb-row-abc123{background:my-url(a\")}\")}"
+		},
+		{
+			"name": "after a digit or a hash, url is not a url either",
+			"selector": ".jb-row-abc123",
+			"css": "selector{width:1url(\")}\") #url(\")}\")}",
+			"want": ".jb-row-abc123{width:1url(\")}\") #url(\")}\")}"
+		},
+		{
+			"name": "a url browsers disagree about is refused",
+			"selector": ".jb-row-abc123",
+			"css": "selector{background:\u00a0url(a)}",
+			"want": ""
+		},
+		{
+			"name": "an escaped brace is part of a name",
+			"selector": ".jb-row-abc123",
+			"css": ".a\\{b { color: red; }",
+			"want": ".jb-row-abc123 .a\\{b{color: red;}"
+		},
+		{
+			"name": "an escaped closing brace closes nothing",
+			"selector": ".jb-row-abc123",
+			"css": "selector { color: red\\}",
+			"want": ""
+		},
+		{
+			"name": "a backslash at the end is refused",
+			"selector": ".jb-row-abc123",
+			"css": "color: red\\",
+			"want": ""
+		},
+		{
+			"name": "a backslash before a newline is refused outside a string",
+			"selector": ".jb-row-abc123",
+			"css": "p{color:red\\\n}",
+			"want": ""
+		},
+		{
+			"name": "an escaped space that would be trimmed is refused",
+			"selector": ".jb-row-abc123",
+			"css": "p{color:red\\ } h2{margin:0}",
+			"want": ""
+		},
+		{
+			"name": "an escaped comma with nothing after it is refused",
+			"selector": ".jb-row-abc123",
+			"css": "p\\, , {color:red}",
+			"want": ""
+		},
+		{
+			"name": "an escaped space inside a name stays",
+			"selector": ".jb-row-abc123",
+			"css": ".a\\ b{color:red}",
+			"want": ".jb-row-abc123 .a\\ b{color:red}"
+		},
+		{
+			"name": "an unclosed parenthesis is refused",
+			"selector": ".jb-row-abc123",
+			"css": "selector{color:rgb(1, 2}",
+			"want": ""
+		},
+		{
+			"name": "an unclosed square bracket is refused",
+			"selector": ".jb-row-abc123",
+			"css": "[data-x{color:red}",
+			"want": ""
+		},
+		{
+			"name": "a brace cannot close a parenthesis",
+			"selector": ".jb-row-abc123",
+			"css": "selector{color:rgb(} body{display:none} .z{)}",
+			"want": ""
+		},
+		{
+			"name": "a stray closing bracket is ignored by CSS, and closes nothing",
+			"selector": ".jb-row-abc123",
+			"css": "p{margin:0)] ;color:red}",
+			"want": ".jb-row-abc123 p{margin:0)] ;color:red}"
+		},
+		{
+			"name": "an extra closing brace after a rule is refused",
+			"selector": ".jb-row-abc123",
+			"css": "p{color:red}} body{display:none",
+			"want": ""
+		},
+		{
+			"name": "CDO is taken apart like any tag",
+			"selector": ".jb-row-abc123",
+			"css": "<!-- p{color:red} -->",
+			"want": ".jb-row-abc123{-->}.jb-row-abc123 !-- p{color:red}"
+		},
+		{
+			"name": "CDC is an ordinary part of a selector",
+			"selector": ".jb-row-abc123",
+			"css": "--> body{color:red}",
+			"want": ".jb-row-abc123 --> body{color:red}"
+		},
+		{
+			"name": "removing an import cannot make a closing tag",
+			"selector": ".jb-row-abc123",
+			"css": "<@import;/style><@import;script>alert(1)",
+			"want": ""
+		},
+		{
+			"name": "a closing tag is taken apart whatever its case",
+			"selector": ".jb-row-abc123",
+			"css": "color: red; </STYLE >",
+			"want": ".jb-row-abc123{color: red; /STYLE >}"
+		},
+		{
+			"name": "a null byte is refused",
+			"selector": ".jb-row-abc123",
+			"css": "color: red;\u0000",
+			"want": ""
+		},
+		{
+			"name": "a no-break space is part of a name, not space",
+			"selector": ".jb-row-abc123",
+			"css": "\u00a0p{color:red}",
+			"want": ".jb-row-abc123 \u00a0p{color:red}"
+		},
+		{
+			"name": "the block's class written out still works",
+			"selector": ".jb-row-abc123",
+			"css": ".jb-row-abc123 p{color:red}",
+			"want": ".jb-row-abc123 p{color:red}"
+		},
+		{
+			"name": "another block's longer class is not this block",
+			"selector": ".jb-row-abc123",
+			"css": ".jb-row-abc123x{color:red} selectorx{color:red}",
+			"want": ".jb-row-abc123 .jb-row-abc123x{color:red}.jb-row-abc123 selectorx{color:red}"
+		},
+		{
+			"name": "selector inside a longer name is not the token",
+			"selector": ".jb-row-abc123",
+			"css": ".my-selector{color:red}",
+			"want": ".jb-row-abc123 .my-selector{color:red}"
+		},
+		{
+			"name": "a sibling of the block is another block",
+			"selector": ".jb-row-abc123",
+			"css": "selector + p{color:red}",
+			"want": ""
+		},
+		{
+			"name": "so is a later one",
+			"selector": ".jb-row-abc123",
+			"css": "selector:is(a, b):hover ~ *{color:red}",
+			"want": ""
+		},
+		{
+			"name": "so is one with no selector before it, or the class written out",
+			"selector": ".jb-row-abc123",
+			"css": "~ p{color:red}",
+			"want": ""
+		},
+		{
+			"name": "so is the class written out",
+			"selector": ".jb-row-abc123",
+			"css": ".jb-row-abc123 + p{color:red}",
+			"want": ""
+		},
+		{
+			"name": "siblings inside the block are fine",
+			"selector": ".jb-row-abc123",
+			"css": "h2 + p, selector > * + *{margin:0}",
+			"want": ".jb-row-abc123 h2 + p,.jb-row-abc123 > * + *{margin:0}"
+		},
+		{
+			"name": "a combinator in :has() only tests",
+			"selector": ".jb-row-abc123",
+			"css": "selector:has(+ p){color:red}",
+			"want": ".jb-row-abc123:has(+ p){color:red}"
+		},
+		{
+			"name": "a nested & must be an ancestor of what it matches",
+			"selector": ".jb-row-abc123",
+			"css": "selector{ body:has(&){display:none} }",
+			"want": ""
+		},
+		{
+			"name": "whichever selector in a list it is in",
+			"selector": ".jb-row-abc123",
+			"css": "selector{ .a, :root:not(&){color:red} }",
+			"want": ""
+		},
+		{
+			"name": "at any depth, and inside a media query",
+			"selector": ".jb-row-abc123",
+			"css": "p{ @media all{ body:has(&){color:red} } }",
+			"want": ""
+		},
+		{
+			"name": "a nested sibling of the block is refused",
+			"selector": ".jb-row-abc123",
+			"css": "selector{ &:hover{ & ~ *{color:red} } }",
+			"want": ""
+		},
+		{
+			"name": "with or without the &",
+			"selector": ".jb-row-abc123",
+			"css": "selector{ @media all{ + *{color:red} } }",
+			"want": ""
+		},
+		{
+			"name": "a nested @scope cannot start from the page",
+			"selector": ".jb-row-abc123",
+			"css": "selector{ @scope (:root:has(&)){ p{color:red} } }",
+			"want": ""
+		},
+		{
+			"name": "an escaped @media still nests the same way",
+			"selector": ".jb-row-abc123",
+			"css": "selector{ @m\\65 dia all{ & ~ p{color:red} } }",
+			"want": ""
+		},
+		{
+			"name": "ordinary nesting is untouched",
+			"selector": ".jb-row-abc123",
+			"css": "selector{ &:hover, .dark & p{color:red} > li{margin:0} .item{ & + .item{margin:0} } }",
+			"want": ".jb-row-abc123{&:hover, .dark & p{color:red} > li{margin:0} .item{ & + .item{margin:0} }}"
+		},
+		{
+			"name": "an escaped & or one in a string is text",
+			"selector": ".jb-row-abc123",
+			"css": "selector{ .a\\&b, [x=\"&\"]{color:red} }",
+			"want": ".jb-row-abc123{.a\\&b, [x=\"&\"]{color:red}}"
+		},
+		{
+			"name": "asking whether & is supported is fine",
+			"selector": ".jb-row-abc123",
+			"css": "@supports selector(&){ selector{color:red} }",
+			"want": "@supports selector(&){.jb-row-abc123{color:red}}"
+		},
+		{
+			"name": "what the Kadence converter writes for a footer",
+			"selector": ".jb-row-abc123",
+			"css": "selector :is(.wp-block-list, .wp-block-navigation) a { color: #fff; text-decoration: none; }",
+			"want": ".jb-row-abc123 :is(.wp-block-list,.jb-row-abc123 .wp-block-navigation) a{color: #fff; text-decoration: none;}"
+		},
+		{
+			"name": "what it writes for social icons",
+			"selector": ".jb-row-abc123",
+			"css": "selector { margin-inline: auto 0; }\n@media (max-width: 767px) { selector { margin-inline: auto; } }",
+			"want": ".jb-row-abc123{margin-inline: auto 0;}@media (max-width: 767px){.jb-row-abc123{margin-inline: auto;}}"
+		}
+	]
+}

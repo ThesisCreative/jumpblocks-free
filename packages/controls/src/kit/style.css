@@ -1,0 +1,2154 @@
+/*
+ * The UI kit: the build handoff spec's tokens, rules and components (ADR-104).
+ *
+ * Loaded **after** `style.css` (see `jumpblocks/src/index.js`), so every rule here is the last word
+ * on the look while `style.css` keeps the structure its comments explain. The class names are the
+ * ones the components already render, so no block had to change to take the new look — which is
+ * the spec's own rule: fix drift at the component level, never per block.
+ *
+ * Section numbers refer to the spec ("JumpBlocks + Jumpstarter UI: build handoff spec"):
+ * §2 tokens, §3 rules R1–R13, §4 components, §6 inspector shell.
+ *
+ * This is the **editor dialect**. The theme-safe dialect lives in the theme's own admin stylesheet,
+ * because the theme never loads this package (dependency contract).
+ */
+
+/* --- §2 tokens ------------------------------------------------------------ */
+
+:root {
+	/* Interactive color always comes from the admin scheme; the literal is the default to test against. */
+	--jb-acc: var( --wp-admin-theme-color, #3858e9 );
+	--jb-acc-tint: color-mix( in srgb, var( --jb-acc ) 9%, #fff );
+	--jb-acc-ink: var( --wp-admin-theme-color-darker-20, #1d35b4 );
+	--jb-track: #f0f2f5;
+	--jb-line: #e2e5ea;
+
+	--jb-text: #1e1e1e;
+	--jb-text-2: #50575e;
+	/*
+	 * Tertiary text. The spec's #757575 is 4.6:1 on white but 4.1:1 on the grey track, where small
+	 * labels also sit — an AA failure axe caught. #646970 clears 4.5:1 on both (ADR-104).
+	 */
+	--jb-text-3: #646970;
+	--jb-inherit: #a7aaad;
+	--jb-divider: #e0e0e0;
+	--jb-destructive: #b32d2e;
+
+	--jb-unsaved-bg: #fcf9e8;
+	--jb-unsaved-line: #f0e6b8;
+	--jb-unsaved-dot: #b88a00;
+
+	--jb-raise: 0 1px 2px rgba( 0, 0, 0, 0.12 ), 0 0 0 1px rgba( 0, 0, 0, 0.04 );
+	--jb-float: 0 2px 6px rgba( 0, 0, 0, 0.08 ), 0 16px 40px rgba( 0, 0, 0, 0.18 );
+
+	/* The older names, re-pointed so every existing rule picks up the kit's values. */
+	--jb-accent: var( --jb-acc );
+	--jb-accent-text: var( --jb-acc-ink );
+	--jb-accent-soft: var( --jb-acc-tint );
+	--jb-ink: var( --jb-text );
+	--jb-slate: var( --jb-text-2 );
+	--jb-mute-text: var( --jb-text-3 );
+	--jb-hairline: var( --jb-line );
+	--jb-sunken: var( --jb-track );
+	--jb-inherit-ring: var( --jb-inherit );
+}
+
+/* --- focus: every interactive part, one ring ------------------------------ */
+
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) :is( button, [ role='tab' ], input, select, a ):focus-visible {
+	outline: 2px solid var( --jb-acc );
+	outline-offset: 1px;
+	box-shadow: none;
+}
+
+/* --- R8 · section header ---------------------------------------------------- */
+
+.jb-section {
+	border-bottom: 1px solid var( --jb-divider );
+}
+
+.jb-inspector .jb-section__header.components-button,
+.jb-section__header {
+	min-height: 48px;
+	height: 48px;
+	padding: 0 16px;
+	border-left: 0;
+	background: #fff;
+	box-shadow: none;
+}
+
+.jb-inspector .jb-section__header.is-open,
+.jb-section__header.is-open {
+	background: #fff;
+	box-shadow: inset 3px 0 0 var( --jb-acc );
+}
+
+.jb-section.is-tinted .jb-section__header,
+.jb-section.is-tinted .jb-section__header.is-open {
+	background: #fff;
+}
+
+.jb-section__title {
+	color: var( --jb-text );
+	font-size: 13px;
+	font-weight: 600;
+	letter-spacing: 0;
+}
+
+.jb-section__dot {
+	order: 2;
+	width: 7px;
+	height: 7px;
+	margin-inline-start: auto;
+}
+
+.jb-section__dot:not( .is-set ) {
+	display: none;
+}
+
+.jb-section__meta {
+	order: 3;
+	margin-inline-start: 0;
+	color: var( --jb-acc );
+	font-size: 12px;
+	font-weight: 500;
+}
+
+.jb-section__dot:not( .is-set ) ~ .jb-section__meta {
+	margin-inline-start: auto;
+}
+
+/* A 16px chevron drawn as a stroke, not the old 8px triangle. */
+.jb-section__chevron {
+	order: 4;
+	width: 8px;
+	height: 8px;
+	margin: -4px 4px 0;
+	border: 0;
+	border-right: 1.7px solid var( --jb-text-2 );
+	border-bottom: 1.7px solid var( --jb-text-2 );
+	transform: rotate( 45deg );
+}
+
+.jb-section__chevron.is-open {
+	margin-top: 4px;
+	transform: rotate( 225deg );
+}
+
+.jb-section__body {
+	gap: 12px 8px;
+	/* 12px above the first row, the same as between rows (Michael, 2026-11-19: 4px read as none). */
+	padding: 12px 16px 18px;
+	border-left: 0;
+	box-shadow: inset 3px 0 0 var( --jb-acc );
+	background: #fff;
+}
+
+.jb-section__body > .jb-row {
+	margin-bottom: 0;
+}
+
+/* --- label row --------------------------------------------------------------- */
+
+.jb-row__header {
+	gap: 8px;
+	min-height: 28px;
+	margin-bottom: 6px;
+}
+
+.jb-row__label {
+	color: var( --jb-text );
+	font-size: 13px;
+	font-weight: 400;
+}
+
+.jb-row__trail {
+	gap: 4px;
+}
+
+/* --- R3 · status dot ----------------------------------------------------------
+ *
+ * 7px inside the 24px target the row already reserves. Set: filled. Inherited from a bigger
+ * screen: left half filled inside a ring. Site-wide: accent ring. Default: grey ring. Locked: a
+ * lock glyph (hub only — block attributes are never locked).
+ */
+.jb-dot {
+	width: 24px;
+	min-width: 24px;
+	height: 24px;
+	margin: 0 -8px;
+	background-size: 7px 7px;
+}
+
+.jb-dot--set,
+.jb-inspector .jb-dot--set.components-button {
+	background-image: radial-gradient( circle, var( --jb-acc ) 0 3.5px, transparent 3.5px );
+}
+
+.jb-dot--inherited {
+	background-image: radial-gradient(
+		circle,
+		transparent 0 2px,
+		var( --jb-acc ) 2px 3.5px,
+		transparent 3.5px
+	);
+}
+
+.jb-dot--inherited.is-empty {
+	background-image: radial-gradient(
+		circle,
+		transparent 0 2px,
+		var( --jb-inherit ) 2px 3.5px,
+		transparent 3.5px
+	);
+}
+
+/* Inherited from a bigger screen: half-filled. */
+.jb-dot--inherited.is-breakpoint {
+	background-image:
+		linear-gradient( 90deg, var( --jb-acc ) 0 50%, transparent 50% ),
+		radial-gradient( circle, transparent 0 2px, var( --jb-acc ) 2px 3.5px, transparent 3.5px );
+	background-size: 7px 7px, 7px 7px;
+	-webkit-mask: radial-gradient( circle, #000 0 3.5px, transparent 3.5px ) center / 7px 7px no-repeat;
+	mask: radial-gradient( circle, #000 0 3.5px, transparent 3.5px ) center / 7px 7px no-repeat;
+}
+
+.jb-dot--locked,
+.jumpblocks-hub__dot.is-governed {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var( --jb-text-2 );
+	background: none;
+}
+
+.jb-dot--locked svg,
+.jumpblocks-hub__dot.is-governed svg {
+	width: 12px;
+	height: 12px;
+}
+
+/* --- R4 · reset ------------------------------------------------------------------ */
+
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) :is( .jb-row__reset, .jumpblocks-hub__reset ),
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .jb-row__trail > .jb-row__reset {
+	width: 24px;
+	min-width: 24px;
+	height: 24px !important;
+	padding: 0 !important;
+	border-radius: 50%;
+	background: transparent;
+	color: var( --jb-text-2 );
+}
+
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) :is( .jb-row__reset, .jumpblocks-hub__reset ):hover {
+	background: var( --jb-track );
+	color: var( --jb-text );
+}
+
+:is( .jb-row__reset, .jumpblocks-hub__reset ) svg {
+	width: 16px;
+	height: 16px;
+}
+
+/* --- R2 · toggle buttons (link/separate, step/custom) -------------------------- */
+
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) :is( .jb-box-mode, .jb-box-link, .jb-toggle-button ),
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .jb-row__trail > :is( .jb-box-mode, .jb-box-link ) {
+	width: 28px;
+	min-width: 28px;
+	height: 28px !important;
+	border-radius: 6px;
+	background: transparent;
+	color: var( --jb-text-2 );
+}
+
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) :is( .jb-box-mode, .jb-box-link, .jb-toggle-button ):hover {
+	background: var( --jb-track );
+	color: var( --jb-text );
+}
+
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) :is( .jb-box-mode, .jb-box-link, .jb-toggle-button )[ aria-pressed='true' ],
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) :is( .jb-box-mode, .jb-box-link, .jb-toggle-button )[ aria-pressed='true' ]:hover,
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) :is( .jb-box-mode, .jb-box-link, .jb-toggle-button )[ aria-pressed='true' ]:focus {
+	background: var( --jb-acc-tint );
+	color: var( --jb-acc );
+}
+
+:is( .jb-box-mode, .jb-box-link, .jb-toggle-button ) svg {
+	width: 16px;
+	height: 16px;
+}
+
+:is( .jb-box-mode, .jb-box-link, .jb-toggle-button ):disabled {
+	opacity: 0.4;
+}
+
+/* --- R1 · track (pick one) --------------------------------------------------------
+ *
+ * One look for every single-choice set: core's ToggleGroupControl, the screen-size and state
+ * tracks, the hub's scope tracks. Nothing else uses it.
+ */
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-toggle-group-control,
+.jb-track,
+.jb-responsive-control__breakpoints,
+.jumpblocks-hub__scope-track {
+	display: flex;
+	gap: 0;
+	min-height: 34px;
+	padding: 2px;
+	border: 0;
+	border-radius: 6px;
+	background: var( --jb-track );
+	box-shadow: none;
+}
+
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-toggle-group-control::before,
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-toggle-group-control .components-toggle-group-control__backdrop {
+	display: none;
+}
+
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-toggle-group-control-option-base,
+.jb-track__item,
+.jumpblocks-hub__segment {
+	flex: 1 1 0;
+	min-height: 30px;
+	height: 30px;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	box-shadow: none;
+	color: var( --jb-text-2 );
+	font-size: 12px;
+	font-weight: 500;
+}
+
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-toggle-group-control-option-base:hover,
+.jb-track__item:hover,
+.jumpblocks-hub__segment:hover {
+	color: var( --jb-text );
+}
+
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-toggle-group-control-option-base[ aria-checked='true' ],
+.jb-tag-group [ aria-checked='true' ],
+.jb-track__item[ aria-pressed='true' ],
+.jumpblocks-hub__segment.is-on {
+	background: #fff;
+	box-shadow: var( --jb-raise );
+	color: var( --jb-text );
+	font-weight: 600;
+}
+
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-toggle-group-control-option-base[ aria-checked='true' ] svg,
+.jb-track__item[ aria-pressed='true' ] svg {
+	color: var( --jb-acc );
+	fill: currentColor;
+}
+
+/* The tag control's nine options are two rows of a track. */
+.jb-tag-group {
+	min-height: 64px;
+}
+
+/* --- screen size: an icon-only track ------------------------------------------- */
+
+.jb-responsive-control__breakpoints {
+	flex: none;
+	margin: 0;
+}
+
+.jb-responsive-control__breakpoint.components-button {
+	width: 30px;
+	min-width: 30px;
+	height: 28px;
+	min-height: 28px;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: var( --jb-text-2 );
+}
+
+.jb-responsive-control__breakpoint.components-button.is-pressed,
+.jb-responsive-control__breakpoint.components-button[ aria-pressed='true' ] {
+	border: 0;
+	background: #fff;
+	box-shadow: var( --jb-raise );
+	color: var( --jb-acc );
+}
+
+.jb-responsive-control__breakpoint svg {
+	width: 16px;
+	height: 16px;
+}
+
+/* A dot means that size has its own values — top right, never under the glyph. */
+.jb-responsive-control__breakpoint.is-set::after {
+	inset-block: 3px auto;
+	inset-inline: auto 3px;
+	width: 5px;
+	height: 5px;
+	transform: none;
+	background: var( --jb-acc );
+}
+
+/* --- inline fields: R6 ------------------------------------------------------------- */
+
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-input-control__container,
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-select-control__input,
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-text-control__input,
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-unit-control-wrapper,
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-textarea-control__input {
+	border: 0;
+	border-radius: 6px;
+	background: var( --jb-track );
+	color: var( --jb-text );
+}
+
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-input-control__backdrop {
+	border: 0 !important;
+	border-radius: 6px !important;
+}
+
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-input-control__container:focus-within .components-input-control__backdrop {
+	box-shadow: 0 0 0 2px var( --jb-acc ) !important;
+}
+
+/*
+ * Unit text sits in the accent and opens the unit menu. The accent's darker step, because the
+ * accent itself is 4.4:1 on the grey track (ADR-104).
+ */
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-unit-control__select,
+.jb-box .jb-box__unit {
+	color: var( --jb-acc-ink );
+	font-size: 12px;
+	font-weight: 500;
+}
+
+/* An inline control's field is 132px on the label row. A size field arrives inside the trail as its
+   responsive wrapper rather than as `.jb-row__inline`, so it is named too (release audit 2026-11-16:
+   it took 194px and cut the label to "Wi…"). */
+.jb-row__header.is-inline > :last-child:not( .jb-row__trail ),
+.jb-row__header.is-inline .jb-row__inline,
+.jb-row__header.is-inline .jb-row__trail > .jb-responsive-control,
+.jb-row__inline {
+	flex: none;
+	width: 132px;
+}
+
+.jb-row__header.is-inline :is( select, input, .components-input-control__container ) {
+	min-height: 32px;
+	height: 32px;
+}
+
+/* --- R7 · cells ------------------------------------------------------------------- */
+
+.jb-box,
+.jb-border {
+	gap: 2px;
+	height: 54px;
+	padding: 2px;
+	border: 0;
+	border-radius: 6px;
+	background: var( --jb-track );
+}
+
+.jb-box .jb-box__cell {
+	height: 50px;
+	padding: 7px 3px;
+	border: 0;
+	border-right: 0;
+	border-radius: 4px;
+	background: transparent;
+	flex-direction: column-reverse;
+	gap: 3px;
+}
+
+.jb-box__cell.is-set,
+.jb-box__cell.is-target {
+	background: #fff;
+	box-shadow: var( --jb-raise );
+}
+
+.jb-box__cell.is-target {
+	box-shadow: var( --jb-raise ), inset 0 -2px 0 var( --jb-acc );
+}
+
+/* Value first: 14px semibold. */
+.jb-box .jb-box__input,
+.jb-box .jb-box__step {
+	color: var( --jb-text );
+	font-size: 14px;
+	font-weight: 600;
+	font-style: normal;
+}
+
+/* Label under it: 9px uppercase. */
+.jb-box__cap {
+	color: var( --jb-text-3 );
+	font-size: 9px;
+	font-weight: 500;
+	letter-spacing: 0.06em;
+}
+
+/* Inherited values: grey, weight 500 — paired with the half dot, never the only signal. */
+.jb-box__cell.is-inherited .jb-box .jb-box__step,
+.jb-box__cell.is-inherited .jb-box__input,
+.jb-box .jb-box__input::placeholder {
+	color: var( --jb-inherit );
+	font-weight: 500;
+	font-style: normal;
+	opacity: 1;
+}
+
+.jb-box .jb-box__step:empty::before,
+.jb-box__cell:not( .is-set ):not( .is-inherited ) .jb-box__step {
+	color: var( --jb-inherit );
+	font-weight: 500;
+}
+
+.jb-box__cell--unit {
+	flex: none;
+	width: 58px;
+}
+
+.jb-box {
+	grid-template-columns: repeat( var( --jb-box-parts, 4 ), minmax( 0, 1fr ) ) 58px;
+}
+
+.jb-box--steps {
+	grid-template-columns: repeat( var( --jb-box-parts, 4 ), minmax( 0, 1fr ) );
+}
+
+.jb-box--single,
+.jb-box--linked {
+	grid-template-columns: minmax( 0, 1fr ) 58px;
+}
+
+.jb-box--single.jb-box--steps,
+.jb-box--linked.jb-box--steps {
+	grid-template-columns: minmax( 0, 1fr );
+}
+
+/* Legacy scale values (ADR-103) keep their own cue. */
+.jb-box__cell.is-legacy .jb-box__step {
+	color: var( --jb-text-2 );
+}
+
+/* --- step slider: popover from a cell --------------------------------------------- */
+
+.jb-steps {
+	padding: 12px;
+	border-radius: 6px;
+	background: #fff;
+}
+
+.jb-steps__name {
+	color: var( --jb-text );
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.jb-steps__value {
+	color: var( --jb-text-3 );
+	font-size: 12px;
+}
+
+/* The baseline starts at the first step and ends at the last, never past them. */
+.jb-steps__track {
+	background: var( --jb-line );
+}
+
+.jb-steps__fill,
+.jb-steps__knob {
+	background: var( --jb-acc );
+}
+
+.jb-steps.is-inherited .jb-steps__fill {
+	background: repeating-linear-gradient( 90deg, var( --jb-inherit ) 0 4px, transparent 4px 7px );
+}
+
+/* --- R5 · color row ----------------------------------------------------------------
+ *
+ * Chip first (rounded square), the chosen color's name after it, the label right-aligned.
+ */
+.jb-color-control__row:not( .is-compact ) {
+	min-height: 38px;
+}
+
+.jb-color-control__row:not( .is-compact ) > .components-flex-block {
+	display: flex;
+	flex-direction: row-reverse;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.jb-color-control__label {
+	color: var( --jb-text );
+	font-size: 13px;
+	text-align: right;
+}
+
+.jb-color-control__value {
+	color: var( --jb-text-2 );
+	font-size: 12px;
+}
+
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .jb-color-control__swatch.components-button,
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .jb-row__trail .jb-color-control__swatch {
+	width: 30px;
+	min-width: 30px;
+	height: 30px !important;
+	padding: 0 !important;
+	border-radius: 8px;
+	background: transparent;
+}
+
+.jb-color-control__swatch .component-color-indicator {
+	width: 30px;
+	height: 30px;
+	border-radius: 8px;
+	box-shadow: inset 0 0 0 1px rgba( 0, 0, 0, 0.1 );
+}
+
+.jb-color-control__row.is-compact .jb-color-control__swatch.components-button,
+.jb-color-control__row.is-compact .jb-color-control__swatch .component-color-indicator,
+.jb-border .jb-color-control__swatch .component-color-indicator {
+	width: 22px;
+	min-width: 22px;
+	height: 22px !important;
+	border-radius: 6px;
+}
+
+/* Empty chip: checkerboard with a red diagonal. */
+.jb-color-control__swatch.is-unset .component-color-indicator::before {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	border-radius: inherit;
+	background: linear-gradient(
+		to top right,
+		transparent calc( 50% - 0.75px ),
+		#d63638 calc( 50% - 0.75px ) calc( 50% + 0.75px ),
+		transparent calc( 50% + 0.75px )
+	);
+	content: "";
+}
+
+/* Open: 2px white + 2px accent ring. */
+.jb-color-control__swatch[ aria-expanded='true' ] .component-color-indicator {
+	box-shadow: 0 0 0 2px #fff, 0 0 0 4px var( --jb-acc );
+}
+
+/* --- color picker popover (R10: floats beside its trigger) ------------------------ */
+
+.jb-color-picker,
+.components-popover .jb-color-picker-panel {
+	box-sizing: border-box;
+	width: 280px;
+	padding: 14px;
+}
+
+.components-popover:has( .jb-color-picker-panel ) .components-popover__content {
+	border-radius: 6px;
+	box-shadow: var( --jb-float );
+	outline: 0;
+}
+
+/* --- border row (compound) ----------------------------------------------------------- */
+
+.jb-border {
+	align-items: center;
+	height: 40px;
+	min-height: 40px;
+}
+
+/* The segments keep their own right-hand dividers (style.css); only the ground changes. */
+
+/* --- switch ---------------------------------------------------------------------- */
+
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-form-toggle {
+	width: 36px;
+	height: 20px;
+}
+
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-form-toggle .components-form-toggle__track {
+	width: 36px;
+	height: 20px;
+	border: 0;
+	border-radius: 10px;
+	background: #c9ced6;
+}
+
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-form-toggle.is-checked .components-form-toggle__track {
+	background: var( --jb-acc );
+}
+
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-form-toggle .components-form-toggle__thumb {
+	top: 3px;
+	left: 3px;
+	width: 14px;
+	height: 14px;
+	border: 0;
+	background: #fff;
+	box-shadow: 0 1px 2px rgba( 0, 0, 0, 0.2 );
+}
+
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-form-toggle.is-checked .components-form-toggle__thumb {
+	transform: translateX( 16px );
+}
+
+/* Label left, switch right. */
+:is( .jb-inspector, .jb-kit ) .components-toggle-control .components-h-stack {
+	flex-direction: row-reverse;
+	justify-content: space-between;
+}
+
+/* --- notes ---------------------------------------------------------------------- */
+
+.jb-panel-hint,
+.jb-note {
+	color: var( --jb-text-2 );
+	font-size: 12px;
+}
+
+/* --- R11 · unsaved bar -------------------------------------------------------------- */
+
+.jb-unsaved {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 40px;
+	padding: 6px 12px 6px 16px;
+	border-bottom: 1px solid var( --jb-unsaved-line );
+	background: var( --jb-unsaved-bg );
+	color: var( --jb-text );
+	font-size: 12px;
+}
+
+.jb-unsaved::before {
+	flex: none;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var( --jb-unsaved-dot );
+	content: "";
+}
+
+/*
+ * The one Save on a screen, so it is the strongest thing at the foot: the admin accent, 40px tall
+ * (Michael, 2026-11-23: the 28px dark button got lost). Disabled, it steps back to the track gray.
+ */
+.jb-unsaved__save.components-button,
+.jb-unsaved__save {
+	height: 40px;
+	margin-inline-start: auto;
+	padding: 0 22px;
+	border-radius: 6px;
+	background: var( --jb-acc );
+	color: #fff;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.jb-unsaved__save.components-button:not( :disabled ):hover {
+	background: var( --jb-acc-ink );
+	color: #fff;
+}
+
+.jb-unsaved__save.components-button:disabled {
+	background: var( --jb-track );
+	color: var( --jb-text-3 );
+	opacity: 1;
+}
+
+.jb-unsaved.is-saved {
+	animation: jb-unsaved-fade 1.6s ease-out forwards;
+}
+
+@keyframes jb-unsaved-fade {
+	70% {
+		opacity: 1;
+	}
+
+	to {
+		opacity: 0;
+	}
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+
+	.jb-unsaved.is-saved {
+		animation: none;
+	}
+}
+
+/* --- R12 · Pro teaser -------------------------------------------------------------------- */
+
+.jb-pro-teaser {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	padding: 12px 16px;
+	border-top: 1px solid var( --jb-divider );
+	color: var( --jb-text-2 );
+	font-size: 12px;
+	line-height: 1.45;
+}
+
+.jb-pro-badge {
+	flex: none;
+	padding: 1px 5px;
+	border-radius: 3px;
+	background: #1e1e1e;
+	color: #fff;
+	font-size: 9px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+}
+
+/* ================================================================================
+ * §6 · The inspector shell
+ * ================================================================================ */
+
+/* 1. Core's block card is replaced by the shell's own header block while the shell is mounted. */
+.block-editor-block-inspector[ data-jb-tab ] .block-editor-block-card {
+	display: none;
+}
+
+/* 2. Breadcrumb: one line, at most three parents, "…" for the rest. */
+.jb-inspector__trail {
+	display: flex;
+	flex-wrap: nowrap;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+	padding: 0 16px 10px;
+	overflow: hidden;
+	color: var( --jb-text-3 );
+	font-size: 11px;
+	white-space: nowrap;
+}
+
+.jb-inspector__trail .jb-inspector__ancestor.components-button {
+	flex: 0 1 auto;
+	min-width: 0;
+	max-width: 96px;
+	height: auto;
+	padding: 0;
+	overflow: hidden;
+	color: var( --jb-text-3 );
+	font-size: 11px;
+	text-decoration: none;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	display: block;
+}
+
+.jb-inspector__trail .jb-inspector__ancestor.components-button:hover {
+	color: var( --jb-acc-ink );
+	text-decoration: underline;
+}
+
+.jb-inspector__trail .jb-inspector__ancestor.is-current {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	color: var( --jb-text-2 );
+	text-overflow: ellipsis;
+}
+
+.jb-inspector__crumb-sep {
+	flex: none;
+	color: var( --jb-inherit );
+}
+
+.jb-inspector__more.components-button {
+	flex: none;
+	height: 18px;
+	min-width: 0;
+	padding: 0 4px;
+	border-radius: 4px;
+	color: var( --jb-text-2 );
+	font-size: 11px;
+}
+
+.jb-inspector__more.components-button:hover {
+	background: var( --jb-track );
+}
+
+/* Find expands into a field across the strip; screen size stays put. */
+.jb-inspector__search {
+	flex: 1;
+	min-width: 0;
+}
+
+.jb-inspector__search .components-input-control__container {
+	min-height: 30px;
+}
+
+.jb-inspector__search input {
+	height: 30px;
+	min-height: 30px;
+	font-size: 13px;
+}
+
+/* No banners when off Desktop or off Initial (R13): the selected buttons and the canvas say it. */
+.jb-inspector__banner {
+	display: none;
+}
+
+/* 5. Sections. Find's empty state. */
+.jb-inspector__body.is-tinted {
+	background: #fff;
+}
+
+.jb-inspector__footer {
+	padding: 10px 16px;
+	border-top: 1px solid var( --jb-divider );
+	background: #fff;
+	color: var( --jb-text-2 );
+	font-size: 12px;
+}
+
+/* State behavior: settings that can't vary by state collapse to one grey row. */
+.jb-same-every-state {
+	display: flex;
+	gap: 8px;
+	align-items: baseline;
+	min-height: 48px;
+	padding: 14px 16px;
+	border-bottom: 1px solid var( --jb-divider );
+	background: #f6f7f7;
+	color: var( --jb-text-3 );
+	font-size: 12px;
+	line-height: 1.45;
+	box-sizing: border-box;
+}
+
+.jb-same-every-state strong {
+	flex: none;
+	color: var( --jb-text-2 );
+	font-weight: 600;
+}
+
+/* Pro teaser at the foot of a free block. */
+.jb-inspector .jb-pro-teaser {
+	border-top: 1px solid var( --jb-divider );
+}
+
+/* Find: an icon until used, a field across the strip once focused or holding text. */
+.jb-inspector__find-wrap {
+	position: relative;
+	display: flex;
+	flex: 0 0 30px;
+	align-items: center;
+	width: 30px;
+	margin-inline-start: auto;
+	transition: flex-basis 120ms ease-out;
+}
+
+.jb-inspector__find-wrap.is-open {
+	flex: 1 1 auto;
+	width: auto;
+	min-width: 0;
+}
+
+.jb-inspector__find-icon {
+	position: absolute;
+	inset-inline-start: 7px;
+	z-index: 1;
+	display: flex;
+	color: var( --jb-text-2 );
+	pointer-events: none;
+}
+
+.jb-inspector__find-wrap .jb-inspector__search,
+.jb-inspector__find-wrap .jb-inspector__search.components-base-control {
+	width: 100%;
+	/* A core bottom margin centred the margin box, lifting the field 8px above its icon and clear button. */
+	margin: 0;
+}
+
+.jb-inspector__find-wrap .components-input-control__container {
+	background: transparent;
+}
+
+.jb-inspector__find-wrap:not( .is-open ) .components-input-control__container:hover {
+	background: var( --jb-track );
+}
+
+.jb-inspector__find-wrap .jb-inspector__search input.components-text-control__input,
+.jb-inspector__find-wrap .jb-inspector__search input {
+	padding-inline: 28px 8px;
+	border: 0;
+	background: transparent;
+	cursor: pointer;
+}
+
+.jb-inspector__find-wrap.is-open .jb-inspector__search input {
+	background: var( --jb-track );
+	cursor: text;
+}
+
+.jb-inspector__find-wrap:not( .is-open ) .jb-inspector__search input::placeholder {
+	color: transparent;
+}
+
+.jb-inspector__find-clear.components-button {
+	position: absolute;
+	inset-inline-end: 2px;
+	min-width: 24px;
+	height: 24px;
+	padding: 0;
+	justify-content: center;
+	color: var( --jb-text-2 );
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+
+	.jb-inspector__find-wrap {
+		transition: none;
+	}
+}
+
+/* The hub's unsaved bar: absent on a clean load, collapses after its post-save fade. */
+.jb-unsaved.is-idle {
+	display: none;
+}
+
+.jb-unsaved.is-saved {
+	overflow: hidden;
+	animation: jb-unsaved-collapse 1.8s ease-out forwards;
+}
+
+@keyframes jb-unsaved-collapse {
+	60% {
+		max-height: 48px;
+		opacity: 1;
+	}
+
+	to {
+		max-height: 0;
+		min-height: 0;
+		padding-block: 0;
+		border-bottom-width: 0;
+		opacity: 0;
+	}
+}
+
+/* The kit's tokens must win inside the hub, which declares older values of its own. */
+body .jumpblocks-hub {
+	--jb-accent: var( --jb-acc );
+	--jb-accent-text: var( --jb-acc-ink );
+	--jb-accent-soft: var( --jb-acc-tint );
+	--jb-ink: var( --jb-text );
+	--jb-slate: var( --jb-text-2 );
+	--jb-mute-text: var( --jb-text-3 );
+	--jb-hairline: var( --jb-line );
+	--jb-sunken: var( --jb-track );
+}
+
+/* Hub A3: section list · Design panel · preview. The panel sits next to the list. */
+body .jumpblocks-hub {
+	grid-template-columns: var( --jb-hub-rail ) var( --jb-hub-panel ) minmax( 0, 1fr );
+}
+
+body .jumpblocks-hub > .jumpblocks-hub__sidebar {
+	grid-row: 1;
+	grid-column: 2;
+	border-inline: 1px solid var( --jb-divider );
+}
+
+body .jumpblocks-hub > main {
+	grid-row: 1;
+	grid-column: 3;
+}
+
+/* Color picker footer: Clear (destructive) and Done. */
+.jb-color-picker-panel__footer {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	margin-top: 12px;
+	padding-top: 10px;
+	border-top: 1px solid var( --jb-divider );
+}
+
+.jb-color-picker-panel .components-circular-option-picker__swatches {
+	display: grid;
+	grid-template-columns: repeat( 5, 28px );
+	gap: 8px;
+}
+
+.jb-color-picker-panel .components-color-palette__custom-color-wrapper + *,
+.jb-color-picker-panel .components-dropdown + .components-flex {
+	margin-top: 8px;
+}
+
+/*
+ * Inside a row that already carries the label (block inspector or hub), the color control does not
+ * repeat it: chip first, then the chosen color's name.
+ */
+:is( .jb-row, .jumpblocks-hub__row ) .jb-color-control__row:not( .is-compact ) .jb-color-control__label {
+	display: none;
+}
+
+:is( .jb-row, .jumpblocks-hub__row ) .jb-color-control__row:not( .is-compact ) > .components-flex-block {
+	flex-direction: row;
+	justify-content: flex-start;
+}
+
+/* Saved is green; only unsaved carries the amber dot. */
+.jb-unsaved.is-saved::before {
+	background: #1e6b2f;
+}
+
+/* --- strip fit and pressed states (found in review screenshots) -------------------------- */
+
+/* Each crumb and its separator stay on one line; the trail never wraps. */
+.jb-inspector__crumb {
+	display: inline-flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: 2px;
+	min-width: 0;
+}
+
+.jb-inspector__trail {
+	padding-top: 2px;
+	background: transparent;
+}
+
+:is( .jb-inspector, .jb-kit ) .jb-responsive-control__breakpoint.components-button:is( .is-pressed, [ aria-pressed='true' ] ):is( :hover, :focus, :active ) {
+	background: #fff;
+	box-shadow: var( --jb-raise );
+	color: var( --jb-acc );
+}
+
+.jb-inspector__find-wrap {
+	flex-shrink: 0;
+}
+
+/*
+ * Kit icons are strokes. Core's Button paints any icon `fill: currentColor`, which turned the reset
+ * arrow and the toggle glyphs into solid blobs; parts meant to be filled carry their own `fill`.
+ */
+.components-button svg.jb-kit-icon,
+svg.jb-kit-icon {
+	fill: none;
+}
+
+/*
+ * One label per row (R6/R8). Core's segmented control draws its own uppercase label under the row's;
+ * it stays the control's accessible name, visually hidden.
+ */
+.jb-row .components-base-control__field:has( > .components-toggle-group-control ) > .components-base-control__label,
+.jb-row .components-base-control:has( .components-toggle-group-control ) .components-base-control__label {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset( 50% );
+	white-space: nowrap;
+}
+
+/* ================================================================================
+ * §6 · The inspector shell, revised (ADR-105): header block, tool row, icon tabs, state row
+ * ================================================================================ */
+
+/* The sidebar separates from the canvas. */
+.interface-interface-skeleton__sidebar:has( .jb-inspector ) {
+	border-inline-start-color: #d0d4da;
+}
+
+/* Header block: tinted from the admin color, never a hard-coded blue. No dividers inside it. */
+.jb-inspector__head {
+	padding: 22px 12px 12px 16px;
+	border-bottom: 1px solid color-mix( in srgb, var( --jb-acc ) 22%, #fff );
+	background: color-mix( in srgb, var( --jb-acc ) 12%, #fff );
+	box-shadow: inset 1px 0 0 color-mix( in srgb, var( --jb-acc ) 35%, #fff );
+}
+
+/* 1 · Breadcrumbs: parents in the admin color, the current block bold. */
+.jb-inspector__head .jb-inspector__trail {
+	margin: 0 0 6px;
+	padding: 0;
+	color: var( --jb-text-2 );
+}
+
+.jb-inspector__head .jb-inspector__trail .jb-inspector__ancestor.components-button {
+	color: var( --jb-acc-ink );
+}
+
+.jb-inspector__head .jb-inspector__trail .jb-inspector__ancestor.is-current {
+	color: var( --jb-text );
+	font-weight: 600;
+}
+
+.jb-inspector__head .jb-inspector__crumb-sep {
+	padding: 0 2px;
+	color: var( --jb-text-3 );
+}
+
+.jb-inspector__head .jb-inspector__more.components-button:hover {
+	background: rgba( 255, 255, 255, 0.7 );
+}
+
+/* 2 · Block name: icon 28px in the admin color, name 21px. Outranks the sidebar's own `h2` rule. */
+.jb-inspector h2.jb-inspector__name {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	color: var( --jb-text );
+	font-size: 21px;
+	font-weight: 600;
+	line-height: 1.2;
+}
+
+.jb-inspector__name-icon {
+	display: flex;
+	flex: none;
+	color: var( --jb-acc );
+}
+
+.jb-inspector__name-icon .block-editor-block-icon,
+.jb-inspector__name-icon .block-editor-block-icon svg {
+	max-width: none;
+	max-height: none;
+	width: 28px;
+	height: 28px;
+	color: inherit;
+	fill: currentColor;
+}
+
+.jb-inspector__name-text {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* 3 · Tool row: screen size · Expand all · Find. */
+.jb-inspector__tools {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 32px;
+	padding-top: 12px;
+}
+
+.jb-inspector__tools .jb-responsive-control__breakpoints {
+	flex: none;
+	background: color-mix( in srgb, var( --jb-acc ) 10%, transparent );
+}
+
+.jb-inspector .jb-inspector__toggle-all.components-button {
+	height: 32px;
+	margin-inline-start: auto;
+	padding: 0 6px;
+	color: var( --jb-acc-ink );
+	font-size: 12px;
+	text-decoration: none;
+}
+
+.jb-inspector .jb-inspector__toggle-all.components-button:hover {
+	text-decoration: underline;
+}
+
+.jb-inspector__tools .jb-inspector__find-wrap {
+	flex: 0 0 32px;
+	width: 32px;
+	height: 32px;
+	margin-inline-start: auto;
+}
+
+.jb-inspector__tools .jb-inspector__toggle-all + .jb-inspector__find-wrap {
+	margin-inline-start: 0;
+}
+
+.jb-inspector__tools .jb-inspector__find-wrap.is-open {
+	flex: 1 1 auto;
+	width: auto;
+}
+
+.jb-inspector__tools .jb-inspector__search input,
+.jb-inspector__tools .jb-inspector__search .components-input-control__container {
+	height: 32px;
+	min-height: 32px;
+}
+
+.jb-inspector__tools .jb-inspector__find-icon {
+	inset-inline-start: 8px;
+}
+
+.jb-inspector__tools .jb-inspector__find-wrap:not( .is-open ) .components-input-control__container:hover {
+	background: rgba( 255, 255, 255, 0.6 );
+}
+
+/* The open field is white on the tinted header. */
+.jb-inspector__tools .jb-inspector__find-wrap.is-open .jb-inspector__search input {
+	padding-inline-end: 30px;
+	border-radius: 6px;
+	background: #fff;
+	box-shadow: 0 0 0 1px color-mix( in srgb, var( --jb-acc ) 30%, #fff );
+}
+
+.jb-inspector__tools .jb-inspector__find-clear.components-button {
+	inset-inline-end: 4px;
+}
+
+/* Tabs: icon over label, equal columns, the active one solid admin color. */
+.jb-inspector .jb-inspector__tabs {
+	display: grid;
+	grid-auto-columns: minmax( 0, 1fr );
+	grid-auto-flow: column;
+	padding: 0;
+	overflow: visible;
+	border-bottom: 1px solid var( --jb-divider );
+	background: #fff;
+}
+
+.jb-inspector .jb-tab.components-button {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	height: auto;
+	min-width: 0;
+	padding: 14px 2px 13px;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	color: var( --jb-text-2 );
+	font-size: 12px;
+	font-weight: 400;
+}
+
+.jb-inspector .jb-tab.components-button:hover:not( .is-active ) {
+	background: var( --jb-track );
+	color: var( --jb-text );
+}
+
+.jb-inspector .jb-tab.components-button.is-active,
+.jb-inspector .jb-tab.components-button.is-active:is( :hover, :focus ) {
+	background: var( --jb-acc );
+	box-shadow: none;
+	color: #fff;
+	font-weight: 600;
+}
+
+.jb-tab__icon {
+	position: relative;
+	display: flex;
+}
+
+.jb-tab__label {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* In Use: always last, set apart — grey ground, divider, count badge. */
+.jb-inspector .jb-tab.components-button[ data-tab='inuse' ] {
+	border-inline-start: 1px solid var( --jb-divider );
+	background: #f6f7f7;
+}
+
+.jb-inspector .jb-tab.components-button[ data-tab='inuse' ].is-active {
+	background: var( --jb-acc );
+}
+
+.jb-inspector .jb-tab__count {
+	position: absolute;
+	inset-block-start: -7px;
+	inset-inline-start: 13px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 16px;
+	height: 16px;
+	padding: 0 4px;
+	border: 0;
+	border-radius: 8px;
+	background: var( --jb-acc );
+	color: #fff;
+	font-size: 10px;
+	font-weight: 600;
+	box-sizing: border-box;
+}
+
+.jb-inspector .jb-tab.is-active .jb-tab__count {
+	background: #fff;
+	color: var( --jb-acc-ink );
+}
+
+/* State row: Styles tab only, under the tabs — preview, then a full-width icon + label track. */
+.jb-inspector__state {
+	border-bottom: 1px solid var( --jb-divider );
+}
+
+.jb-inspector__state-row {
+	padding: 12px;
+}
+
+.jb-inspector__state-row .jb-state-switcher,
+.jb-inspector__state-row .jb-ui-state-track {
+	width: 100%;
+}
+
+/* Section names are extra bold (R8). */
+.jb-section__title {
+	font-weight: 800;
+}
+
+/* Crumbs share the line and truncate evenly; the current block gives way last. */
+.jb-inspector__head .jb-inspector__trail .jb-inspector__ancestor.components-button {
+	max-width: none;
+}
+
+.jb-inspector__head .jb-inspector__trail .jb-inspector__ancestor.is-current {
+	flex-shrink: 0.4;
+}
+
+/* A focus ring that reads on the solid active tab. */
+.jb-inspector .jb-tab.components-button.is-active:focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: -4px;
+}
+
+/* ================================================================================
+ * The Styles hub, carried over from the block inspector (ADR-105). The hub is the inspector's
+ * site-wide twin, so the same parts look the same: header block, section headers, solid
+ * selection, pick-one tracks, chip-first color rows, admin-color counts.
+ * ================================================================================ */
+
+/* Panel head = the inspector's header block. */
+body .jumpblocks-hub .jumpblocks-hub__panel-head {
+	gap: 8px;
+	padding: 22px 12px 14px 16px;
+	border-bottom: 1px solid color-mix( in srgb, var( --jb-acc ) 22%, #fff );
+	background: color-mix( in srgb, var( --jb-acc ) 12%, #fff );
+}
+
+body .jumpblocks-hub .jumpblocks-hub__panel-title {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	color: var( --jb-text );
+	font-size: 21px;
+	font-weight: 600;
+	line-height: 1.2;
+}
+
+body .jumpblocks-hub .jumpblocks-hub__panel-icon {
+	flex: none;
+	fill: var( --jb-acc );
+}
+
+body .jumpblocks-hub .jumpblocks-hub__panel-meta {
+	color: var( --jb-text-2 );
+	font-size: 12px;
+}
+
+/* Group headers = section headers (R8): 48px, extra bold, admin-color count, 3px rail when open. */
+body .jumpblocks-hub .jumpblocks-hub__group-header {
+	min-height: 48px;
+	padding: 0 16px;
+	border-left: 0;
+	border-bottom: 1px solid var( --jb-divider );
+	background: #fff;
+}
+
+body .jumpblocks-hub .jumpblocks-hub__group-header[ aria-expanded='true' ] {
+	box-shadow: inset 3px 0 0 var( --jb-acc );
+}
+
+body .jumpblocks-hub .jumpblocks-hub__group-title {
+	font-size: 13px;
+	font-weight: 800;
+	letter-spacing: 0;
+}
+
+body .jumpblocks-hub .jumpblocks-hub__group-count {
+	color: var( --jb-acc-ink );
+	font-size: 12px;
+}
+
+body .jumpblocks-hub .jumpblocks-hub__group-body {
+	border-left: 0;
+	box-shadow: inset 3px 0 0 var( --jb-acc );
+}
+
+/* Rail: the selected section is solid admin color, like the active tab. */
+body .jumpblocks-hub .jumpblocks-hub__nav.components-button {
+	min-height: 36px;
+	border-radius: 6px;
+	color: var( --jb-text-2 );
+}
+
+body .jumpblocks-hub .jumpblocks-hub__nav.components-button:hover:not( .is-active ) {
+	background: var( --jb-track );
+	color: var( --jb-text );
+}
+
+body .jumpblocks-hub .jumpblocks-hub__nav.components-button.is-active,
+body .jumpblocks-hub .jumpblocks-hub__nav.components-button.is-active:is( :hover, :focus ) {
+	border-left: 0;
+	background: var( --jb-acc );
+	color: #fff;
+	font-weight: 600;
+}
+
+body .jumpblocks-hub .jumpblocks-hub__nav.is-active .jumpblocks-hub__mark {
+	fill: currentcolor;
+	color: #fff;
+}
+
+body .jumpblocks-hub .jumpblocks-hub__nav.components-button.is-active:focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: -4px;
+}
+
+/* In use is set apart, as the In Use tab is: grey ground, then a divider below it. */
+body .jumpblocks-hub .jumpblocks-hub__sections > li:first-child .jumpblocks-hub__nav:not( .is-active ) {
+	background: #f6f7f7;
+}
+
+/* Counts are admin color, never amber — amber is the unsaved bar's alone. */
+body .jumpblocks-hub .jumpblocks-hub__badge,
+body .jumpblocks-hub .jumpblocks-hub__count.is-set {
+	min-width: 16px;
+	padding: 0 5px;
+	border: 0;
+	border-radius: 8px;
+	background: var( --jb-acc );
+	color: #fff;
+	font-size: 10px;
+	line-height: 16px;
+	text-align: center;
+}
+
+body .jumpblocks-hub .jumpblocks-hub__nav.is-active :is( .jumpblocks-hub__badge, .jumpblocks-hub__count ) {
+	background: #fff;
+	color: var( --jb-acc-ink );
+}
+
+body .jumpblocks-hub .jumpblocks-hub__nav.is-active .jumpblocks-hub__count:not( .is-set ) {
+	background: transparent;
+	color: #fff;
+}
+
+/* Scope tracks (Type, State) = pick-one tracks (R1) with a plain label (R7: no uppercase captions). */
+body .jumpblocks-hub .jumpblocks-hub__scope {
+	padding: 12px;
+	border-bottom: 1px solid var( --jb-divider );
+	background: #fff;
+}
+
+body .jumpblocks-hub .jumpblocks-hub__scope-label {
+	margin-block-end: 6px;
+	color: var( --jb-text );
+	font-size: 13px;
+	font-weight: 400;
+	letter-spacing: 0;
+	text-transform: none;
+}
+
+body .jumpblocks-hub .jumpblocks-hub__scope-track {
+	gap: 2px;
+	padding: 2px;
+	border: 0;
+	border-radius: 6px;
+	background: var( --jb-track );
+}
+
+body .jumpblocks-hub .jumpblocks-hub__segment.components-button {
+	height: 30px;
+	padding: 0 4px;
+	border-radius: 4px;
+	color: var( --jb-text-2 );
+	font-size: 12px;
+	font-weight: 400;
+}
+
+body .jumpblocks-hub .jumpblocks-hub__segment.components-button.is-on,
+body .jumpblocks-hub .jumpblocks-hub__segment.components-button.is-on:is( :hover, :focus ) {
+	background: #fff;
+	box-shadow: var( --jb-raise );
+	color: var( --jb-text );
+	font-weight: 600;
+}
+
+body .jumpblocks-hub .jumpblocks-hub__segment-dot {
+	top: 3px;
+	right: 3px;
+	left: auto;
+	width: 5px;
+	height: 5px;
+	margin: 0;
+	background: var( --jb-acc );
+}
+
+/* Rows: 13px labels, as the inspector's label rows. */
+body .jumpblocks-hub .jumpblocks-hub__row-label,
+body .jumpblocks-hub .jumpblocks-hub__row-label--editable {
+	color: var( --jb-text );
+	font-size: 13px;
+	font-weight: 400;
+}
+
+/*
+ * Color rows are chip rows (R5): dot, chip and its color name, then the label right-aligned, reset
+ * last. The row's trail is flattened so its chip and its reset can sit at either end of the label.
+ */
+body .jumpblocks-hub .jumpblocks-hub__row-header:has( .jb-color-control__row ) {
+	gap: 10px;
+	min-height: 38px;
+}
+
+body .jumpblocks-hub .jumpblocks-hub__row-header:has( .jb-color-control__row ) .jumpblocks-hub__row-trail {
+	display: contents;
+}
+
+body .jumpblocks-hub .jumpblocks-hub__row-trail > :has( .jb-color-control__row ) {
+	order: 1;
+}
+
+body .jumpblocks-hub .jumpblocks-hub__row-header:has( .jb-color-control__row ) .jumpblocks-hub__row-label {
+	order: 2;
+	text-align: right;
+}
+
+body .jumpblocks-hub .jumpblocks-hub__row-header:has( .jb-color-control__row ) .jumpblocks-hub__reset {
+	order: 3;
+}
+
+body .jumpblocks-hub .jumpblocks-hub__row-header .jb-color-control__row.is-compact {
+	flex-direction: row-reverse;
+	justify-content: flex-end;
+}
+
+body .jumpblocks-hub .jumpblocks-hub__row-header .jb-color-control__swatch.components-button {
+	width: 30px;
+	min-width: 30px;
+	height: 30px;
+	padding: 0;
+	border-radius: 8px;
+	overflow: hidden;
+}
+
+body .jumpblocks-hub .jumpblocks-hub__row-header .jb-color-control__swatch .component-color-indicator {
+	width: 100%;
+	height: 100%;
+	border-radius: 8px;
+}
+
+/* The page title is a frame title: Space Grotesk, as the frame draws them. */
+body .jumpblocks-hub .jumpblocks-hub__title {
+	font-family: "JB Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	font-weight: 700;
+}
+
+/*
+ * The open section's rail, drawn once (R8). Header and body each used to draw their own, and the body
+ * also kept an older 2px border, so the two halves differed in width and broke at the join. One 3px
+ * line now runs the open section's full height, over both.
+ */
+:is( .jb-inspector, .jumpblocks-hub ) .jb-section__header.is-open,
+:is( .jb-inspector, .jumpblocks-hub ) .jb-section__body,
+body .jumpblocks-hub .jumpblocks-hub__group-header[ aria-expanded='true' ],
+body .jumpblocks-hub .jumpblocks-hub__group-body {
+	border-inline-start: 0;
+	box-shadow: none;
+}
+
+.jb-section,
+body .jumpblocks-hub .jumpblocks-hub__group {
+	position: relative;
+}
+
+.jb-section:has( > .jb-section__header.is-open )::before,
+body .jumpblocks-hub .jumpblocks-hub__group:has( > [ aria-expanded='true' ] )::before {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: 0;
+	z-index: 1;
+	width: 3px;
+	background: var( --jb-acc );
+	content: "";
+	pointer-events: none;
+}
+
+/* ================================================================================
+ * Gradient (ADR-106): live bar with stop handles, one chip row per stop, angle field.
+ * ================================================================================ */
+
+/* A chip row (R5) draws its own label after the chip: the control fills the row up to the reset. */
+.jb-row__header.is-label-in-body .jb-row__trail {
+	flex: 1;
+	min-width: 0;
+	margin-inline-start: 0;
+}
+
+.jb-row__header.is-label-in-body .jb-row__trail > .jb-color-control__row,
+.jb-row__header.is-label-in-body .jb-row__trail > :has( .jb-color-control__row ) {
+	flex: 1;
+	min-width: 0;
+}
+
+.jb-row .jb-row__header.is-label-in-body .jb-color-control__row:not( .is-compact ) .jb-color-control__label {
+	display: inline;
+	white-space: nowrap;
+}
+
+.jb-gradient {
+	padding: 4px 0;
+}
+
+/* Inset by half a handle, so a stop at 0% or 100% sits on the bar's end, not past it. */
+.jb-gradient__bar {
+	position: relative;
+	height: 28px;
+	margin: 0 9px;
+}
+
+.jb-gradient__track {
+	position: absolute;
+	inset: 0 -9px;
+	display: block;
+	width: auto;
+	padding: 0;
+	border: 0;
+	border-radius: 14px;
+	background:
+		var( --jb-gradient-fill ),
+		repeating-conic-gradient( #e2e5ea 0% 25%, #fff 0% 50% ) 0 0 / 10px 10px;
+	box-shadow: inset 0 0 0 1px rgba( 0, 0, 0, 0.08 );
+}
+
+button.jb-gradient__track {
+	cursor: copy;
+}
+
+button.jb-gradient__track:focus-visible {
+	outline: 2px solid var( --jb-acc );
+	outline-offset: 2px;
+}
+
+.jb-gradient__stop {
+	position: absolute;
+	top: 50%;
+	z-index: 1;
+	width: 18px;
+	height: 18px;
+	margin: -9px 0 0 -9px;
+	border-radius: 50%;
+	background: var( --jb-stop-color );
+	box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba( 0, 0, 0, 0.22 ), 0 1px 3px rgba( 0, 0, 0, 0.3 );
+	cursor: grab;
+	touch-action: none;
+}
+
+.jb-gradient__stop:active {
+	cursor: grabbing;
+}
+
+.jb-gradient__stop.is-fixed {
+	cursor: default;
+}
+
+.jb-gradient__stop:focus-visible {
+	outline: 0;
+	box-shadow: 0 0 0 2px #fff, 0 0 0 4px var( --jb-acc ), 0 1px 3px rgba( 0, 0, 0, 0.3 );
+}
+
+/* Angle: a 132px number field, the degree sign in the accent's darker step like any unit. */
+.jb-gradient__angle {
+	width: 132px;
+}
+
+.jb-gradient__unit {
+	padding-inline-end: 8px;
+	color: var( --jb-acc-ink );
+	font-size: 12px;
+}
+
+/* Chip, then the color's name; the stop's label right-aligned (R5). */
+.jb-row .jb-row__header.is-label-in-body .jb-color-control__row:not( .is-compact ) > :last-child {
+	display: flex;
+	flex: 1;
+	flex-direction: row-reverse;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	min-width: 0;
+}
+
+/* An unset stop is the empty chip: checkerboard with the red diagonal. */
+.jb-gradient__stop.is-unset {
+	background:
+		linear-gradient( to top right, transparent calc( 50% - 0.75px ), #d63638 calc( 50% - 0.75px ) calc( 50% + 0.75px ), transparent calc( 50% + 0.75px ) ),
+		repeating-conic-gradient( #e2e5ea 0% 25%, #fff 0% 50% ) 0 0 / 6px 6px;
+}
+
+.jb-gradient__stop.is-open {
+	box-shadow: 0 0 0 2px #fff, 0 0 0 4px var( --jb-acc ), 0 1px 3px rgba( 0, 0, 0, 0.3 );
+}
+
+/* A stop's row: its color name, then its label right-aligned (the handle is its swatch). */
+.jb-gradient__stop-row {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	min-width: 0;
+	min-height: 28px;
+}
+
+.jb-gradient__stop-name {
+	overflow: hidden;
+	color: var( --jb-text-2 );
+	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.jb-gradient__stop-name.is-unset {
+	color: var( --jb-text-3 );
+}
+
+.jb-gradient__stop-label {
+	flex: none;
+	color: var( --jb-text );
+	font-size: 13px;
+}
+
+/*
+ * The open section's header draws its own stretch of the rail over the section's (tones below).
+ */
+.jb-section__header.is-open,
+body .jumpblocks-hub .jumpblocks-hub__group-header[ aria-expanded='true' ] {
+	position: relative;
+}
+
+.jb-section__header.is-open::before,
+body .jumpblocks-hub .jumpblocks-hub__group-header[ aria-expanded='true' ]::before {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: 0;
+	z-index: 2;
+	width: 3px;
+	background: var( --jb-acc-ink );
+	content: "";
+	pointer-events: none;
+}
+
+/* Angle (ADR-106): a dial with the value in its center, then eight directions as a pick-one track. */
+.jb-angle {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.jb-angle__dial {
+	position: relative;
+	flex: none;
+	width: 56px;
+	height: 56px;
+	border-radius: 50%;
+	background: var( --jb-track );
+	box-shadow: inset 0 0 0 1px var( --jb-line );
+	cursor: grab;
+	touch-action: none;
+}
+
+.jb-angle__dial:active {
+	cursor: grabbing;
+}
+
+.jb-angle__dial:focus-visible {
+	outline: 2px solid var( --jb-acc );
+	outline-offset: 2px;
+}
+
+/* The knob rides the rim, pointing the way the gradient runs. */
+.jb-angle__knob {
+	position: absolute;
+	inset: 0;
+	transform: rotate( var( --jb-angle ) );
+}
+
+.jb-angle__knob::before {
+	position: absolute;
+	inset-block-start: 4px;
+	inset-inline-start: 50%;
+	width: 10px;
+	height: 10px;
+	margin-inline-start: -5px;
+	border-radius: 50%;
+	background: var( --jb-acc );
+	box-shadow: 0 0 0 2px #fff;
+	content: "";
+}
+
+.jb-angle__dial.is-unset .jb-angle__knob::before {
+	background: var( --jb-inherit );
+}
+
+.jb-angle__value {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var( --jb-text );
+	font-size: 12px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	pointer-events: none;
+}
+
+.jb-angle__dial.is-unset .jb-angle__value {
+	color: var( --jb-inherit );
+	font-weight: 500;
+}
+
+.jb-angle__directions {
+	display: grid;
+	flex: 1;
+	grid-template-columns: repeat( 4, minmax( 0, 1fr ) );
+	gap: 2px;
+	padding: 2px;
+	border-radius: 6px;
+	background: var( --jb-track );
+}
+
+.jb-inspector .jb-angle__direction.components-button,
+.jb-angle__direction.components-button {
+	justify-content: center;
+	min-width: 0;
+	height: 26px;
+	padding: 0;
+	border-radius: 4px;
+	color: var( --jb-text-2 );
+}
+
+.jb-angle__direction.components-button:hover {
+	background: rgba( 255, 255, 255, 0.6 );
+	color: var( --jb-text );
+}
+
+.jb-inspector .jb-angle__direction.components-button:is( [ aria-pressed='true' ], .is-pressed ),
+.jb-inspector .jb-angle__direction.components-button:is( [ aria-pressed='true' ], .is-pressed ):is( :hover, :focus ),
+.jb-angle__direction.components-button:is( [ aria-pressed='true' ], .is-pressed ) {
+	background: #fff;
+	box-shadow: var( --jb-raise );
+	color: var( --jb-acc );
+}
+
+/*
+ * A track is its items plus 2px (R1): 30px items in a 34px ground. Core's 40px-tall control gave
+ * the ground a fixed height and its option wrappers 36px, so the items floated in uneven grey.
+ */
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-toggle-group-control {
+	height: auto;
+	min-height: 34px;
+}
+
+:is( .jb-inspector, .jumpblocks-hub, .jb-kit ) .components-toggle-group-control > div:has( > .components-toggle-group-control-option-base ) {
+	display: flex;
+	flex: 1 1 0;
+	height: auto;
+	min-width: 0;
+}
+
+/*
+ * The rail's two tones (Michael, 2026-11-15): the header in the full admin color, the settings below
+ * it in a 60% tint, so the heading reads apart from what it holds.
+ */
+.jb-section__header.is-open::before,
+body .jumpblocks-hub .jumpblocks-hub__group-header[ aria-expanded='true' ]::before {
+	background: var( --jb-acc );
+}
+
+.jb-section:has( > .jb-section__header.is-open )::before,
+body .jumpblocks-hub .jumpblocks-hub__group:has( > [ aria-expanded='true' ] )::before {
+	background: color-mix( in srgb, var( --jb-acc ) 60%, #fff );
+}
+
+
+/* ================================================================================
+ * Mode tracks (R2 amended, 2026-11-15) and the reserved reset slot (§2)
+ * ================================================================================ */
+
+/* Two options, both shown; the selected one raised. Two tracks on a row sit 6px apart. */
+.jb-mode-track {
+	display: flex;
+	flex: none;
+	padding: 2px;
+	border-radius: 6px;
+	background: var( --jb-track );
+}
+
+.jb-mode-track + .jb-mode-track {
+	margin-inline-start: 6px;
+}
+
+.jb-inspector .jb-mode-track__option.components-button,
+.jb-mode-track__option.components-button {
+	justify-content: center;
+	width: 26px;
+	min-width: 26px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	box-shadow: none;
+	color: #8c8f94;
+}
+
+.jb-mode-track__option.components-button:hover:not( .is-on ) {
+	color: var( --jb-text );
+}
+
+.jb-inspector .jb-mode-track__option.components-button.is-on,
+.jb-inspector .jb-mode-track__option.components-button.is-on:is( :hover, :focus ),
+.jb-mode-track__option.components-button.is-on {
+	background: #fff;
+	box-shadow: var( --jb-raise );
+	color: var( --jb-acc );
+}
+
+/* The reset slot is always there on a row with tracks, so the tracks never move. */
+.jb-row__reset-slot {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	margin-inline-end: 2px;
+}
+
+.jb-row__reset-slot > .jb-row__reset {
+	margin: 0;
+}
+
+.jb-row__header .jb-row__label {
+	white-space: nowrap;
+}
+
+/* ================================================================================
+ * Border, per side (ADR-108): four compound rows, each with its side mark
+ * ================================================================================ */
+
+.jb-border-sides {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.jb-border-side {
+	display: grid;
+	/* 38px rather than the board's 34: BOTTOM at 9px uppercase is wider than 34. */
+	grid-template-columns: 38px minmax( 0, 1fr );
+	align-items: center;
+	gap: 6px;
+}
+
+.jb-border-side__mark {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 1px;
+	color: var( --jb-inherit );
+}
+
+.jb-border-side__mark.is-on {
+	color: var( --jb-acc );
+}
+
+/* R7: a cell label. */
+.jb-border-side__name {
+	white-space: nowrap;
+	color: var( --jb-text-3 );
+	font-size: 9px;
+	font-weight: 500;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+/* Width is always px: the unit is shown, not offered. */
+.jb-border__unit.is-static {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var( --jb-text-3 );
+	font-size: 11px;
+	cursor: default;
+}
+
+/* ================================================================================
+ * Mode tracks on every row (UI rules §1–§2, 2026-11-16)
+ * ================================================================================ */
+
+/* The tools slot holds a row's tracks; two tracks sit 6px apart. */
+.jb-row__tools {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+}
+
+.jb-row__tools:empty {
+	display: none;
+}
+
+.jb-row__tools .jb-mode-track + .jb-mode-track {
+	margin-inline-start: 0;
+}
+
+/*
+ * Reset sits in a reserved slot before the tracks, so the tracks never move. On a row with no
+ * tracks there is nothing to hold still: the slot goes to the far right and collapses when empty.
+ */
+.jb-row__trail:not( :has( .jb-mode-track ) ) > .jb-row__reset-slot {
+	order: 99;
+	width: auto;
+	margin-inline-end: 0;
+}
+
+.jb-row__trail:not( :has( .jb-mode-track ) ) > .jb-row__reset-slot:empty {
+	display: none;
+}
+
+/* A long label never wraps; the tracks drop to their own line, right-aligned, instead (§1). */
+.jb-row__header:has( .jb-mode-track ) {
+	flex-wrap: wrap;
+	row-gap: 6px;
+}
+
+.jb-row__header:has( .jb-mode-track ) > .jb-row__trail {
+	margin-inline-start: auto;
+}
+
+/* The size steps no longer carry a mode button beside them: the track is on the label row. */
+.jb-token-control__row > .jb-mode-track {
+	flex: none;
+}
+
+/* The section header's focus ring sits inside the header, so it never touches the first row. */
+:is( .jb-inspector, .jumpblocks-hub ) .jb-section__header:focus-visible {
+	outline: 2px solid var( --jb-accent );
+	outline-offset: -2px;
+}

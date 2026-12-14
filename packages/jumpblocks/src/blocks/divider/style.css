@@ -1,0 +1,276 @@
+/**
+ * Divider+. ADR-035.
+ *
+ * The block is a flex row whose only job is to be a certain height and to place a line inside it.
+ * Everything a designer sets arrives as a custom property, so the editor mirrors the whole block by
+ * setting the same properties inline rather than by keeping a second stylesheet in step.
+ */
+
+.jb-divider-block {
+	display: flex;
+	max-width: var( --jb-divider-max-width, none ) !important;
+	min-height: var( --jb-divider-height, 60px );
+	align-items: center;
+
+	/*
+	 * Centred within whatever measure it was given, so `content` and `wide` sit where the Row above
+	 * them sits. `!important` on the max-width for the ADR-029 reason: a theme rule at (0,6,0) can
+	 * out-specify an instance class, and the width a designer chose has to win.
+	 */
+	margin-inline: auto;
+
+	/*
+	 * Block-axis margin with `!important`, read from a custom property (ADR-030).
+	 *
+	 * A theme's `.entry-content > * { margin-bottom: … }` is one class, ties with our instance
+	 * class, and wins on source order when we emit nothing at all. A divider is *about* the space
+	 * around it, so a theme quietly adding 30px underneath is the whole block being wrong.
+	 */
+	margin-block-start: var( --jb-divider-margin-bs, 0 ) !important;
+	margin-block-end: var( --jb-divider-margin-be, 0 ) !important;
+}
+
+/*
+ * A definite width, so the block survives a flex parent.
+ *
+ * `margin-inline: auto` above is what centres the divider inside its measure, and in normal flow an
+ * auto margin resolves against a width that is already 100% of the container. Inside a flex or grid
+ * parent — a Column, a Row cell, the header drawer — an auto cross-axis margin instead shrinks the
+ * item to its *content* width, and the content is an `<hr>` sized at a percentage of that same box.
+ * A percentage of a shrink-to-fit width resolves to zero, so the divider renders a line of zero
+ * length: present in the DOM, measurable, and invisible.
+ *
+ * Found by putting a rule under each item of a mega-menu list, which is a Column. Excluded for
+ * `full`, where the negative margins below need an auto width to grow past the container.
+ */
+.jb-divider-block:not( [ data-width='full' ] ) {
+	width: 100%;
+}
+
+/*
+ * Full width escapes the measure by pulling itself out to the viewport, exactly as the Row does — so
+ * a full-width divider under a full-width Row lines up rather than nearly lining up.
+ */
+.jb-divider-block[ data-width='full' ] {
+	max-width: none !important;
+	margin-inline: calc( 50% - 50vw + var( --jb-scrollbar, 0px ) / 2 ) !important;
+}
+
+/*
+ * Alignment is `justify-content`, because the line is a flex item and its width is a percentage of
+ * the block. Margins would work for `center` and fight the width everywhere else.
+ */
+.jb-divider-block[ data-align='start' ] {
+	justify-content: flex-start;
+}
+
+.jb-divider-block[ data-align='center' ] {
+	justify-content: center;
+}
+
+.jb-divider-block[ data-align='end' ] {
+	justify-content: flex-end;
+}
+
+/*
+ * The rule itself.
+ *
+ * `border-top` rather than `background`, because a border is what carries `dashed`, `dotted` and
+ * `double` for free — the three styles beyond solid are one CSS keyword each rather than three
+ * hand-drawn patterns. The browser's default `<hr>` border and margin are cleared first, or every
+ * divider would sit inside a second, fainter one.
+ */
+.jb-divider__line {
+	width: var( --jb-divider-width, 80% );
+	margin: 0;
+	border: 0;
+	border-top-width: var( --jb-divider-thickness, 1px );
+	border-top-style: var( --jb-divider-line-style, solid );
+	border-top-color: var( --jb-divider-color, currentColor );
+}
+
+/*
+ * Vertical (client pilot, 2026-11-19): a rule standing between items in a flex row (a header's
+ * menu and its buttons). The block is as wide as its line and as tall as its height, takes no free
+ * space (`flex: none`, and no auto margins, which in a flex row would absorb it), and centers on the
+ * row. The line's width becomes its length, a share of that height; the line is always centered.
+ */
+.jb-divider-block[ data-orientation='vertical' ] {
+	flex: none;
+	align-self: center;
+	width: auto;
+	max-width: none !important;
+	height: var( --jb-divider-height, 60px );
+	min-height: 0;
+	margin-inline: 0;
+	justify-content: center;
+}
+
+.jb-divider-block[ data-orientation='vertical' ] .jb-divider__line {
+	width: 0;
+	height: var( --jb-divider-width, 80% );
+	border-top-width: 0;
+	border-inline-start-width: var( --jb-divider-thickness, 1px );
+	border-inline-start-style: var( --jb-divider-line-style, solid );
+	border-inline-start-color: var( --jb-divider-color, currentColor );
+}
+
+/*
+ * Position (QA 2026-11-20): where across its container a vertical rule stands, 0% at the start edge
+ * and 100% at the end, the line kept inside the box at both ends. A margin percentage is of the
+ * block's own width, which is the container's in a column. In a flex row (a header) the block is
+ * as wide as its line, so Position has nothing to move it across.
+ */
+.jb-divider-block[ data-orientation='vertical' ][ data-position ] {
+	/*
+	 * Across the whole container, so there is something to place the line across. A Column is a
+	 * flex container, where the vertical rule otherwise shrinks to its line (QA 2026-11-20).
+	 */
+	align-self: stretch;
+	width: 100%;
+	justify-content: flex-start;
+}
+
+.jb-divider-block[ data-orientation='vertical' ][ data-position ] .jb-divider__line {
+	margin-inline-start: clamp( 0px, calc( var( --jb-divider-position, 50% ) - var( --jb-divider-thickness, 1px ) / 2 ), calc( 100% - var( --jb-divider-thickness, 1px ) ) );
+}
+
+.jb-divider-block[ data-orientation='vertical' ][ data-divider-style='double' ] .jb-divider__line {
+	border-top-width: 0;
+	border-inline-start-width: max( 3px, var( --jb-divider-thickness, 1px ) );
+}
+
+.jb-divider-block[ data-divider-style='dashed' ] .jb-divider__line {
+	--jb-divider-line-style: dashed;
+}
+
+.jb-divider-block[ data-divider-style='dotted' ] .jb-divider__line {
+	--jb-divider-line-style: dotted;
+}
+
+/*
+ * `double` needs at least 3px to draw two lines with a gap between them; below that the browser
+ * renders a single solid rule and the setting silently does nothing.
+ */
+.jb-divider-block[ data-divider-style='double' ] .jb-divider__line {
+	--jb-divider-line-style: double;
+
+	border-top-width: max( 3px, var( --jb-divider-thickness, 1px ) );
+}
+
+/* ------------------------------------------------------------- editor only */
+
+/*
+ * The drag handle, and the height it is reading out.
+ *
+ * Editor-only selectors in the block's own stylesheet, exactly as the Row's resizer and chooser are
+ * — they cost a page their bytes and nothing else, and keeping a feature's CSS in one file beats
+ * splitting it across two for the sake of a rule that never matches.
+ */
+.jb-divider-block.is-selected {
+	position: relative;
+}
+
+.jb-divider__resizer {
+	position: absolute;
+	z-index: 2;
+	right: 0;
+	bottom: -5px;
+	left: 0;
+	display: flex;
+	height: 10px;
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: ns-resize;
+	justify-content: center;
+	touch-action: none;
+}
+
+.jb-divider__resizer-grip {
+	width: 40px;
+	height: 4px;
+	border-radius: 2px;
+	background: color-mix( in srgb, var( --wp-admin-theme-color, #3858e9 ) 50%, transparent );
+	transition: background-color 120ms ease-out, width 120ms ease-out;
+}
+
+.jb-divider__resizer:hover .jb-divider__resizer-grip,
+.jb-divider__resizer.is-active .jb-divider__resizer-grip {
+	width: 56px;
+	background: var( --wp-admin-theme-color, #3858e9 );
+}
+
+.jb-divider__resizer:focus-visible .jb-divider__resizer-grip {
+	width: 56px;
+	background: var( --wp-admin-theme-color, #3858e9 );
+	box-shadow: 0 0 0 2px #fff, 0 0 0 4px var( --wp-admin-theme-color, #3858e9 );
+}
+
+/*
+ * The readout sits in the middle of the block rather than by the handle, because that is where the
+ * eye already is while judging the gap — the same placement the Row's gutter drag uses.
+ */
+.jb-divider__readout {
+	position: absolute;
+	z-index: 3;
+	top: 50%;
+	left: 50%;
+	padding: 2px 8px;
+	border-radius: 3px;
+	background: #fff;
+	color: #14161a;
+	font-size: 12px;
+	font-weight: 600;
+	transform: translate( -50%, -50% );
+	pointer-events: none;
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.jb-divider__resizer-grip {
+		transition: none;
+	}
+}
+
+/*
+ * A gradient line (proposals 2026-11-17, C2): the line is painted as a background across its own
+ * thickness, so a decorative bar needs no empty Row. Left to right across, top to bottom down,
+ * unless an angle is set. Always solid; the style applies to a plain color only.
+ */
+.jb-divider-block[ data-gradient ] .jb-divider__line {
+	height: var( --jb-divider-thickness, 1px );
+	border: 0;
+	background-image: linear-gradient(
+		var( --jb-divider-grad-angle, 90deg ),
+		var( --jb-divider-grad-from, var( --jb--color--primary, #1f4ed8 ) ) var( --jb-divider-grad-from-pos, 0% ),
+		var( --jb-divider-grad-to, var( --jb--color--secondary, #0f766e ) ) var( --jb-divider-grad-to-pos, 100% )
+	);
+}
+
+.jb-divider-block[ data-gradient ][ data-gradient-via ] .jb-divider__line {
+	background-image: linear-gradient(
+		var( --jb-divider-grad-angle, 90deg ),
+		var( --jb-divider-grad-from, var( --jb--color--primary, #1f4ed8 ) ) var( --jb-divider-grad-from-pos, 0% ),
+		var( --jb-divider-grad-via ) var( --jb-divider-grad-via-pos, 50% ),
+		var( --jb-divider-grad-to, var( --jb--color--secondary, #0f766e ) ) var( --jb-divider-grad-to-pos, 100% )
+	);
+}
+
+.jb-divider-block[ data-orientation='vertical' ][ data-gradient ] .jb-divider__line {
+	width: var( --jb-divider-thickness, 1px );
+	height: var( --jb-divider-width, 80% );
+	background-image: linear-gradient(
+		var( --jb-divider-grad-angle, 180deg ),
+		var( --jb-divider-grad-from, var( --jb--color--primary, #1f4ed8 ) ) var( --jb-divider-grad-from-pos, 0% ),
+		var( --jb-divider-grad-to, var( --jb--color--secondary, #0f766e ) ) var( --jb-divider-grad-to-pos, 100% )
+	);
+}
+
+.jb-divider-block[ data-orientation='vertical' ][ data-gradient ][ data-gradient-via ] .jb-divider__line {
+	background-image: linear-gradient(
+		var( --jb-divider-grad-angle, 180deg ),
+		var( --jb-divider-grad-from, var( --jb--color--primary, #1f4ed8 ) ) var( --jb-divider-grad-from-pos, 0% ),
+		var( --jb-divider-grad-via ) var( --jb-divider-grad-via-pos, 50% ),
+		var( --jb-divider-grad-to, var( --jb--color--secondary, #0f766e ) ) var( --jb-divider-grad-to-pos, 100% )
+	);
+}

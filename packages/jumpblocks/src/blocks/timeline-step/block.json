@@ -1,0 +1,51 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/timeline-step",
+	"title": "Timeline Step+",
+	"category": "design",
+	"parent": [
+		"jumpblocks/timeline"
+	],
+	"description": "One step on a Timeline: its marker, and any blocks for its content.",
+	"textdomain": "jumpblocks",
+	"supports": {
+		"html": false,
+		"reusable": false
+	},
+	"usesContext": [
+		"jumpblocks/timelineMarker",
+		"jumpblocks/timelineIcon"
+	],
+	"editorScript": "file:./index.js",
+	"render": "file:./render.php",
+	"attributes": {
+		"schemaVersion": {
+			"type": "number"
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"uniqueId": {
+			"type": "string"
+		},
+		"markerText": {
+			"type": "string"
+		},
+		"markerIcon": {
+			"type": "string"
+		},
+		"markerColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"markerTextColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		}
+	}
+}

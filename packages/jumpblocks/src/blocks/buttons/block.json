@@ -1,0 +1,136 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/buttons",
+	"title": "Buttons+",
+	"category": "design",
+	"description": "One or more Buttons+, arranged together.",
+	"keywords": [
+		"button",
+		"link",
+		"cta",
+		"call to action",
+		"group"
+	],
+	"textdomain": "jumpblocks",
+	"attributes": {
+		"schemaVersion": {
+			"type": "number"
+		},
+		"uniqueId": {
+			"type": "string"
+		},
+		"direction": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"reverse": {
+			"type": "boolean"
+		},
+		"justifyContent": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"alignItems": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"columnGap": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"rowGap": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"hideOnDesktop": {
+			"type": "boolean"
+		},
+		"hideOnTablet": {
+			"type": "boolean"
+		},
+		"hideOnMobile": {
+			"type": "boolean"
+		},
+		"hideInRail": {
+			"type": "boolean"
+		},
+		"hideInDrawer": {
+			"type": "boolean"
+		},
+		"pushToEnd": {
+			"type": "boolean"
+		}
+	},
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"interactivity": {
+			"clientNavigation": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php"
+}

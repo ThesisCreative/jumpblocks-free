@@ -1,0 +1,383 @@
+{
+	"comment": "ADR-139. `html` cases run in JS (tests/fallback.test.mjs) and PHP (tools/verify-blocks.php); `fill` cases in PHP. `filled: null` means unchanged.",
+	"html": [
+		{
+			"name": "text: paragraph",
+			"block": "jumpblocks/text",
+			"attributes": {
+				"content": "Hello <strong>world</strong>"
+			},
+			"expected": {
+				"lead": "<p>Hello <strong>world</strong></p>",
+				"tail": ""
+			}
+		},
+		{
+			"name": "text: heading level kept",
+			"block": "jumpblocks/text",
+			"attributes": {
+				"content": "Roofing",
+				"tagName": "h2"
+			},
+			"expected": {
+				"lead": "<h2>Roofing</h2>",
+				"tail": ""
+			}
+		},
+		{
+			"name": "text: unknown tag falls back to p",
+			"block": "jumpblocks/text",
+			"attributes": {
+				"content": "x",
+				"tagName": "script"
+			},
+			"expected": {
+				"lead": "<p>x</p>",
+				"tail": ""
+			}
+		},
+		{
+			"name": "text: empty saves nothing",
+			"block": "jumpblocks/text",
+			"attributes": {
+				"content": " \n "
+			},
+			"expected": null
+		},
+		{
+			"name": "text: no content attribute saves nothing",
+			"block": "jumpblocks/text",
+			"attributes": {
+				"iconName": "star"
+			},
+			"expected": null
+		},
+		{
+			"name": "text: non-breaking space is content (ASCII trim only)",
+			"block": "jumpblocks/text",
+			"attributes": {
+				"content": " "
+			},
+			"expected": {
+				"lead": "<p> </p>",
+				"tail": ""
+			}
+		},
+		{
+			"name": "text: wrap link, new tab",
+			"block": "jumpblocks/text",
+			"attributes": {
+				"content": "Call",
+				"wrapLinkUrl": " /contact?a=1&b=\"2\" ",
+				"wrapLinkNewTab": true
+			},
+			"expected": {
+				"lead": "<a href=\"/contact?a=1&amp;b=&quot;2&quot;\" target=\"_blank\" rel=\"noopener\"><p>Call</p></a>",
+				"tail": ""
+			}
+		},
+		{
+			"name": "text: wrapLinkNewTab must be true, not truthy",
+			"block": "jumpblocks/text",
+			"attributes": {
+				"content": "Call",
+				"wrapLinkUrl": "/c",
+				"wrapLinkNewTab": "yes"
+			},
+			"expected": {
+				"lead": "<a href=\"/c\"><p>Call</p></a>",
+				"tail": ""
+			}
+		},
+		{
+			"name": "text: javascript link dropped",
+			"block": "jumpblocks/text",
+			"attributes": {
+				"content": "x",
+				"wrapLinkUrl": "JavaScript:alert(1)"
+			},
+			"expected": {
+				"lead": "<p>x</p>",
+				"tail": ""
+			}
+		},
+		{
+			"name": "text: an HTML comment in content cannot read as a delimiter",
+			"block": "jumpblocks/text",
+			"attributes": {
+				"content": "a<!-- /wp:jumpblocks/text -->b"
+			},
+			"expected": {
+				"lead": "<p>a&lt;!-- /wp:jumpblocks/text -->b</p>",
+				"tail": ""
+			}
+		},
+		{
+			"name": "text: non-string content is empty",
+			"block": "jumpblocks/text",
+			"attributes": {
+				"content": 42
+			},
+			"expected": null
+		},
+		{
+			"name": "list: unordered",
+			"block": "jumpblocks/list",
+			"attributes": {},
+			"expected": {
+				"lead": "<ul>",
+				"tail": "</ul>"
+			}
+		},
+		{
+			"name": "list: ordered with start and reversed",
+			"block": "jumpblocks/list",
+			"attributes": {
+				"listType": "ordered",
+				"start": 3,
+				"reversed": true
+			},
+			"expected": {
+				"lead": "<ol start=\"3\" reversed>",
+				"tail": "</ol>"
+			}
+		},
+		{
+			"name": "list: ordered, start not an integer",
+			"block": "jumpblocks/list",
+			"attributes": {
+				"listType": "ordered",
+				"start": "3"
+			},
+			"expected": {
+				"lead": "<ol>",
+				"tail": "</ol>"
+			}
+		},
+		{
+			"name": "list-item: text",
+			"block": "jumpblocks/list-item",
+			"attributes": {
+				"content": "Free <em>estimates</em> "
+			},
+			"expected": {
+				"lead": "<li>Free <em>estimates</em> ",
+				"tail": "</li>"
+			}
+		},
+		{
+			"name": "list-item: empty still an item",
+			"block": "jumpblocks/list-item",
+			"attributes": {},
+			"expected": {
+				"lead": "<li>",
+				"tail": "</li>"
+			}
+		},
+		{
+			"name": "button: link",
+			"block": "jumpblocks/button",
+			"attributes": {
+				"text": "Get a quote",
+				"url": "https://example.com/quote"
+			},
+			"expected": {
+				"lead": "<a href=\"https://example.com/quote\">Get a quote</a>",
+				"tail": ""
+			}
+		},
+		{
+			"name": "button: new tab with rel",
+			"block": "jumpblocks/button",
+			"attributes": {
+				"text": "Go",
+				"url": "tel:+15551234",
+				"linkTarget": "_blank",
+				"rel": "nofollow"
+			},
+			"expected": {
+				"lead": "<a href=\"tel:+15551234\" target=\"_blank\" rel=\"nofollow\">Go</a>",
+				"tail": ""
+			}
+		},
+		{
+			"name": "button: no url is a span",
+			"block": "jumpblocks/button",
+			"attributes": {
+				"text": "Open menu"
+			},
+			"expected": {
+				"lead": "<span>Open menu</span>",
+				"tail": ""
+			}
+		},
+		{
+			"name": "button: empty text saves nothing",
+			"block": "jumpblocks/button",
+			"attributes": {
+				"text": "",
+				"url": "/x"
+			},
+			"expected": null
+		},
+		{
+			"name": "image: plain",
+			"block": "jumpblocks/image",
+			"attributes": {
+				"imageUrl": "https://example.com/a.jpg",
+				"alt": "A \"big\" roof"
+			},
+			"expected": {
+				"lead": "<img src=\"https://example.com/a.jpg\" alt=\"A &quot;big&quot; roof\"/>",
+				"tail": ""
+			}
+		},
+		{
+			"name": "image: library id gives core's responsive class",
+			"block": "jumpblocks/image",
+			"attributes": {
+				"imageUrl": "/a.jpg",
+				"imageId": 12
+			},
+			"expected": {
+				"lead": "<img src=\"/a.jpg\" alt=\"\" class=\"wp-image-12\"/>",
+				"tail": ""
+			}
+		},
+		{
+			"name": "image: linked and captioned, link wraps the image only",
+			"block": "jumpblocks/image",
+			"attributes": {
+				"imageUrl": "/a.jpg",
+				"alt": "Roof",
+				"linkUrl": "/roofs",
+				"caption": "Our <em>best</em> work"
+			},
+			"expected": {
+				"lead": "<figure><a href=\"/roofs\"><img src=\"/a.jpg\" alt=\"Roof\"/></a><figcaption>Our <em>best</em> work</figcaption></figure>",
+				"tail": ""
+			}
+		},
+		{
+			"name": "image: no url saves nothing",
+			"block": "jumpblocks/image",
+			"attributes": {
+				"alt": "x"
+			},
+			"expected": null
+		},
+		{
+			"name": "image: data url dropped",
+			"block": "jumpblocks/image",
+			"attributes": {
+				"imageUrl": "data:image/png;base64,AAAA"
+			},
+			"expected": null
+		},
+		{
+			"name": "column: link with label",
+			"block": "jumpblocks/column",
+			"attributes": {
+				"linkUrl": "/contact/",
+				"linkLabel": "Work With Us"
+			},
+			"expected": {
+				"lead": "",
+				"tail": "<a href=\"/contact/\">Work With Us</a>"
+			}
+		},
+		{
+			"name": "column: new tab, label escaped and trimmed",
+			"block": "jumpblocks/column",
+			"attributes": {
+				"linkUrl": "https://example.com/?a=1&b=2",
+				"linkLabel": "  Tom & \"Jerry\" ",
+				"linkTarget": true
+			},
+			"expected": {
+				"lead": "",
+				"tail": "<a href=\"https://example.com/?a=1&amp;b=2\" target=\"_blank\" rel=\"noopener\">Tom &amp; &quot;Jerry&quot;</a>"
+			}
+		},
+		{
+			"name": "column: no label, no link",
+			"block": "jumpblocks/column",
+			"attributes": {
+				"linkUrl": "/contact/"
+			},
+			"expected": null
+		},
+		{
+			"name": "column: unsafe url dropped",
+			"block": "jumpblocks/column",
+			"attributes": {
+				"linkUrl": "javascript:alert(1)",
+				"linkLabel": "Go"
+			},
+			"expected": null
+		},
+		{
+			"name": "column: unlinked",
+			"block": "jumpblocks/column",
+			"attributes": {
+				"uniqueId": "c1"
+			},
+			"expected": null
+		},
+		{
+			"name": "other blocks save nothing",
+			"block": "jumpblocks/row",
+			"attributes": {
+				"content": "x"
+			},
+			"expected": null
+		}
+	],
+	"fill": [
+		{
+			"name": "a void text gains its fallback",
+			"markup": "<!-- wp:jumpblocks/text {\"uniqueId\":\"t1\",\"content\":\"Hi\"} /-->",
+			"filled": "<!-- wp:jumpblocks/text {\"uniqueId\":\"t1\",\"content\":\"Hi\"} -->\n<p>Hi</p>\n<!-- /wp:jumpblocks/text -->"
+		},
+		{
+			"name": "a right fallback keeps every byte",
+			"markup": "<!-- wp:jumpblocks/text {\"uniqueId\":\"t1\",\"content\":\"Hi\"} -->\n<p>Hi</p>\n<!-- /wp:jumpblocks/text -->",
+			"filled": null
+		},
+		{
+			"name": "a stale fallback is replaced",
+			"markup": "<!-- wp:jumpblocks/text {\"uniqueId\":\"t1\",\"content\":\"Hi\"} -->\n<p>Old</p>\n<!-- /wp:jumpblocks/text -->",
+			"filled": "<!-- wp:jumpblocks/text {\"uniqueId\":\"t1\",\"content\":\"Hi\"} -->\n<p>Hi</p>\n<!-- /wp:jumpblocks/text -->"
+		},
+		{
+			"name": "an empty text with stale HTML goes void",
+			"markup": "<!-- wp:jumpblocks/text {\"uniqueId\":\"t1\"} -->\n<p>Old</p>\n<!-- /wp:jumpblocks/text -->",
+			"filled": "<!-- wp:jumpblocks/text {\"uniqueId\":\"t1\"} /-->"
+		},
+		{
+			"name": "nested lists, inner blocks and the whitespace between them kept",
+			"markup": "<!-- wp:jumpblocks/list {\"uniqueId\":\"l1\"} --><!-- wp:jumpblocks/list-item {\"uniqueId\":\"i1\",\"content\":\"One\"} /-->\n\n<!-- wp:jumpblocks/list-item {\"uniqueId\":\"i2\",\"content\":\"Two\"} --><!-- wp:jumpblocks/list {\"uniqueId\":\"l2\"} --><!-- wp:jumpblocks/list-item {\"uniqueId\":\"i3\",\"content\":\"Sub\"} /--><!-- /wp:jumpblocks/list --><!-- /wp:jumpblocks/list-item --><!-- /wp:jumpblocks/list -->",
+			"filled": "<!-- wp:jumpblocks/list {\"uniqueId\":\"l1\"} -->\n<ul><!-- wp:jumpblocks/list-item {\"uniqueId\":\"i1\",\"content\":\"One\"} -->\n<li>One</li>\n<!-- /wp:jumpblocks/list-item -->\n\n<!-- wp:jumpblocks/list-item {\"uniqueId\":\"i2\",\"content\":\"Two\"} -->\n<li>Two<!-- wp:jumpblocks/list {\"uniqueId\":\"l2\"} -->\n<ul><!-- wp:jumpblocks/list-item {\"uniqueId\":\"i3\",\"content\":\"Sub\"} -->\n<li>Sub</li>\n<!-- /wp:jumpblocks/list-item --></ul>\n<!-- /wp:jumpblocks/list --></li>\n<!-- /wp:jumpblocks/list-item --></ul>\n<!-- /wp:jumpblocks/list -->"
+		},
+		{
+			"name": "other blocks untouched, core and ours",
+			"markup": "<!-- wp:paragraph -->\n<p>Core</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:jumpblocks/row {\"uniqueId\":\"r1\"} --><!-- wp:jumpblocks/column {\"uniqueId\":\"c1\"} --><!-- wp:jumpblocks/button {\"uniqueId\":\"b1\",\"text\":\"Go\",\"url\":\"/go\"} /--><!-- /wp:jumpblocks/column --><!-- /wp:jumpblocks/row -->",
+			"filled": "<!-- wp:paragraph -->\n<p>Core</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:jumpblocks/row {\"uniqueId\":\"r1\"} --><!-- wp:jumpblocks/column {\"uniqueId\":\"c1\"} --><!-- wp:jumpblocks/button {\"uniqueId\":\"b1\",\"text\":\"Go\",\"url\":\"/go\"} -->\n<a href=\"/go\">Go</a>\n<!-- /wp:jumpblocks/button --><!-- /wp:jumpblocks/column --><!-- /wp:jumpblocks/row -->"
+		},
+		{
+			"name": "linked column gets its link after its children",
+			"markup": "<!-- wp:jumpblocks/column {\"uniqueId\":\"c1\",\"linkUrl\":\"/contact/\",\"linkLabel\":\"Work With Us\"} -->\n<!-- wp:jumpblocks/divider {\"uniqueId\":\"d1\"} /-->\n<!-- /wp:jumpblocks/column -->",
+			"filled": "<!-- wp:jumpblocks/column {\"uniqueId\":\"c1\",\"linkUrl\":\"/contact/\",\"linkLabel\":\"Work With Us\"} -->\n<!-- wp:jumpblocks/divider {\"uniqueId\":\"d1\"} /--><a href=\"/contact/\">Work With Us</a>\n<!-- /wp:jumpblocks/column -->"
+		},
+		{
+			"name": "unlinked column keeps every byte",
+			"markup": "<!-- wp:jumpblocks/column {\"uniqueId\":\"c2\"} -->\n<!-- wp:jumpblocks/divider {\"uniqueId\":\"d2\"} /-->\n<!-- /wp:jumpblocks/column -->",
+			"filled": null
+		},
+		{
+			"name": "unbalanced markup is returned unchanged",
+			"markup": "<!-- wp:jumpblocks/row {\"uniqueId\":\"r1\"} --><!-- wp:jumpblocks/text {\"content\":\"x\"} /-->",
+			"filled": null
+		}
+	]
+}

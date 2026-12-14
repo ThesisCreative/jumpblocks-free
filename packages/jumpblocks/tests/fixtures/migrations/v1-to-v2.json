@@ -1,0 +1,1106 @@
+{
+	"_comment": [
+		"Shared migration fixture. Run by BOTH languages, deliberately:",
+		"  JS  — packages/jumpblocks/tests/migrations.test.mjs",
+		"  PHP — tools/verify-blocks.php",
+		"",
+		"The editor migrates at parse and PHP migrates at render. Two implementations that can",
+		"drift produce an editor that disagrees with the page, which is Principle 5's failure mode.",
+		"This file is the thing that makes drift a failing test rather than a support ticket.",
+		"",
+		"Schema v1 -> v2 split two attributes whose names described less than they did:",
+		"  container.borderStartStartRadius  emitted the border-radius shorthand (all four corners)",
+		"  button.paddingBlockStart          emitted both block sides",
+		"  button.paddingInlineStart         emitted both inline sides",
+		"  button.borderStartStartRadius     emitted all four corners",
+		"Each stored value fans out onto the siblings it used to drive implicitly, so v1 content",
+		"renders byte-for-byte as it did before.",
+		"",
+		"Schema v1 -> v2 for the Row, and v2 -> v3 for the container (ADR-021): `align` and",
+		"`inheritMaxWidth` collapse into one `width`. `custom` wins over `align` because a v1 Row with",
+		"both rendered at its own max-width — core alignment removes the *theme's* max-width, never ours.",
+		"`maxWidth` is kept even when the result is not `custom`, because the v1 toggle was reversible.",
+		"",
+		"Schema v1 -> v2 for the Navigation: four single values each set every side or corner at once.",
+		"  navigation.panelPadding      emitted the padding shorthand",
+		"  navigation.panelRadius       emitted the border-radius shorthand",
+		"  navigation.itemRadius        emitted the border-radius shorthand on every item",
+		"  navigation.panelBorderWidth  emitted one width for all four edges",
+		"Each is *renamed* rather than fanned out in place: unlike the container's corner, the old name",
+		"is not one of the new ones, so leaving it behind would mean two attributes answering one",
+		"question. Style and color stay shared — see docs/schema/proposal-per-side-2026-09-24.md.",
+		"",
+		"Schema: per-side borders and corners (2026-09-24). Thirteen borders across ten blocks each set",
+		"every side at once; two radii each set every corner. Every one is *renamed* — the old name is",
+		"not among the new ones — so `renameTo` fans out and then removes, and content renders exactly",
+		"as it did. Style and colour stay shared; see docs/schema/proposal-per-side-2026-09-24.md.",
+		"The button and the table are deliberately absent: the button's width runs through a four-level",
+		"preset chain the design system also feeds, and the table's drives internal cell rules that have",
+		"no sides. Both need their own decision rather than this one applied anyway.",
+		"",
+		"Schema v1 -> v2 for Stat+ (2026-12-04): Trend is removed. `trend`, `trendText` and `trendColor`",
+		"are dropped; every other attribute is untouched."
+	],
+	"cases": [
+		{
+			"name": "container: a bare token radius fans out to all four corners",
+			"subject": "jumpblocks/container",
+			"before": {
+				"uniqueId": "abc123",
+				"borderStartStartRadius": "radius.medium"
+			},
+			"after": {
+				"uniqueId": "abc123",
+				"borderStartStartRadius": "radius.medium",
+				"borderStartEndRadius": "radius.medium",
+				"borderEndStartRadius": "radius.medium",
+				"borderEndEndRadius": "radius.medium",
+				"schemaVersion": 3,
+				"width": "content"
+			}
+		},
+		{
+			"name": "container: a responsive radius is copied whole, not flattened",
+			"subject": "jumpblocks/container",
+			"before": {
+				"borderStartStartRadius": {
+					"desktop": "radius.large",
+					"mobile": {
+						"token": "radius.small",
+						"custom": "3px"
+					}
+				}
+			},
+			"after": {
+				"borderStartStartRadius": {
+					"desktop": "radius.large",
+					"mobile": {
+						"token": "radius.small",
+						"custom": "3px"
+					}
+				},
+				"borderStartEndRadius": {
+					"desktop": "radius.large",
+					"mobile": {
+						"token": "radius.small",
+						"custom": "3px"
+					}
+				},
+				"borderEndStartRadius": {
+					"desktop": "radius.large",
+					"mobile": {
+						"token": "radius.small",
+						"custom": "3px"
+					}
+				},
+				"borderEndEndRadius": {
+					"desktop": "radius.large",
+					"mobile": {
+						"token": "radius.small",
+						"custom": "3px"
+					}
+				},
+				"schemaVersion": 3,
+				"width": "content"
+			}
+		},
+		{
+			"name": "container: no radius set, so nothing to fan out — only the version moves",
+			"subject": "jumpblocks/container",
+			"before": {
+				"paddingBlockStart": "spacing.medium"
+			},
+			"after": {
+				"paddingBlockStart": "spacing.medium",
+				"schemaVersion": 3,
+				"width": "content"
+			}
+		},
+		{
+			"name": "container: keys the migration does not understand are carried through",
+			"subject": "jumpblocks/container",
+			"before": {
+				"borderStartStartRadius": "radius.full",
+				"somethingFromANewerBuild": {
+					"keep": "me"
+				}
+			},
+			"after": {
+				"borderStartStartRadius": "radius.full",
+				"borderStartEndRadius": "radius.full",
+				"borderEndStartRadius": "radius.full",
+				"borderEndEndRadius": "radius.full",
+				"somethingFromANewerBuild": {
+					"keep": "me"
+				},
+				"schemaVersion": 3,
+				"width": "content"
+			}
+		},
+		{
+			"name": "container: a corner that already holds a value is never overwritten",
+			"subject": "jumpblocks/container",
+			"before": {
+				"borderStartStartRadius": "radius.small",
+				"borderEndEndRadius": "radius.full"
+			},
+			"after": {
+				"borderStartStartRadius": "radius.small",
+				"borderStartEndRadius": "radius.small",
+				"borderEndStartRadius": "radius.small",
+				"borderEndEndRadius": "radius.full",
+				"schemaVersion": 3,
+				"width": "content"
+			}
+		},
+		{
+			"name": "button: both padding axes and the radius all fan out",
+			"subject": "jumpblocks/button",
+			"before": {
+				"text": "Read more",
+				"paddingBlockStart": "spacing.small",
+				"paddingInlineStart": "spacing.large",
+				"borderStartStartRadius": "radius.medium"
+			},
+			"after": {
+				"text": "Read more",
+				"paddingBlockStart": "spacing.small",
+				"paddingBlockEnd": "spacing.small",
+				"paddingInlineStart": "spacing.large",
+				"paddingInlineEnd": "spacing.large",
+				"borderStartStartRadius": "radius.medium",
+				"borderStartEndRadius": "radius.medium",
+				"borderEndStartRadius": "radius.medium",
+				"borderEndEndRadius": "radius.medium",
+				"schemaVersion": 6
+			}
+		},
+		{
+			"name": "button: one axis set leaves the other axis alone",
+			"subject": "jumpblocks/button",
+			"before": {
+				"paddingBlockStart": "spacing.xx-small"
+			},
+			"after": {
+				"paddingBlockStart": "spacing.xx-small",
+				"paddingBlockEnd": "spacing.xx-small",
+				"schemaVersion": 6
+			}
+		},
+		{
+			"name": "button: already split at v2, so the asymmetric values survive the trip forward",
+			"subject": "jumpblocks/button",
+			"before": {
+				"schemaVersion": 2,
+				"paddingBlockStart": "spacing.small",
+				"borderStartStartRadius": "radius.full"
+			},
+			"after": {
+				"schemaVersion": 6,
+				"paddingBlockStart": "spacing.small",
+				"borderStartStartRadius": "radius.full"
+			}
+		},
+		{
+			"name": "container: data from a newer schema is returned untouched, never downgraded",
+			"subject": "jumpblocks/container",
+			"before": {
+				"schemaVersion": 99,
+				"borderStartStartRadius": "radius.small"
+			},
+			"after": {
+				"schemaVersion": 99,
+				"borderStartStartRadius": "radius.small"
+			}
+		},
+		{
+			"name": "text: a block with no border lands at v2 with nothing else touched",
+			"subject": "jumpblocks/text",
+			"before": {
+				"content": "Hello"
+			},
+			"after": {
+				"content": "Hello",
+				"schemaVersion": 2
+			}
+		},
+		{
+			"name": "row: a plain Row becomes content width",
+			"subject": "jumpblocks/row",
+			"before": {
+				"uniqueId": "rowaa1",
+				"columns": 1
+			},
+			"after": {
+				"uniqueId": "rowaa1",
+				"columns": 1,
+				"width": "content",
+				"schemaVersion": 3
+			}
+		},
+		{
+			"name": "row: align full becomes width full",
+			"subject": "jumpblocks/row",
+			"before": {
+				"uniqueId": "rowbb1",
+				"align": "full"
+			},
+			"after": {
+				"uniqueId": "rowbb1",
+				"width": "full",
+				"schemaVersion": 3
+			}
+		},
+		{
+			"name": "row: align wide becomes width wide",
+			"subject": "jumpblocks/row",
+			"before": {
+				"uniqueId": "rowcc1",
+				"align": "wide"
+			},
+			"after": {
+				"uniqueId": "rowcc1",
+				"width": "wide",
+				"schemaVersion": 3
+			}
+		},
+		{
+			"name": "row: inheritMaxWidth false becomes custom and keeps its maxWidth",
+			"subject": "jumpblocks/row",
+			"before": {
+				"uniqueId": "rowdd1",
+				"inheritMaxWidth": false,
+				"maxWidth": "640px"
+			},
+			"after": {
+				"uniqueId": "rowdd1",
+				"maxWidth": "640px",
+				"width": "custom",
+				"schemaVersion": 3
+			}
+		},
+		{
+			"name": "row: a custom max-width outranks alignfull, as it did at v1",
+			"subject": "jumpblocks/row",
+			"before": {
+				"uniqueId": "rowee1",
+				"align": "full",
+				"inheritMaxWidth": false,
+				"maxWidth": "800px"
+			},
+			"after": {
+				"uniqueId": "rowee1",
+				"maxWidth": "800px",
+				"width": "custom",
+				"schemaVersion": 3
+			}
+		},
+		{
+			"name": "row: inheritMaxWidth true keeps a stored maxWidth so the choice stays reversible",
+			"subject": "jumpblocks/row",
+			"before": {
+				"uniqueId": "rowff1",
+				"inheritMaxWidth": true,
+				"maxWidth": "900px"
+			},
+			"after": {
+				"uniqueId": "rowff1",
+				"maxWidth": "900px",
+				"width": "content",
+				"schemaVersion": 3
+			}
+		},
+		{
+			"name": "row: an existing width is never overwritten",
+			"subject": "jumpblocks/row",
+			"before": {
+				"uniqueId": "rowgg1",
+				"align": "full",
+				"width": "wide"
+			},
+			"after": {
+				"uniqueId": "rowgg1",
+				"width": "wide",
+				"schemaVersion": 3
+			}
+		},
+		{
+			"name": "container: align full becomes width full, radius still fans out",
+			"subject": "jumpblocks/container",
+			"before": {
+				"uniqueId": "cntaa1",
+				"align": "full",
+				"borderStartStartRadius": "radius.medium"
+			},
+			"after": {
+				"uniqueId": "cntaa1",
+				"width": "full",
+				"borderStartStartRadius": "radius.medium",
+				"borderStartEndRadius": "radius.medium",
+				"borderEndStartRadius": "radius.medium",
+				"borderEndEndRadius": "radius.medium",
+				"schemaVersion": 3
+			}
+		},
+		{
+			"name": "container: an unaligned container becomes content width",
+			"subject": "jumpblocks/container",
+			"before": {
+				"uniqueId": "cntbb1"
+			},
+			"after": {
+				"uniqueId": "cntbb1",
+				"width": "content",
+				"schemaVersion": 3
+			}
+		},
+		{
+			"name": "container: already at v2 runs only the second step",
+			"subject": "jumpblocks/container",
+			"before": {
+				"uniqueId": "cntcc1",
+				"schemaVersion": 2,
+				"align": "wide"
+			},
+			"after": {
+				"uniqueId": "cntcc1",
+				"width": "wide",
+				"schemaVersion": 3
+			}
+		},
+		{
+			"name": "button: presetColor is dropped and nothing else moves",
+			"subject": "jumpblocks/button",
+			"before": {
+				"uniqueId": "btn001",
+				"schemaVersion": 2,
+				"preset": "outline",
+				"presetColor": "color.secondary",
+				"textColor": "color.secondary",
+				"borderColor": "color.secondary",
+				"borderStyle": "solid"
+			},
+			"after": {
+				"uniqueId": "btn001",
+				"schemaVersion": 6,
+				"preset": "outline",
+				"textColor": "color.secondary",
+				"borderColor": "color.secondary",
+				"borderStyle": "solid"
+			}
+		},
+		{
+			"name": "button: a v1 block is carried all the way to the current version",
+			"subject": "jumpblocks/button",
+			"before": {
+				"paddingBlockStart": "spacing.small",
+				"presetColor": "color.primary"
+			},
+			"after": {
+				"paddingBlockStart": "spacing.small",
+				"paddingBlockEnd": "spacing.small",
+				"schemaVersion": 6
+			}
+		},
+		{
+			"name": "button: a block with no presetColor is unchanged by the drop",
+			"subject": "jumpblocks/button",
+			"before": {
+				"uniqueId": "btn002",
+				"schemaVersion": 2,
+				"backgroundColor": "color.primary"
+			},
+			"after": {
+				"uniqueId": "btn002",
+				"schemaVersion": 6,
+				"backgroundColor": "color.primary"
+			}
+		},
+		{
+			"name": "button: the soft preset becomes secondary at v4",
+			"subject": "jumpblocks/button",
+			"before": {
+				"uniqueId": "btn010",
+				"schemaVersion": 3,
+				"preset": "soft",
+				"textColor": "color.primary"
+			},
+			"after": {
+				"uniqueId": "btn010",
+				"schemaVersion": 6,
+				"preset": "secondary",
+				"textColor": "color.primary"
+			}
+		},
+		{
+			"name": "button: any other preset is left alone by v4",
+			"subject": "jumpblocks/button",
+			"before": {
+				"uniqueId": "btn011",
+				"schemaVersion": 3,
+				"preset": "outline"
+			},
+			"after": {
+				"uniqueId": "btn011",
+				"schemaVersion": 6,
+				"preset": "outline"
+			}
+		},
+		{
+			"name": "button: a v1 block reaches v4 in one pass",
+			"subject": "jumpblocks/button",
+			"before": {
+				"preset": "soft",
+				"presetColor": "color.accent",
+				"paddingBlockStart": "spacing.small"
+			},
+			"after": {
+				"preset": "secondary",
+				"paddingBlockStart": "spacing.small",
+				"paddingBlockEnd": "spacing.small",
+				"schemaVersion": 6
+			}
+		},
+		{
+			"name": "navigation: one panel padding becomes four sides, and the old name goes",
+			"subject": "jumpblocks/navigation",
+			"before": {
+				"uniqueId": "nav001",
+				"schemaVersion": 1,
+				"panelPadding": "spacing.small"
+			},
+			"after": {
+				"uniqueId": "nav001",
+				"schemaVersion": 2,
+				"panelPaddingBlockStart": "spacing.small",
+				"panelPaddingInlineEnd": "spacing.small",
+				"panelPaddingBlockEnd": "spacing.small",
+				"panelPaddingInlineStart": "spacing.small"
+			}
+		},
+		{
+			"name": "navigation: radii and border width all fan out together",
+			"subject": "jumpblocks/navigation",
+			"before": {
+				"uniqueId": "nav002",
+				"schemaVersion": 1,
+				"panelRadius": "6px",
+				"itemRadius": "radius.small",
+				"panelBorderWidth": "1px",
+				"panelBorderStyle": "solid",
+				"panelBorderColor": "color.neutral-300"
+			},
+			"after": {
+				"uniqueId": "nav002",
+				"schemaVersion": 2,
+				"panelRadiusStartStart": "6px",
+				"panelRadiusStartEnd": "6px",
+				"panelRadiusEndEnd": "6px",
+				"panelRadiusEndStart": "6px",
+				"itemRadiusStartStart": "radius.small",
+				"itemRadiusStartEnd": "radius.small",
+				"itemRadiusEndEnd": "radius.small",
+				"itemRadiusEndStart": "radius.small",
+				"panelBorderBlockStartWidth": "1px",
+				"panelBorderInlineEndWidth": "1px",
+				"panelBorderBlockEndWidth": "1px",
+				"panelBorderInlineStartWidth": "1px",
+				"panelBorderStyle": "solid",
+				"panelBorderColor": "color.neutral-300"
+			}
+		},
+		{
+			"name": "navigation: a responsive envelope is carried onto every side intact",
+			"subject": "jumpblocks/navigation",
+			"before": {
+				"uniqueId": "nav003",
+				"schemaVersion": 1,
+				"panelPadding": {
+					"desktop": "16px",
+					"mobile": "8px"
+				}
+			},
+			"after": {
+				"uniqueId": "nav003",
+				"schemaVersion": 2,
+				"panelPaddingBlockStart": {
+					"desktop": "16px",
+					"mobile": "8px"
+				},
+				"panelPaddingInlineEnd": {
+					"desktop": "16px",
+					"mobile": "8px"
+				},
+				"panelPaddingBlockEnd": {
+					"desktop": "16px",
+					"mobile": "8px"
+				},
+				"panelPaddingInlineStart": {
+					"desktop": "16px",
+					"mobile": "8px"
+				}
+			}
+		},
+		{
+			"name": "navigation: already at v2 is left exactly alone",
+			"subject": "jumpblocks/navigation",
+			"before": {
+				"uniqueId": "nav004",
+				"schemaVersion": 2,
+				"panelPaddingBlockEnd": "4px"
+			},
+			"after": {
+				"uniqueId": "nav004",
+				"schemaVersion": 2,
+				"panelPaddingBlockEnd": "4px"
+			}
+		},
+		{
+			"name": "accordion: every single-value border or corner becomes four, and a width that is current again stays",
+			"subject": "jumpblocks/accordion",
+			"before": {
+				"uniqueId": "accord",
+				"schemaVersion": 1,
+				"titleBorderWidth": "1px",
+				"contentBorderWidth": "2px"
+			},
+			"after": {
+				"uniqueId": "accord",
+				"schemaVersion": 3,
+				"titleBorderBlockStartWidth": "1px",
+				"titleBorderInlineEndWidth": "1px",
+				"titleBorderBlockEndWidth": "1px",
+				"titleBorderInlineStartWidth": "1px",
+				"contentBorderBlockStartWidth": "2px",
+				"contentBorderInlineEndWidth": "2px",
+				"contentBorderBlockEndWidth": "2px",
+				"contentBorderInlineStartWidth": "2px",
+				"titleBorderWidth": "1px",
+				"contentBorderWidth": "2px"
+			}
+		},
+		{
+			"name": "accordion: already migrated is left exactly alone",
+			"subject": "jumpblocks/accordion",
+			"before": {
+				"uniqueId": "accord",
+				"schemaVersion": 2,
+				"titleBorderBlockEndWidth": "9px"
+			},
+			"after": {
+				"uniqueId": "accord",
+				"schemaVersion": 3,
+				"titleBorderBlockEndWidth": "9px"
+			}
+		},
+		{
+			"name": "column: every single-value border or corner becomes four, and the old names go",
+			"subject": "jumpblocks/column",
+			"before": {
+				"uniqueId": "column",
+				"schemaVersion": 1,
+				"borderWidth": "1px"
+			},
+			"after": {
+				"uniqueId": "column",
+				"schemaVersion": 2,
+				"borderBlockStartWidth": "1px",
+				"borderInlineEndWidth": "1px",
+				"borderBlockEndWidth": "1px",
+				"borderInlineStartWidth": "1px"
+			}
+		},
+		{
+			"name": "column: already migrated is left exactly alone",
+			"subject": "jumpblocks/column",
+			"before": {
+				"uniqueId": "column",
+				"schemaVersion": 2,
+				"borderBlockEndWidth": "9px"
+			},
+			"after": {
+				"uniqueId": "column",
+				"schemaVersion": 2,
+				"borderBlockEndWidth": "9px"
+			}
+		},
+		{
+			"name": "icon: every single-value border or corner becomes four, and a width that is current again stays",
+			"subject": "jumpblocks/icon",
+			"before": {
+				"uniqueId": "00icon",
+				"schemaVersion": 1,
+				"borderWidth": "1px"
+			},
+			"after": {
+				"uniqueId": "00icon",
+				"schemaVersion": 2,
+				"borderBlockStartWidth": "1px",
+				"borderInlineEndWidth": "1px",
+				"borderBlockEndWidth": "1px",
+				"borderInlineStartWidth": "1px",
+				"borderWidth": "1px"
+			}
+		},
+		{
+			"name": "icon: already migrated is left exactly alone",
+			"subject": "jumpblocks/icon",
+			"before": {
+				"uniqueId": "00icon",
+				"schemaVersion": 2,
+				"borderBlockEndWidth": "9px"
+			},
+			"after": {
+				"uniqueId": "00icon",
+				"schemaVersion": 2,
+				"borderBlockEndWidth": "9px"
+			}
+		},
+		{
+			"name": "image: every single-value border or corner becomes four, and a width that is current again stays",
+			"subject": "jumpblocks/image",
+			"before": {
+				"uniqueId": "0image",
+				"schemaVersion": 1,
+				"borderWidth": "1px"
+			},
+			"after": {
+				"uniqueId": "0image",
+				"schemaVersion": 2,
+				"borderBlockStartWidth": "1px",
+				"borderInlineEndWidth": "1px",
+				"borderBlockEndWidth": "1px",
+				"borderInlineStartWidth": "1px",
+				"borderWidth": "1px"
+			}
+		},
+		{
+			"name": "image: already migrated is left exactly alone",
+			"subject": "jumpblocks/image",
+			"before": {
+				"uniqueId": "0image",
+				"schemaVersion": 2,
+				"borderBlockEndWidth": "9px"
+			},
+			"after": {
+				"uniqueId": "0image",
+				"schemaVersion": 2,
+				"borderBlockEndWidth": "9px"
+			}
+		},
+		{
+			"name": "posts: every single-value border or corner becomes four, and a width that is current again stays",
+			"subject": "jumpblocks/posts",
+			"before": {
+				"uniqueId": "0posts",
+				"schemaVersion": 1,
+				"cardBorderWidth": "1px",
+				"imageRadius": "2px"
+			},
+			"after": {
+				"uniqueId": "0posts",
+				"schemaVersion": 2,
+				"cardBorderBlockStartWidth": "1px",
+				"cardBorderInlineEndWidth": "1px",
+				"cardBorderBlockEndWidth": "1px",
+				"cardBorderInlineStartWidth": "1px",
+				"imageRadiusStartStart": "2px",
+				"imageRadiusStartEnd": "2px",
+				"imageRadiusEndEnd": "2px",
+				"imageRadiusEndStart": "2px",
+				"cardBorderWidth": "1px"
+			}
+		},
+		{
+			"name": "posts: already migrated is left exactly alone",
+			"subject": "jumpblocks/posts",
+			"before": {
+				"uniqueId": "0posts",
+				"schemaVersion": 2,
+				"cardBorderBlockEndWidth": "9px"
+			},
+			"after": {
+				"uniqueId": "0posts",
+				"schemaVersion": 2,
+				"cardBorderBlockEndWidth": "9px"
+			}
+		},
+		{
+			"name": "row: every single-value border or corner becomes four, and a width that is current again stays",
+			"subject": "jumpblocks/row",
+			"before": {
+				"uniqueId": "000row",
+				"schemaVersion": 2,
+				"borderWidth": "1px"
+			},
+			"after": {
+				"uniqueId": "000row",
+				"schemaVersion": 3,
+				"borderBlockStartWidth": "1px",
+				"borderInlineEndWidth": "1px",
+				"borderBlockEndWidth": "1px",
+				"borderInlineStartWidth": "1px",
+				"borderWidth": "1px"
+			}
+		},
+		{
+			"name": "row: already migrated is left exactly alone",
+			"subject": "jumpblocks/row",
+			"before": {
+				"uniqueId": "000row",
+				"schemaVersion": 3,
+				"borderBlockEndWidth": "9px"
+			},
+			"after": {
+				"uniqueId": "000row",
+				"schemaVersion": 3,
+				"borderBlockEndWidth": "9px"
+			}
+		},
+		{
+			"name": "tabs: every single-value border or corner becomes four, and a width that is current again stays",
+			"subject": "jumpblocks/tabs",
+			"before": {
+				"uniqueId": "00tabs",
+				"schemaVersion": 1,
+				"titleBorderWidth": "1px",
+				"contentBorderWidth": "2px"
+			},
+			"after": {
+				"uniqueId": "00tabs",
+				"schemaVersion": 2,
+				"titleBorderBlockStartWidth": "1px",
+				"titleBorderInlineEndWidth": "1px",
+				"titleBorderBlockEndWidth": "1px",
+				"titleBorderInlineStartWidth": "1px",
+				"contentBorderBlockStartWidth": "2px",
+				"contentBorderInlineEndWidth": "2px",
+				"contentBorderBlockEndWidth": "2px",
+				"contentBorderInlineStartWidth": "2px",
+				"titleBorderWidth": "1px",
+				"contentBorderWidth": "2px"
+			}
+		},
+		{
+			"name": "tabs: already migrated is left exactly alone",
+			"subject": "jumpblocks/tabs",
+			"before": {
+				"uniqueId": "00tabs",
+				"schemaVersion": 2,
+				"titleBorderBlockEndWidth": "9px"
+			},
+			"after": {
+				"uniqueId": "00tabs",
+				"schemaVersion": 2,
+				"titleBorderBlockEndWidth": "9px"
+			}
+		},
+		{
+			"name": "text: every single-value border or corner becomes four, and a width that is current again stays",
+			"subject": "jumpblocks/text",
+			"before": {
+				"uniqueId": "00text",
+				"schemaVersion": 1,
+				"borderWidth": "1px",
+				"highlightBorderWidth": "2px",
+				"iconRadius": "3px"
+			},
+			"after": {
+				"uniqueId": "00text",
+				"schemaVersion": 2,
+				"borderBlockStartWidth": "1px",
+				"borderInlineEndWidth": "1px",
+				"borderBlockEndWidth": "1px",
+				"borderInlineStartWidth": "1px",
+				"highlightBorderBlockStartWidth": "2px",
+				"highlightBorderInlineEndWidth": "2px",
+				"highlightBorderBlockEndWidth": "2px",
+				"highlightBorderInlineStartWidth": "2px",
+				"iconRadiusStartStart": "3px",
+				"iconRadiusStartEnd": "3px",
+				"iconRadiusEndEnd": "3px",
+				"iconRadiusEndStart": "3px",
+				"borderWidth": "1px",
+				"highlightBorderWidth": "2px"
+			}
+		},
+		{
+			"name": "text: already migrated is left exactly alone",
+			"subject": "jumpblocks/text",
+			"before": {
+				"uniqueId": "00text",
+				"schemaVersion": 2,
+				"borderBlockEndWidth": "9px"
+			},
+			"after": {
+				"uniqueId": "00text",
+				"schemaVersion": 2,
+				"borderBlockEndWidth": "9px"
+			}
+		},
+		{
+			"name": "button: transition text in ms becomes a number at v5",
+			"subject": "jumpblocks/button",
+			"before": {
+				"schemaVersion": 4,
+				"transition": "200ms",
+				"preset": "primary"
+			},
+			"after": {
+				"schemaVersion": 6,
+				"transition": 200,
+				"preset": "primary"
+			}
+		},
+		{
+			"name": "button: transition in seconds becomes ms at v5",
+			"subject": "jumpblocks/button",
+			"before": {
+				"schemaVersion": 4,
+				"transition": "0.3s"
+			},
+			"after": {
+				"schemaVersion": 6,
+				"transition": 300
+			}
+		},
+		{
+			"name": "button: a bare number string becomes a number at v5",
+			"subject": "jumpblocks/button",
+			"before": {
+				"schemaVersion": 4,
+				"transition": "250"
+			},
+			"after": {
+				"schemaVersion": 6,
+				"transition": 250
+			}
+		},
+		{
+			"name": "button: unreadable transition text is kept as stored at v5",
+			"subject": "jumpblocks/button",
+			"before": {
+				"schemaVersion": 4,
+				"transition": "fast"
+			},
+			"after": {
+				"schemaVersion": 6,
+				"transition": "fast"
+			}
+		},
+		{
+			"name": "button: no transition, nothing added at v5",
+			"subject": "jumpblocks/button",
+			"before": {
+				"schemaVersion": 4,
+				"preset": "outline"
+			},
+			"after": {
+				"schemaVersion": 6,
+				"preset": "outline"
+			}
+		},
+		{
+			"name": "button: a focus value moves to hover when hover is unset at v6",
+			"subject": "jumpblocks/button",
+			"before": {
+				"schemaVersion": 5,
+				"backgroundColor": {
+					"default": "color.primary",
+					"focus": "color.accent"
+				}
+			},
+			"after": {
+				"schemaVersion": 6,
+				"backgroundColor": {
+					"default": "color.primary",
+					"hover": "color.accent"
+				}
+			}
+		},
+		{
+			"name": "button: a hover value wins over focus at v6",
+			"subject": "jumpblocks/button",
+			"before": {
+				"schemaVersion": 5,
+				"textColor": {
+					"default": "#111111",
+					"hover": "#222222",
+					"focus": "#333333"
+				}
+			},
+			"after": {
+				"schemaVersion": 6,
+				"textColor": {
+					"default": "#111111",
+					"hover": "#222222"
+				}
+			}
+		},
+		{
+			"name": "button: an envelope left with only default collapses to a bare value at v6",
+			"subject": "jumpblocks/button",
+			"before": {
+				"schemaVersion": 5,
+				"borderColor": {
+					"default": "color.base",
+					"hover": "color.contrast",
+					"focus": "color.accent"
+				},
+				"shadowY": {
+					"default": "4px"
+				}
+			},
+			"after": {
+				"schemaVersion": 6,
+				"borderColor": {
+					"default": "color.base",
+					"hover": "color.contrast"
+				},
+				"shadowY": {
+					"default": "4px"
+				}
+			}
+		},
+		{
+			"name": "button: a responsive value is not a state envelope and is left alone at v6",
+			"subject": "jumpblocks/button",
+			"before": {
+				"schemaVersion": 5,
+				"paddingBlockStart": {
+					"desktop": "spacing.m",
+					"mobile": "spacing.s"
+				}
+			},
+			"after": {
+				"schemaVersion": 6,
+				"paddingBlockStart": {
+					"desktop": "spacing.m",
+					"mobile": "spacing.s"
+				}
+			}
+		},
+		{
+			"name": "button: a focus-only value becomes the hover value at v6",
+			"subject": "jumpblocks/button",
+			"before": {
+				"schemaVersion": 5,
+				"shadowColor": {
+					"focus": "color.accent"
+				}
+			},
+			"after": {
+				"schemaVersion": 6,
+				"shadowColor": {
+					"hover": "color.accent"
+				}
+			}
+		},
+		{
+			"name": "gallery: autoplay seconds become milliseconds",
+			"subject": "jumpblocks/gallery",
+			"before": {
+				"uniqueId": "gal001",
+				"autoplay": true,
+				"autoplayInterval": 7
+			},
+			"after": {
+				"uniqueId": "gal001",
+				"autoplay": true,
+				"autoplayInterval": 7000,
+				"schemaVersion": 2
+			}
+		},
+		{
+			"name": "gallery: a fractional second is rounded to whole ms",
+			"subject": "jumpblocks/gallery",
+			"before": {
+				"uniqueId": "gal002",
+				"autoplayInterval": 2.5
+			},
+			"after": {
+				"uniqueId": "gal002",
+				"autoplayInterval": 2500,
+				"schemaVersion": 2
+			}
+		},
+		{
+			"name": "gallery: no interval stored is left unset",
+			"subject": "jumpblocks/gallery",
+			"before": {
+				"uniqueId": "gal003",
+				"autoplay": true
+			},
+			"after": {
+				"uniqueId": "gal003",
+				"autoplay": true,
+				"schemaVersion": 2
+			}
+		},
+		{
+			"name": "accordion v2: a title's Focus color becomes its Opened color",
+			"subject": "jumpblocks/accordion",
+			"before": {
+				"uniqueId": "acc301",
+				"schemaVersion": 2,
+				"titleColor": {
+					"default": "#111111",
+					"focus": "#333333"
+				}
+			},
+			"after": {
+				"uniqueId": "acc301",
+				"schemaVersion": 3,
+				"titleColor": {
+					"default": "#111111",
+					"active": "#333333"
+				}
+			}
+		},
+		{
+			"name": "accordion v2: inside a per-breakpoint map too, and an Opened already set wins",
+			"subject": "jumpblocks/accordion",
+			"before": {
+				"uniqueId": "acc302",
+				"schemaVersion": 2,
+				"titleBackground": {
+					"desktop": {
+						"focus": "#aaaaaa",
+						"active": "#bbbbbb"
+					}
+				}
+			},
+			"after": {
+				"uniqueId": "acc302",
+				"schemaVersion": 3,
+				"titleBackground": {
+					"desktop": {
+						"active": "#bbbbbb"
+					}
+				}
+			}
+		},
+		{
+			"name": "stat v1: the trend goes, everything else stays",
+			"subject": "jumpblocks/stat",
+			"before": {
+				"uniqueId": "stat01",
+				"value": 240,
+				"suffix": "+",
+				"visual": "ring",
+				"goal": 300,
+				"trend": "up",
+				"trendText": "10% YOY",
+				"trendColor": "color.primary"
+			},
+			"after": {
+				"uniqueId": "stat01",
+				"schemaVersion": 2,
+				"value": 240,
+				"suffix": "+",
+				"visual": "ring",
+				"goal": 300
+			}
+		}
+	]
+}

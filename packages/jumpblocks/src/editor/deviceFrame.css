@@ -1,0 +1,180 @@
+/**
+ * The device frame. See `deviceFrame.js` for why, and for what it deliberately leaves to core.
+ *
+ * Everything here is scoped to `body[ data-jb-device ]`, which exists only at Tablet and Mobile, so
+ * Desktop editing is untouched by every rule in this file.
+ */
+
+body[ data-jb-device ] {
+	/*
+	 * Device widths, because core's are not.
+	 *
+	 * Measured: core previews Mobile at a fixed **479px** and Tablet at whatever the editor window
+	 * leaves — 772px in an 1100px window, 781px in a 1500px one. Both land inside the right
+	 * breakpoint ranges, so this is not about which rules fire; it is about what the rules are being
+	 * judged at. 479 is ~23% wider than the 390 a phone actually gives, which is the difference
+	 * between a drawer that reads roomy and one that does not, and a Tablet width that moves with
+	 * the window means two people looking at "Tablet" are looking at two different things.
+	 */
+	--jb-device-width: 390px;
+
+	/*
+	 * And a height, because a device has one.
+	 *
+	 * This had no height rule at all, so the frame took whatever vertical space the editor had. The
+	 * result was a phone whose *proportions* changed with the browser window: narrow the window, the
+	 * width clamps, the height does not, and the thing on screen is a 300×900 slab nobody has in
+	 * their pocket. Half the reason to draw a device is to judge how much of the page fits in one,
+	 * and a frame with a floating aspect ratio cannot answer that.
+	 *
+	 * 390×844 is the iPhone 14/15 viewport; 768×1024 the iPad's.
+	 */
+	--jb-device-height: 844px;
+
+	/* The bezel's thickness, which the box below has to account for. */
+	--jb-device-bezel: 10px;
+	--jb-device-shell: #1b1d21;
+}
+
+body[ data-jb-device='tablet' ] {
+	--jb-device-width: 768px;
+	--jb-device-height: 1024px;
+}
+
+/*
+ * The ground the device sits on: dark, so the frame reads as an object and the page inside it is
+ * the only lit thing on screen. Core's own padding classes already center the canvas here.
+ */
+body[ data-jb-device ] .editor-visual-editor {
+	background: #34373d;
+
+	/*
+	 * Which means this is what scrolls. Padding rather than none, so the frame is not flush against
+	 * the chrome when it does overflow, and `safe-area` is irrelevant here — this is admin furniture
+	 * on a desktop.
+	 */
+	overflow: auto;
+	padding: 24px;
+
+	/*
+	 * And this is where the frame is centered, which it did not used to need.
+	 *
+	 * Core centers the canvas with `margin-inline: auto` on the box itself, and this is a row flex
+	 * container, so those auto margins are what absorb the free space. The scale below needs the same
+	 * two margins to reclaim the space it no longer fills — and a length is not `auto`, so writing one
+	 * quietly took the centering away and the frame snapped to the left edge.
+	 *
+	 * Moving the job to the container lets both exist: `justify-content` does the centering, the
+	 * margins do the reclaiming, and neither is the other's only chance to work.
+	 *
+	 * `safe` because a centered item that outgrows its container overflows in *both* directions, and
+	 * the half that goes off the start edge cannot be scrolled back to. It is a guard rather than a
+	 * behavior anything relies on: the scale keeps the frame inside its container, so the only way to
+	 * reach this is a window small enough to hit the 0.4 floor. Removing the keyword fails no test,
+	 * which is said here rather than left for someone to discover by deleting it.
+	 */
+	justify-content: safe center;
+}
+
+/*
+ * The device itself.
+ *
+ * `box-sizing: border-box` is set inline by core's resizable box, so the bezel eats into the width —
+ * and the width that matters is the **iframe's**, because that is what the media queries measure.
+ * Hence the `calc`: ask for the device's viewport plus the two edges of the shell around it.
+ *
+ * `!important` because core writes the width inline, on every device change. This is the one case
+ * the keyword is for: an inline style is being corrected, and there is no other weight that reaches
+ * it.
+ */
+body[ data-jb-device ] .components-resizable-box__container.editor-resizable-editor {
+	width: calc( var( --jb-device-width ) + var( --jb-device-bezel ) * 2 ) !important;
+
+	height: calc( var( --jb-device-height ) + var( --jb-device-bezel ) * 2 ) !important;
+
+	/*
+	 * And it does not give way when there is no room — it is **drawn smaller**, which is a different
+	 * thing.
+	 *
+	 * It used to give way: `max-width: 100%` let a 768 tablet shrink rather than put a scrollbar on
+	 * the editor. That looked like the considerate choice and was the wrong one, because shrinking
+	 * the box shrinks the **iframe**, and the iframe's width is what the media queries measure — so
+	 * "Tablet" meant a different width again depending on the window.
+	 *
+	 * A transform has neither problem. The iframe keeps 390 × 844 in its own coordinates, and only
+	 * the picture of it gets smaller. `deviceFrame.js` measures the factor, since CSS cannot compare
+	 * an element with its container's free space.
+	 *
+	 * Both `max-*` have to be turned off explicitly. Core writes `max-width: 100%; max-height: 100%`
+	 * **inline** on this element, and an `!important` width does not beat a max — it is clamped by
+	 * one. Removing this plugin's own `max-width` therefore changed nothing at all: the frame went on
+	 * shrinking to the space, from core's declaration rather than ours, which is the kind of fix that
+	 * reads as done and is not.
+	 */
+	max-width: none !important;
+	max-height: none !important;
+	flex: none;
+	transform: scale( var( --jb-device-scale, 1 ) );
+
+	/*
+	 * From the top, so a scaled frame stays where the eye already is rather than drifting up the
+	 * screen as it shrinks.
+	 */
+	transform-origin: top center;
+
+	/*
+	 * And the space the transform no longer fills is taken back.
+	 *
+	 * A transform does not touch layout: at 0.8 the frame still *reserves* its full 864px, so the
+	 * ground would scroll past a phone that visibly ends well above the fold. These two margins
+	 * subtract exactly what was scaled away — they are zero at scale 1, so a frame that fits pays
+	 * nothing for them.
+	 */
+	margin-block-end: calc(
+		( var( --jb-device-scale, 1 ) - 1 ) *
+		( var( --jb-device-height ) + var( --jb-device-bezel ) * 2 )
+	);
+	margin-inline: calc(
+		( var( --jb-device-scale, 1 ) - 1 ) *
+		( var( --jb-device-width ) + var( --jb-device-bezel ) * 2 ) / 2
+	);
+	border: var( --jb-device-bezel ) solid var( --jb-device-shell );
+	border-radius: 30px;
+	background: var( --jb-device-shell );
+	box-shadow:
+		0 0 0 1px rgb( 255 255 255 / 8% ),
+		0 28px 64px rgb( 0 0 0 / 45% );
+
+	/* So the canvas takes the bezel's corners rather than squaring them off inside it. */
+	overflow: hidden;
+}
+
+/*
+ * The drag handle goes with it.
+ *
+ * Core lets a person drag the preview to an arbitrary width, and the rule above pins it — so the
+ * handle would be a control that visibly does nothing, which is worse than a control that is not
+ * offered. Desktop keeps it, because Desktop keeps core's behavior entirely.
+ */
+body[ data-jb-device ] .editor-resizable-editor .components-resizable-box__handle {
+	display: none;
+}
+
+/*
+ * A hairline where the screen meets the shell, so the bezel reads as depth rather than as a border
+ * somebody put on the page.
+ */
+body[ data-jb-device ] .editor-resizable-editor .block-editor-iframe__container {
+	box-shadow: inset 0 0 0 1px rgb( 0 0 0 / 35% );
+}
+
+/*
+ * Motion is a preference, and the frame has none — but a designer who asks for reduced motion is
+ * also frequently asking for less visual noise, so the shadow softens rather than disappears.
+ */
+@media ( prefers-reduced-motion: reduce ) {
+
+	body[ data-jb-device ] .components-resizable-box__container.editor-resizable-editor {
+		box-shadow: 0 0 0 1px rgb( 255 255 255 / 8% );
+	}
+}

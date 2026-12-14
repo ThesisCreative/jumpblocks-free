@@ -1,0 +1,27 @@
+{
+	"name": "@jumpblocks/plugin",
+	"version": "1.0.2",
+	"private": true,
+	"description": "JumpBlocks \u2014 primitive blocks built on the shared controls framework.",
+	"license": "GPL-2.0-or-later",
+	"files": [
+		"jumpblocks.php",
+		"assets/",
+		"build/",
+		"includes/",
+		"licenses/",
+		"readme.txt"
+	],
+	"scripts": {
+		"build": "wp-scripts build",
+		"start": "wp-scripts start",
+		"test": "node --test tests/*.test.mjs"
+	},
+	"devDependencies": {
+		"@wordpress/scripts": "^30.0.0"
+	},
+	"dependencies": {
+		"@jumpblocks/controls": "*",
+		"@jumpblocks/header-setup": "*"
+	}
+}

@@ -1,0 +1,370 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/button",
+	"title": "Button+",
+	"category": "design",
+	"description": "A link styled as a button, on the token system.",
+	"keywords": [
+		"link",
+		"cta",
+		"call to action"
+	],
+	"parent": [
+		"jumpblocks/buttons"
+	],
+	"textdomain": "jumpblocks",
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"interactivity": {
+			"clientNavigation": true
+		}
+	},
+	"attributes": {
+		"schemaVersion": {
+			"type": "number"
+		},
+		"uniqueId": {
+			"type": "string"
+		},
+		"text": {
+			"type": "string",
+			"default": ""
+		},
+		"url": {
+			"type": "string",
+			"default": ""
+		},
+		"linkTarget": {
+			"type": "string",
+			"enum": [
+				"_self",
+				"_blank"
+			],
+			"default": "_self"
+		},
+		"rel": {
+			"type": "string"
+		},
+		"backgroundColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"fontSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"fontFamily": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"fontWeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"lineHeight": {
+			"type": [
+				"string",
+				"number",
+				"object"
+			]
+		},
+		"letterSpacing": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textTransform": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"fontStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textDecoration": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderStartStartRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderStartEndRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderEndStartRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderEndEndRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"width": {
+			"type": [ "string", "object" ]
+		},
+		"fixedWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"alignment": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundType": {
+			"type": "string"
+		},
+		"backgroundGradientType": {
+			"type": "string"
+		},
+		"backgroundGradientFrom": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundGradientTo": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundGradientVia": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundGradientAngle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundGradientFromPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundGradientToPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundGradientViaPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"ariaLabel": {
+			"type": "string"
+		},
+		"buttonRole": {
+			"type": "string"
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"hideOnDesktop": {
+			"type": "boolean"
+		},
+		"hideOnTablet": {
+			"type": "boolean"
+		},
+		"hideOnMobile": {
+			"type": "boolean"
+		},
+		"hideInRail": {
+			"type": "boolean"
+		},
+		"hideInDrawer": {
+			"type": "boolean"
+		},
+		"pushToEnd": {
+			"type": "boolean"
+		},
+		"preset": {
+			"type": "string"
+		},
+		"iconName": {
+			"type": "string"
+		},
+		"iconSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"iconColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"iconGap": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"iconPosition": {
+			"type": "string"
+		},
+		"iconTitle": {
+			"type": "string"
+		},
+		"outlineColor": {
+			"type": "string"
+		},
+		"outlineWidth": {
+			"type": "string"
+		},
+		"outlineStyle": {
+			"type": "string"
+		},
+		"outlineOffset": {
+			"type": "string"
+		},
+		"shadowX": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowY": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowBlur": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowSpread": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"translateY": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"scale": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"minHeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"easing": {
+			"type": "string"
+		},
+		"transition": {
+			"type": [
+				"number",
+				"string"
+			]
+		}
+	},
+	"editorScript": "file:./index.js",
+	"render": "file:./render.php",
+	"style": "file:./style-index.css"
+}

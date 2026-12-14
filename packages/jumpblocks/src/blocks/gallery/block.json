@@ -1,0 +1,240 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/gallery",
+	"title": "Gallery+",
+	"category": "media",
+	"description": "A grid of images, with a lightbox. Columns per breakpoint, one crop and one treatment across the set.",
+	"keywords": [
+		"images",
+		"photos",
+		"grid",
+		"carousel",
+		"slider",
+		"lightbox"
+	],
+	"textdomain": "jumpblocks",
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"interactivity": {
+			"clientNavigation": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php",
+	"attributes": {
+		"schemaVersion": {
+			"type": "number"
+		},
+		"uniqueId": {
+			"type": "string"
+		},
+		"images": {
+			"type": "array",
+			"default": []
+		},
+		"arrangement": {
+			"type": "string",
+			"default": "grid"
+		},
+		"columns": {
+			"type": [
+				"number",
+				"object"
+			],
+			"default": {
+				"desktop": 3,
+				"tablet": 2,
+				"mobile": 1
+			}
+		},
+		"gap": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"peek": {
+			"type": "boolean",
+			"default": false
+		},
+		"arrows": {
+			"type": "string",
+			"default": "over"
+		},
+		"pagination": {
+			"type": "string",
+			"default": "dots"
+		},
+		"autoplay": {
+			"type": "boolean",
+			"default": false
+		},
+		"autoplayInterval": {
+			"type": "number",
+			"default": 5000
+		},
+		"arrowSize": {
+			"type": [ "string", "object" ]
+		},
+		"arrowColor": {
+			"type": "string"
+		},
+		"arrowBackground": {
+			"type": "string"
+		},
+		"arrowColorHover": {
+			"type": "string"
+		},
+		"arrowBackgroundHover": {
+			"type": "string"
+		},
+		"dotSize": {
+			"type": [ "string", "object" ]
+		},
+		"dotColor": {
+			"type": "string"
+		},
+		"dotActiveColor": {
+			"type": "string"
+		},
+		"thumbSize": {
+			"type": [ "string", "object" ]
+		},
+		"thumbGap": {
+			"type": [ "string", "object" ]
+		},
+		"thumbActiveColor": {
+			"type": "string"
+		},
+		"thumbOpacity": {
+			"type": "string"
+		},
+		"arrowIcon": {
+			"type": "string",
+			"enum": [ "chevron", "arrow" ]
+		},
+		"arrowShape": {
+			"type": "string",
+			"enum": [ "circle", "square", "none" ]
+		},
+		"dotStyle": {
+			"type": "string",
+			"enum": [ "dots", "bars" ]
+		},
+		"ratio": {
+			"type": "string"
+		},
+		"sizeSlug": {
+			"type": "string",
+			"default": "large"
+		},
+		"filterPreset": {
+			"type": "string"
+		},
+		"radiusStartStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"radiusStartEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"radiusEndStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"radiusEndEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"showCaption": {
+			"type": "boolean",
+			"default": false
+		},
+		"captionColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"captionFontSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"captionAlign": {
+			"type": "string"
+		},
+		"linkTo": {
+			"type": "string",
+			"default": "none"
+		},
+		"lightbox": {
+			"type": "boolean",
+			"default": true
+		},
+		"maxWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"hideOnDesktop": {
+			"type": "boolean"
+		},
+		"hideOnTablet": {
+			"type": "boolean"
+		},
+		"hideOnMobile": {
+			"type": "boolean"
+		},
+		"hideInRail": {
+			"type": "boolean"
+		},
+		"hideInDrawer": {
+			"type": "boolean"
+		},
+		"pushToEnd": {
+			"type": "boolean"
+		}
+	}
+}

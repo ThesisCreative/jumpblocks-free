@@ -1,0 +1,28 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/header-drawer-extras",
+	"title": "Drawer Extras+",
+	"category": "design",
+	"description": "Blocks that are always in the drawer's tray, at every width. On a wide screen the menu button opens a tray holding only these; below the header's breakpoint they follow whatever else the drawer moved into the tray. Turned on from the Drawer's settings.",
+	"textdomain": "jumpblocks",
+	"parent": [
+		"jumpblocks/header-drawer"
+	],
+	"supports": {
+		"html": false,
+		"reusable": false,
+		"inserter": false,
+		"multiple": false
+	},
+	"attributes": {
+		"schemaVersion": {
+			"type": "number"
+		},
+		"uniqueId": {
+			"type": "string"
+		}
+	},
+	"editorScript": "file:./index.js",
+	"render": "file:./render.php"
+}

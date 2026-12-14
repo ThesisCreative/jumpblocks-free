@@ -1,0 +1,3035 @@
+/*
+ * Editor-only styles for the controls framework.
+ *
+ * Not subject to the frontend asset budget — none of this ships to visitors. It is still kept
+ * small, and it uses the same tokens the rest of the system does wherever the editor exposes
+ * them.
+ */
+
+/*
+ * The inspector's own palette (design spec §B.6.8). These are *chrome* variables — they style the
+ * panel, never the user's content, so they are intentionally not part of the `--jb--*` token
+ * system a designer can edit.
+ *
+ * **The accent follows the user's admin color scheme (ADR-032).** It used to be a fixed teal,
+ * chosen so panel chrome would not read as *Kadence* blue. That reasoning solved the wrong
+ * problem: a panel that is the only teal thing in a blue wp-admin does not look like a different
+ * product, it looks like a plugin bolted on. Chrome's job is to disappear into wp-admin, so the
+ * accent is now `--wp-admin-theme-color` — the same variable core's own controls use, which all
+ * eight schemes redefine on `body.admin-color-*` (verified against WordPress 7.1) and which
+ * reaches inside the editor's canvas iframe as well as the admin document.
+ *
+ * Product identity did not move with it. Block icons keep their own gradient and are the thing
+ * that says "ours" in the inserter — an identifier has to stay put while chrome adapts, which is
+ * why these two decisions point in opposite directions on purpose.
+ *
+ * The tints are mixed from the accent rather than listed, because there are eight schemes and a
+ * hand-picked tint per scheme is fifty-six values nobody will keep in step. The literal after each
+ * `var()` is the fallback for a document that has no admin scheme at all — core's own default,
+ * not our old teal.
+ *
+ * Everything meaning "in use" is the accent. Amber is reserved for the breakpoint mode banner and
+ * means nothing else — a state signal and a mode warning must not share a color.
+ */
+:root {
+	--jb-admin-accent: var( --wp-admin-theme-color, #3858e9 );
+
+	--jb-accent: var( --jb-admin-accent );
+
+	/*
+	 * Text on a light surface, so it takes the scheme's darker step rather than the accent itself.
+	 * Core ships `-darker-20` for exactly this, and it clears AA on white for all eight schemes —
+	 * the accent alone does not (Ocean's #567958 is 3.9:1).
+	 */
+	--jb-accent-text: var( --wp-admin-theme-color-darker-20, #2145e6 );
+	--jb-accent-soft: color-mix( in srgb, var( --jb-admin-accent ) 12%, #fff );
+	--jb-tint: color-mix( in srgb, var( --jb-admin-accent ) 6%, #fff );
+	--jb-tint-edge: color-mix( in srgb, var( --jb-admin-accent ) 22%, #fff );
+	--jb-badge-border: color-mix( in srgb, var( --jb-admin-accent ) 28%, #fff );
+	--jb-badge-fill: color-mix( in srgb, var( --jb-admin-accent ) 10%, #fff );
+	--jb-ink: #14161a;
+	--jb-slate: #5b6472;
+	--jb-mute: #8b94a3;
+
+	/*
+	 * A second mute, for **text**. `--jb-mute` is 3.06:1 on white — fine for a dot, a hairline or a
+	 * disabled glyph, and a WCAG AA failure for any word. Darkening the decorative color would lose
+	 * the quiet, so text gets its own value at 4.83:1 on white.
+	 *
+	 * Found by axe on the Styles hub, where the same readout appears. It is the *same* failure in
+	 * the block inspector, which has never been scanned — see the note in `a11y.spec.js`.
+	 */
+	--jb-mute-text: #6b7280;
+	--jb-hairline: #e3e6eb;
+	--jb-sunken: #f6f7f9;
+	--jb-inherit-ring: #cfd5de;
+	--jb-amber-bg: #fbf3e6;
+	--jb-amber-border: #f0e4cc;
+	--jb-amber-text: #7a5a1c;
+}
+
+.jb-responsive-control__breakpoints {
+	display: flex;
+	gap: 2px;
+	margin-block-end: 8px;
+}
+
+.jb-responsive-control__breakpoint.is-set::after {
+	content: "";
+	position: absolute;
+	inset-block-end: 2px;
+	inset-inline-start: 50%;
+	inline-size: 4px;
+	block-size: 4px;
+	border-radius: 50%;
+	background: currentColor;
+	transform: translateX(-50%);
+}
+
+.jb-responsive-control__breakpoint {
+	position: relative;
+}
+
+.jb-responsive-control__inherited {
+	margin-block: 4px 0;
+	color: #757575;
+	font-size: 12px;
+	font-style: italic;
+}
+
+.jb-token-control__disclosure {
+	margin-block-start: 4px;
+}
+
+.jb-token-control__custom {
+	margin-block-start: 8px;
+}
+
+.jb-token-control__preview {
+	margin-block-start: 6px;
+}
+
+.jb-spacing-preview {
+	display: block;
+	inline-size: 100%;
+	background: repeating-linear-gradient(
+		45deg,
+		#e0e0e0,
+		#e0e0e0 4px,
+		transparent 4px,
+		transparent 8px
+	);
+	border-radius: 2px;
+}
+
+/* Panel-level explanatory text, e.g. "unset follows the site-wide setting". */
+.jb-panel-hint {
+	margin: 0 0 12px;
+	color: #757575;
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+/**
+ * ============================================================================
+ * The inspector shell — tabs, search, sections, cascade dots, override badges.
+ * Design spec §B.6. Shared by every block; see InspectorShell.js.
+ *
+ * ## Why so many rules read `:is( .jb-inspector, .jumpblocks-hub )`
+ *
+ * These controls are drawn on two surfaces: the block inspector, and the Styles hub in wp-admin
+ * (ADR-027). Everything that neutralizes core's form chrome has to name **both**, because the
+ * specificity fight is only winnable from a scope — `.wp-admin select` and `input[type="text"]`
+ * are (0,1,1) and outrank a lone class, so an unscoped reset loses and core's `min-height: 40px`
+ * wins.
+ *
+ * `:is()` takes the highest specificity of its arguments, and both are single classes, so widening
+ * the scope this way changes nothing about the arithmetic each rule below was written against.
+ *
+ * The hub inherits wp-admin's stylesheet where the editor does not, so a rule that was decorative
+ * in one place is load-bearing in the other: the border bar rendered 40px tall with a 2px outset
+ * button, because `forms.css` styled the bare `<select>`, `<input>` and `<button>` inside it.
+ * ============================================================================
+ */
+
+.jb-inspector {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.jb-inspector__header {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 12px 9px;
+	border-bottom: 1px solid var( --jb-hairline );
+}
+
+.jb-inspector__search {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+}
+
+.jb-inspector__search input {
+	font-size: 12px;
+}
+
+/* Tabs fill the bar rather than huddling at its left edge, so the row reads as one control and each
+   target is as large as the sidebar allows.
+
+   `flex: 1 0 auto` — they grow from their text width, so the spare space is shared but the finished
+   widths are not identical: "Advanced" ends up wider than "Styles". Equal widths would need a `0`
+   basis, which lets a label shrink below its text, and clipping a tab name is worse than a ragged
+   edge. The bar stays scrollable with a hidden scrollbar for the same reason: a long translation
+   overflows rather than clipping. */
+/*
+ * Tabs stick (Settings UI grammar §1): when the panel scrolls they stay at the top of the sidebar,
+ * under the editor's top bar; the tinted header above them scrolls away. 1px #E0E0E0 rule below.
+ */
+.jb-inspector__tabs {
+	position: sticky;
+	z-index: 3;
+	top: 0;
+	display: flex;
+	padding: 0 4px;
+	overflow-x: auto;
+	border-bottom: 1px solid #e0e0e0;
+	background: #fff;
+	scrollbar-width: none;
+}
+
+.jb-inspector__tabs::-webkit-scrollbar {
+	height: 0;
+}
+
+.jb-tab {
+	flex: 1 0 auto;
+	justify-content: center;
+	gap: 3px;
+	height: 34px;
+	padding: 0 6px;
+	border-bottom: 2px solid transparent;
+	border-radius: 0;
+	color: var( --jb-slate );
+	font-size: 11px;
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+.jb-tab.is-active {
+	border-bottom-color: var( --jb-accent );
+	color: var( --jb-accent );
+	font-weight: 600;
+}
+
+/* The In Use tab is tinted so it reads as continuous with its tinted panel below. */
+.jb-tab[ data-tab='inuse' ] {
+	background: var( --jb-tint );
+	border-radius: 4px 4px 0 0;
+}
+
+.jb-tab__count {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 15px;
+	height: 14px;
+	padding: 0 3px;
+	border-radius: 7px;
+	background: var( --jb-tint-edge );
+	color: var( --jb-accent-text );
+	font-size: 9px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.jb-tab.is-active .jb-tab__count {
+	background: var( --jb-accent );
+	color: #fff;
+}
+
+/* Amber is *only* this banner. It is a mode warning, never a state signal. */
+.jb-inspector__banner {
+	margin: 0;
+	padding: 7px 14px;
+	border-bottom: 1px solid var( --jb-amber-border );
+	background: var( --jb-amber-bg );
+	color: var( --jb-amber-text );
+	font-size: 11px;
+	line-height: 1.35;
+}
+
+.jb-inspector__body {
+	flex: 1;
+	min-height: 0;
+}
+
+.jb-inspector__body.is-tinted {
+	background: var( --jb-tint );
+}
+
+.jb-inspector__summary,
+.jb-inspector__empty-body {
+	margin: 0;
+	color: var( --jb-slate );
+	font-size: 11px;
+	line-height: 1.45;
+}
+
+.jb-inspector__summary {
+	padding: 12px 14px 6px;
+}
+
+.jb-inspector__empty {
+	padding: 26px 20px;
+}
+
+.jb-inspector__empty-title {
+	margin: 0 0 6px;
+	color: var( --jb-ink );
+	font-size: 13px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+
+.jb-inspector__strip {
+	display: flex;
+	justify-content: flex-end;
+	padding: 9px 14px 5px;
+}
+
+.jb-inspector__toggle-all {
+	height: 22px;
+	padding: 0 8px;
+	border: 1px solid var( --jb-hairline );
+	border-radius: 4px;
+	color: var( --jb-slate );
+	font-size: 11px;
+	font-weight: 500;
+}
+
+.jb-inspector__footer {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	padding: 8px 14px;
+	border-top: 1px solid var( --jb-hairline );
+	background: var( --jb-sunken );
+	color: var( --jb-slate );
+	font-size: 11px;
+}
+
+/* --- sections ------------------------------------------------------------ */
+
+.jb-section {
+	border-bottom: 1px solid var( --jb-hairline );
+}
+
+.jb-section.is-tinted {
+	border-bottom-color: var( --jb-tint-edge );
+}
+
+.jb-section__header {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	min-height: 38px;
+	padding: 0 12px;
+	border-left: 2px solid transparent;
+	border-radius: 0;
+	background: var( --jb-sunken );
+	text-align: left;
+}
+
+.jb-section__header.is-open {
+	border-left-color: var( --jb-accent );
+	background: #fff;
+}
+
+.jb-section.is-tinted .jb-section__header {
+	background: var( --jb-accent-soft );
+}
+
+.jb-section.is-tinted .jb-section__header.is-open {
+	background: var( --jb-tint );
+}
+
+.jb-section__dot {
+	flex: none;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: transparent;
+}
+
+.jb-section__dot.is-set {
+	background: var( --jb-accent );
+}
+
+.jb-section__title {
+	color: var( --jb-ink );
+	font-size: 13px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+
+/* On the In Use tab a section is shown out of its home tab, so it says where it lives. */
+.jb-section__tag {
+	color: var( --jb-mute );
+	font-size: 10px;
+	font-weight: 500;
+	letter-spacing: 0.04em;
+}
+
+.jb-section__meta {
+	margin-left: auto;
+	color: var( --jb-accent-text );
+	font-size: 10px;
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+}
+
+.jb-section__chevron {
+	flex: none;
+	width: 0;
+	height: 0;
+	border-top: 4px solid var( --jb-mute );
+	border-right: 4px solid transparent;
+	border-left: 4px solid transparent;
+	transition: transform 120ms ease-out;
+}
+
+.jb-section__chevron.is-open {
+	transform: rotate( 180deg );
+}
+
+.jb-section__body {
+	padding: 10px 14px 14px;
+	border-left: 2px solid var( --jb-accent );
+	background: inherit;
+}
+
+/* --- control rows -------------------------------------------------------- */
+
+.jb-row {
+	position: relative;
+	margin-bottom: 12px;
+}
+
+/* A library descriptor that has nothing to say right now (a note that does not apply) takes no room. */
+.jb-row.is-library:empty {
+	display: none;
+}
+
+/**
+ * ============================================================================
+ * The row header — ONE rule for every setting in the panel.
+ *
+ * Color, slider, box, border, select, toggle: all the same. **If a control appears to need
+ * different spacing, the control is built wrong** — the fix belongs in its markup, not in a margin
+ * here. Every per-control adjustment this replaced existed because that rule was not written down.
+ *
+ * Three zones: dot · label · trail. The trail is one element holding every trailing control, pushed
+ * right by a **single** `margin-left: auto` — never a spacer div, never `space-between`, never an
+ * auto margin on an individual icon.
+ *
+ * The header carries **no `padding-right`**. It and the body below share one right edge by
+ * construction, which is what makes reset line up with the field border beneath it. Adding padding
+ * here is the single most common way that alignment breaks.
+ * ============================================================================
+ */
+.jb-row__header {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+
+	/* Reserves the icon-button height, so a row with no trailing controls still lines up with one
+	   that has them. */
+	min-height: 24px;
+	margin-bottom: 6px;
+	padding: 0;
+}
+
+.jb-row__trail {
+	display: flex;
+
+	/* Minimum *and* maximum. Every trailing control already carries a 24px box around a ~16px
+	   glyph, so 2px renders as roughly 6px of visual air. Tuning this per control type is what
+	   produced the gaps this rule replaced. */
+	gap: 2px;
+	flex: none;
+	align-items: center;
+	margin-inline-start: auto;
+	margin-inline-end: 0;
+}
+
+/*
+ * Kills every per-control margin inherited from earlier builds. The 24px box is the hit target and
+ * is not negotiable — if two icons look far apart, the gap is wrong, not the box.
+ */
+.jb-row__trail > * {
+	flex: none;
+	margin: 0;
+}
+
+/*
+ * The swatch is a trailing control like any other, and had been the exception.
+ *
+ * With no rule of our own, core's `.components-button` supplied `padding: 4px 12px` and
+ * `height: 36px` — so a 20px circle sat in a 44px-wide, 36px-tall box, and the 24px of horizontal
+ * padding read as an arbitrary gap between the swatch and the reset beside it. The trail's 2px gap
+ * was correct throughout; the box around the circle was not.
+ *
+ * This is the bundle's fourth trap almost verbatim: *a swatch that needs its own spacing has been
+ * built as a bare circle.* The fix is to make it the same 24px box as everything else, never to add
+ * a margin somewhere to compensate.
+ */
+
+/* The only element allowed to shrink: a long label truncates, it never squeezes the icons. */
+.jb-row__label {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	color: var( --jb-slate );
+	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 500;
+}
+
+.jb-row__reset {
+	flex: none;
+	min-width: 24px;
+	height: 24px;
+	padding: 0;
+	color: var( --jb-slate );
+}
+
+/* --- the cascade dot ----------------------------------------------------- */
+
+/*
+ * A 6px visual inside a 24px hit target. The negative margin keeps the oversized target from
+ * pushing the label away, so the row still reads as tightly spaced while remaining clickable.
+ */
+.jb-dot {
+	flex: none;
+	width: 24px;
+	min-width: 24px;
+	height: 24px;
+	margin: 0 -7px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background-color: transparent;
+	background-repeat: no-repeat;
+	background-position: center;
+	background-size: 6px 6px;
+}
+
+.jb-dot--set {
+	background-image: radial-gradient(
+		circle,
+		var( --jb-accent ) 0 3px,
+		transparent 3px
+	);
+	cursor: pointer;
+}
+
+/* Hollow ring: the value is applied but was not chosen here. */
+.jb-dot--inherited {
+	display: inline-block;
+	background-image: radial-gradient(
+		circle,
+		transparent 0 2px,
+		var( --jb-inherit-ring ) 2px 3px,
+		transparent 3px
+	);
+}
+
+/* No cascade source at all. Invisible, but it still holds the row's alignment. */
+.jb-dot--none {
+	display: inline-block;
+	visibility: hidden;
+}
+
+/* --- breakpoint override badges ------------------------------------------ */
+
+.jb-badges {
+	display: flex;
+	flex: none;
+	gap: 2px;
+}
+
+.jb-badge {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	min-width: 24px;
+	height: 24px;
+	margin: 0 -3px;
+	padding: 0;
+	border: 0;
+	background: none;
+}
+
+/* The pill holds the same device glyph the shell switcher uses, not a letter. */
+.jb-badge__pill {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 18px;
+	height: 18px;
+	padding: 0 2px;
+	border: 1px solid var( --jb-badge-border );
+	border-radius: 3px;
+	background: var( --jb-badge-fill );
+	color: var( --jb-accent-text );
+}
+
+.jb-badge.is-active .jb-badge__pill {
+	border-color: var( --jb-accent );
+	background: var( --jb-accent-soft );
+	color: var( --jb-accent );
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.jb-section__chevron {
+		transition: none;
+	}
+}
+
+/* --- inline controls -------------------------------------------------------
+ *
+ * A control whose whole visual is a swatch and a readout renders *in* the row header rather than
+ * on a line of its own. Four colors in a panel otherwise cost four wasted lines.
+ */
+
+/*
+ * An inline row has no body beneath it, so the header carries no bottom margin. Its height is the
+ * same 24px as every other header — every trailing control is a 24px box, including the swatch, so
+ * there is nothing here that needs more room. It was 32px, which made inline rows sit taller than
+ * their neighbors for no reason a designer could see.
+ */
+.jb-row__header.is-inline {
+	margin-bottom: 0;
+}
+
+.jb-row__header.is-inline .jb-color-control__row {
+	margin-bottom: 0;
+}
+
+.jb-color-control__row.is-compact {
+	flex: none;
+	gap: 6px;
+}
+
+.jb-color-control__row.is-compact .jb-color-control__value {
+	color: var( --jb-mute-text );
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+/*
+ * The full row stacks its label over its readout.
+ *
+ * Both are inline `<span>`s in the markup, so with no declaration they run together and render as
+ * one word — "LinkNot set" — which reads as a string-concatenation bug rather than absent CSS. The
+ * compact variant never hit this because it drops the label entirely, which is why the full form
+ * shipped this way in the design sidebar without anyone noticing.
+ */
+.jb-color-control__row:not( .is-compact ) .jb-color-control__label {
+	display: block;
+	line-height: 1.3;
+}
+
+.jb-color-control__row:not( .is-compact ) .jb-color-control__value {
+	display: block;
+	color: var( --jb-mute-text );
+	font-size: 12px;
+	line-height: 1.3;
+}
+
+/* --- the nine-tag control -------------------------------------------------
+ *
+ * Two rows: H1–H6 across the top, then P / SPAN / DIV each spanning two columns.
+ *
+ * Nine equal options do not fit a 280px sidebar — at one line the words collide and the panel
+ * grows a horizontal scrollbar, which is worse than any layout it was avoiding. A six-column grid
+ * with the word-shaped options doubled up is what the design prototype specifies, and its note is
+ * worth repeating: **do not use flex-wrap**, which reflows unpredictably as the sidebar resizes.
+ */
+
+.jb-tag-group {
+	display: grid !important;
+	grid-template-columns: repeat( 6, minmax( 0, 1fr ) );
+	gap: 2px;
+}
+
+.jb-tag-group > * {
+	min-width: 0;
+}
+
+/* The word options sit on row two, two columns each. */
+.jb-tag-group > *:nth-child( n + 7 ) {
+	grid-column: span 2;
+}
+
+/*
+ * The animated selection backdrop assumes a single flex row and mispositions over a grid. The
+ * options carry their own active styling below, so it is hidden rather than fought.
+ */
+.jb-tag-group [aria-checked='true' ] {
+	background: #fff;
+	box-shadow: inset 0 0 0 1px var( --jb-accent );
+	border-radius: 2px;
+}
+
+/* --- nothing in the inspector may scroll sideways -------------------------
+ *
+ * A 280px sidebar has no room to spare, and a horizontal scrollbar hides controls behind a gesture
+ * nobody looks for. These are backstops: the causes are fixed above and below, but a future panel
+ * with a long label should be clipped rather than allowed to widen the whole inspector.
+ */
+
+.jb-inspector,
+.jb-inspector__body,
+.jb-section__body,
+.jb-row {
+	min-width: 0;
+	max-width: 100%;
+}
+
+.jb-inspector__body {
+	overflow-x: hidden;
+}
+
+.jb-row__header {
+	min-width: 0;
+}
+
+.jb-row__label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/*
+ * The inline color readout shrinks before anything else does. "Not set" or a six-digit hex beside
+ * a label, a dot, a swatch and a reset button is more than 280px, and the readout is the part a
+ * designer can most afford to lose — the swatch already says what color it is.
+ */
+.jb-color-control__row.is-compact .jb-color-control__value {
+	min-width: 0;
+	max-width: 11ch;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/*
+ * An inline control sizes to its content, not to the row.
+ *
+ * `Flex` is 100% wide by default, so a color dropped into the header tried to take the whole line
+ * after the label had taken its share — 320px of content in a 250px row.
+ *
+ * Matched **inside the trail** rather than as a direct child of the header. It was written as
+ * `.jb-row__header.is-inline > …` when the control sat directly in the header; introducing the
+ * trail moved it one level down and the rule silently stopped matching, which pushed reset 38px
+ * past the row's own right edge. A `>` combinator encodes a structural assumption, and this is what
+ * it costs when the structure changes.
+ */
+.jb-row__trail > .jb-color-control__row {
+	flex: 0 0 auto;
+	width: auto;
+}
+
+
+/**
+ * ============================================================================
+ * Field and segmented-control styling.
+ *
+ * One visual language across the panel: a sunken track, a hairline border, a 4px radius, and the
+ * accent reserved for *what is currently chosen*. Segmented options are all one height so the rows
+ * stack evenly — the tag control is the deliberate exception at two rows and twice the height.
+ * ============================================================================
+ */
+
+/* --- segmented controls --------------------------------------------------- */
+
+:is( .jb-inspector, .jumpblocks-hub ) .components-toggle-group-control {
+	min-height: 32px;
+	padding: 2px;
+	border: 1px solid var( --jb-hairline );
+	border-radius: 4px;
+	background: var( --jb-sunken );
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .components-toggle-group-control-option-base {
+	min-height: 26px;
+	border-radius: 2px;
+	color: var( --jb-slate );
+	font-size: 11px;
+	font-weight: 500;
+}
+
+/*
+ * The selected option is outlined and inset from the track, rather than filled. A fill reads as a
+ * button you are about to press; an outline reads as the one already chosen.
+ */
+:is( .jb-inspector, .jumpblocks-hub ) .components-toggle-group-control-option-base[ aria-checked='true' ],
+.jb-tag-group [ aria-checked='true' ] {
+	border-radius: 2px;
+	background: #fff;
+	box-shadow: inset 0 0 0 1px var( --jb-accent );
+	color: var( --jb-accent );
+	font-weight: 600;
+}
+
+/* The tag control is two rows, so it is twice the height by design. */
+.jb-tag-group {
+	min-height: 60px;
+}
+
+/* --- inputs, selects and unit fields -------------------------------------- */
+
+:is( .jb-inspector, .jumpblocks-hub ) .components-input-control__container,
+:is( .jb-inspector, .jumpblocks-hub ) .components-select-control__input,
+:is( .jb-inspector, .jumpblocks-hub ) .components-text-control__input,
+:is( .jb-inspector, .jumpblocks-hub ) .components-unit-control-wrapper {
+	border-radius: 4px;
+	background: var( --jb-sunken );
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .components-input-control__backdrop {
+	border-color: var( --jb-hairline ) !important;
+	border-radius: 4px !important;
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .components-select-control__input {
+	border: 1px solid var( --jb-hairline );
+}
+
+/* --- the reset button ----------------------------------------------------- */
+
+/*
+ * Thinner and quieter than a standard icon button. It appears on every set row, so at full weight
+ * it competes with the values it exists to undo.
+ */
+/*
+ * Every trailing control is the same 24px box — the hit target, and not negotiable. If two look far
+ * apart the gap is wrong, never the box.
+ *
+ * Slate rather than mute for the glyph: the thin stroke is the point, but at `--jb-mute` the icon
+ * sits around 3.1:1 on white, which is the floor for a non-text control rather than comfortably
+ * above it. Slate keeps it quiet and puts it near 6:1.
+ */
+:is( .jb-inspector, .jumpblocks-hub ) .jb-row__trail > .jb-row__reset,
+:is( .jb-inspector, .jumpblocks-hub ) .jb-row__trail > .jb-box-mode,
+:is( .jb-inspector, .jumpblocks-hub ) .jb-row__trail > .jb-box-link,
+:is( .jb-inspector, .jumpblocks-hub ) .jb-row__trail .jb-color-control__swatch {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	min-width: 24px;
+	height: 24px !important;
+	padding: 0 !important;
+	border-radius: 4px;
+}
+
+.jb-row__reset {
+	color: var( --jb-slate );
+}
+
+.jb-row__reset:hover {
+	color: var( --jb-accent-text );
+	background: transparent;
+}
+
+.jb-row__reset svg {
+	width: 18px;
+	height: 18px;
+}
+
+/*
+ * An unset color: a checkerboard, not a slashed circle.
+ *
+ * A slash means *forbidden* everywhere else in an interface, so on an empty swatch it reads as "you
+ * cannot set a color here" — the opposite of the invitation the control is making. The
+ * checkerboard is the convention every design tool already uses for absent, so it carries the right
+ * meaning without being taught.
+ *
+ * Drawn as a pseudo-element rather than on the indicator itself, because `ColorIndicator` sets the
+ * `background` **shorthand inline**, which resets `background-image` to none. Overriding that from a
+ * stylesheet takes `!important`; a pseudo-element is not reached by the inline style at all, so the
+ * rule stays a plain one.
+ *
+ * It fills the same round box a set color occupies, so choosing one does not shift the row. 4px
+ * squares: large enough not to shimmer at this size, small enough to read as a pattern.
+ */
+.jb-color-control__swatch.is-unset .component-color-indicator {
+	position: relative;
+}
+
+.jb-color-control__swatch.is-unset .component-color-indicator::after {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	content: "";
+	background-color: #fff;
+	background-image:
+		linear-gradient( 45deg, var( --jb-hairline ) 25%, transparent 25% ),
+		linear-gradient( -45deg, var( --jb-hairline ) 25%, transparent 25% ),
+		linear-gradient( 45deg, transparent 75%, var( --jb-hairline ) 75% ),
+		linear-gradient( -45deg, transparent 75%, var( --jb-hairline ) 75% );
+	background-position: 0 0, 0 2px, 2px -2px, -2px 0;
+	background-size: 4px 4px;
+}
+
+/* --- unset dot ------------------------------------------------------------ */
+
+/*
+ * An unset control with no cascade source draws the same hollow ring as an inherited one. An
+ * invisible dot left a ragged left edge, and "not set" is a state worth seeing. Only the tooltip
+ * distinguishes them, because only one of them has a source to name.
+ */
+.jb-dot--inherited.is-empty {
+	background-image: radial-gradient(
+		circle,
+		transparent 0 2px,
+		var( --jb-inherit-ring ) 2px 3px,
+		transparent 3px
+	);
+}
+
+/* --- half-width rows ------------------------------------------------------ */
+
+.jb-section__body {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 8px;
+	align-items: flex-start;
+}
+
+.jb-row {
+	width: 100%;
+}
+
+.jb-row.is-half {
+	width: calc( 50% - 4px );
+}
+
+/* --- breakpoint switcher -------------------------------------------------- */
+
+/*
+ * Device-shaped glyphs rather than words: a wide rectangle, an upright one, a narrow one. The
+ * shapes carry the meaning at a size no label would survive, and the active one is outlined in the
+ * accent with a soft tint. A pip marks a breakpoint that carries a value of its own.
+ */
+/*
+ * Square, and stated with enough specificity to stay square.
+ *
+ * `height` alone lost to the component's own small-button height, so the box computed 26x24 and the
+ * glyph sat squashed inside it. `min-height` beside `height`, on a selector that also names
+ * `.components-button`, is what makes the two agree.
+ */
+.jb-responsive-control__breakpoint.components-button {
+	display: flex;
+	width: 28px;
+	min-width: 28px;
+	height: 28px;
+	min-height: 28px;
+	padding: 0;
+	align-items: center;
+	/*
+	 * Centred explicitly. Zeroing the padding made the box square but left the glyph packed against
+	 * the leading edge — 4px off centre, which reads as a wobble along a row of three. The button is
+	 * a flex container by default; what it was missing was being told where to put its one child.
+	 */
+	justify-content: center;
+	border: 1px solid var( --jb-hairline );
+	border-radius: 4px;
+	background: #fff;
+	color: var( --jb-mute );
+}
+
+/*
+ * `display: block` on the glyph too: an inline SVG sits on the text baseline, which leaves a sliver
+ * of descender space under it and shifts it up inside a box this small.
+ */
+.jb-responsive-control__breakpoint svg {
+	display: block;
+}
+
+/*
+ * Active is the accent, not a black chip.
+ *
+ * `Button` turns `aria-pressed` into its own `is-pressed` class, and core paints that
+ * `#1e1e1e` — at the same specificity as the rule below used to have, so source order decided it
+ * and core won. The result was a solid dark square in a panel where every other "this one is
+ * chosen" is a tinted accent outline. Naming `.components-button` and `.is-pressed` here settles
+ * it, and matches the segmented controls a few rows up.
+ */
+.jb-responsive-control__breakpoint.components-button.is-pressed,
+.jb-responsive-control__breakpoint.components-button[ aria-pressed='true' ] {
+	border-color: var( --jb-accent );
+	background: var( --jb-accent-soft );
+	color: var( --jb-accent );
+}
+
+.jb-responsive-control__breakpoint.is-set::after {
+	inset-block-end: 3px;
+	background: var( --jb-accent );
+}
+
+/* --- token steps + custom toggle ------------------------------------------ */
+
+/*
+ * No gap between the field and the link that swaps its mode: the two are one control, and the
+ * space made them read as two unrelated ones.
+ */
+.jb-token-control__disclosure {
+	margin-top: 0;
+	padding: 0;
+	height: auto;
+	color: var( --jb-accent-text );
+	font-size: 11px;
+}
+
+.jb-token-control__custom {
+	margin-top: 0;
+}
+
+/*
+ * The font-size steps are a two-row grid, not one line.
+ *
+ * Our type scale is eight steps (`x-small` … `display`), two more than the reference design's six,
+ * and eight abbreviations do not fit 250px in a row. Same six-column grid as the tag control, with
+ * the last two steps spanning three columns each so the second row is balanced rather than ragged.
+ */
+.jb-token-control__steps {
+	display: grid !important;
+	grid-template-columns: repeat( 6, minmax( 0, 1fr ) );
+	gap: 2px;
+	min-height: 60px;
+}
+
+.jb-token-control__steps > * {
+	min-width: 0;
+}
+
+.jb-token-control__steps > *:nth-child( n + 7 ) {
+	grid-column: span 3;
+}
+
+/*
+ * Two-row segmented controls must grow their track.
+ *
+ * `ToggleGroupControl` sets a fixed height for a single row, so a grid's second row rendered
+ * *outside* the shaded background — the options were there and looked unrelated to the control
+ * they belonged to. Height has to be auto for any control that wraps.
+ */
+.jb-tag-group,
+.jb-token-control__steps {
+	height: auto !important;
+	min-height: 0;
+	padding: 3px;
+}
+
+.jb-tag-group .components-toggle-group-control-option-base,
+.jb-token-control__steps .components-toggle-group-control-option-base {
+	min-height: 24px;
+}
+
+/*
+ * Half-width rows have about 75px for a label once the dot and reset have taken theirs, and
+ * "Letter spacing" does not fit at 12px. Slightly smaller type and a tighter gap buy the room,
+ * which is cheaper than truncating a label a designer needs to read.
+ */
+.jb-row.is-half .jb-row__header {
+	gap: 4px;
+}
+
+.jb-row.is-half .jb-row__label {
+	font-size: 11px;
+}
+
+.jb-row.is-half .jb-dot {
+	margin: 0 -9px;
+}
+
+/*
+ * The component's selection backdrop is a **`::before` on the group itself**, not a child element.
+ *
+ * That is why three earlier attempts to hide it missed: they looked for an element with a class,
+ * and there is none. Found by reading computed pseudo-element styles — a gray 82px × 26px
+ * absolutely-positioned box translated to the track's start.
+ *
+ * It has to go for two reasons. On a grid its offset maths is wrong: it sizes itself to the
+ * selected option (`¶` spans two columns, so 82px) but positions at the first cell, which drew a
+ * gray box over H1 and H2 while `¶` was the actual selection. And everywhere else it is a second
+ * indicator competing with ours, with its own 1px gray border — the "double border" in the report.
+ *
+ * One indicator, ours, on every segmented control.
+ */
+:is( .jb-inspector, .jumpblocks-hub ) .components-toggle-group-control::before {
+	display: none !important;
+}
+
+
+/*
+ * The device glyphs are outline paths filled with `currentColor`, so their color is the button's.
+ * Set it explicitly: quiet when inactive, accent when chosen.
+ */
+/*
+ * The glyphs inherit the button's color rather than setting their own, so there is one place that
+ * decides what "chosen" looks like.
+ */
+.jb-responsive-control__breakpoint svg {
+	fill: currentColor;
+}
+
+/*
+ * Steps and the mode button on one row.
+ *
+ * The button is a fixed 32px at the end; the steps take the rest. At six steps that is one clean
+ * row of seven cells. At eight it wraps to two, which is why the scale length and this layout are
+ * the same question rather than two.
+ */
+.jb-token-control__row {
+	display: flex;
+	align-items: stretch;
+	gap: 4px;
+}
+
+.jb-token-control__row > .jb-token-control__steps,
+.jb-token-control__row > .components-unit-control-wrapper,
+.jb-token-control__row > .jb-token-control__custom-inline {
+	flex: 1;
+	min-width: 0;
+}
+
+.jb-token-control__mode {
+	flex: none;
+	width: 32px;
+	min-width: 32px;
+	height: 32px;
+	padding: 0;
+	border: 1px solid var( --jb-hairline );
+	border-radius: 4px;
+	background: var( --jb-sunken );
+	color: var( --jb-slate );
+}
+
+.jb-token-control__mode.is-pressed {
+	border-color: var( --jb-accent );
+	background: var( --jb-accent-soft );
+	color: var( --jb-accent );
+}
+
+/**
+ * ============================================================================
+ * The box control — padding, margin, border radius.
+ *
+ * Built to the box-control design bundle. The structure is load-bearing, so this is one of the few
+ * places where moving a border between two elements is a functional change rather than a cosmetic
+ * one:
+ *
+ *   1. The **container** owns the border, background, radius and `overflow`. Nothing else does.
+ *   2. A **cell** owns one thing: a right-hand divider, removed on the last.
+ *   3. The **caption** is a child of the cell, above the value — never a label outside it.
+ *   4. Cells have **no radius**; `overflow: hidden` on the container clips them instead.
+ *   5. The **unit selector is the fifth cell**, not a button in the row header above.
+ *   6. **Linked is a grid change**, not a new layout — one fewer track, same everything else.
+ *
+ * Put the border on each cell instead and every side becomes its own box; collapse linked into its
+ * own wrapper and you get a box inside a box, three borders deep.
+ *
+ * A cell holding a value lifts to white out of the sunken track. **That white lift and the row's
+ * cascade dot are the only things that say "set"** — no ticks, rails or accent bars on cell edges.
+ * An earlier build grew accent ticks on the outer edges and they read as damage rather than as
+ * information.
+ *
+ * The bar is 52px, not the 32px every other control uses, because each cell stacks a caption over a
+ * value. That is the one metric here that is deliberately inconsistent with the rest of the panel.
+ * ============================================================================
+ */
+
+.jb-box {
+	position: relative;
+	display: grid;
+
+	/*
+	 * One track per part, plus the unit cell. `minmax(0, 1fr)` so inputs shrink instead of
+	 * overflowing, and the count comes from the control rather than being fixed at four — two parts
+	 * used to draw two cells and a dead third track.
+	 */
+	grid-template-columns: repeat( var( --jb-box-parts, 4 ), minmax( 0, 1fr ) ) 52px;
+	height: 52px;
+	overflow: hidden;
+	border: 1px solid var( --jb-hairline );
+	border-radius: 4px;
+	background: var( --jb-sunken );
+}
+
+/* Steps carry no unit, so that column does not exist in steps mode. */
+.jb-box--steps {
+	grid-template-columns: repeat( var( --jb-box-parts, 4 ), minmax( 0, 1fr ) );
+}
+
+/*
+ * Linked collapses the grid and nothing else. Four cells all reading `L` is four times the width to
+ * say one thing, and it invites editing a cell that does what the first one does.
+ */
+/*
+ * A single-part control — a gutter — is one cell plus the unit, like the linked form but without
+ * the link toggle: there is nothing to link one value to.
+ */
+.jb-box--single {
+	grid-template-columns: 1fr 52px;
+}
+
+/* Steps carry no unit, so the cell takes the whole bar. */
+.jb-box--single.jb-box--steps {
+	grid-template-columns: 1fr;
+}
+
+.jb-box--linked {
+	grid-template-columns: minmax( 0, 1fr ) 52px;
+}
+
+.jb-box--linked.jb-box--steps {
+	grid-template-columns: minmax( 0, 1fr );
+}
+
+/* A menu has to escape the clip that gives the cells their corners. */
+.jb-box.is-menu-open {
+	overflow: visible;
+}
+
+.jb-box .jb-box__cell {
+	box-sizing: border-box;
+	position: relative;
+	display: flex;
+	min-height: 0;
+	box-shadow: none;
+	flex-direction: column;
+	gap: 4px;
+	align-items: center;
+	justify-content: center;
+	min-width: 0;
+	height: 100%;
+	margin: 0;
+	padding: 7px 3px 8px;
+	border: 0;
+	border-right: 1px solid var( --jb-hairline );
+	border-radius: 0;
+	background: transparent;
+
+	/* The whole cell is the input's label, so clicking anywhere in it focuses the field. */
+	cursor: text;
+}
+
+.jb-box__cell:last-child {
+	border-right: 0;
+}
+
+/* In steps mode a cell is a button that aims the slider, so it is not a typing target. */
+.jb-box__cell--step,
+.jb-box__cell--unit {
+	cursor: pointer;
+}
+
+.jb-box__cell--unit {
+	cursor: default;
+}
+
+.jb-box__cell.is-set {
+	background: #fff;
+}
+
+/*
+ * The slider's target. White fill plus a 2px inset rail — an inset shadow rather than a border, so
+ * selecting a cell never changes the bar's height.
+ */
+.jb-box__cell.is-target {
+	background: #fff;
+	box-shadow: inset 0 -2px 0 var( --jb-accent );
+}
+
+.jb-box__cell.is-target .jb-box__cap {
+	color: var( --jb-accent-text );
+}
+
+.jb-box__cap {
+	display: block;
+	/* A label, so it takes the text mute — 2.85:1 on the sunken panel otherwise. */
+	color: var( --jb-mute-text );
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 1.2;
+	letter-spacing: 0.06em;
+	text-align: center;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+/*
+ * Chrome-free: the container already drew the box.
+ *
+ * Mono numerals so four values line up as a set rather than jittering with the proportional font's
+ * digit widths. System mono rather than a webfont — an external request for sidebar numerals is not
+ * a trade worth making against the asset budget.
+ */
+/*
+ * Chrome-free, and it has to say so loudly.
+ *
+ * WordPress styles admin inputs with `input[type="text"]`, which is specificity (0,1,1) and beats a
+ * lone class. Unscoped, this rule lost: every cell grew a 1px border, a white fill, a 2px radius
+ * and — the visible symptom — `min-height: 40px`, which does not fit a 52px bar holding a caption
+ * as well, so the values were clipped by the container's own `overflow: hidden`.
+ *
+ * Every property below is therefore a reset of something core sets, not decoration. Removing one
+ * because "it looks like a default" puts that default back.
+ */
+.jb-box .jb-box__input {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	height: auto;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	outline: none;
+	box-shadow: none;
+	background: none;
+	color: var( --jb-ink );
+	font-family: inherit;
+	font-variant-numeric: tabular-nums;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 1.2;
+	text-align: center;
+}
+
+/*
+ * Italic is reserved for placeholders. A set token rendered in italic reads as unset, which is the
+ * opposite of what the cell is trying to say.
+ */
+.jb-box__input::placeholder {
+	color: var( --jb-mute );
+	font-style: italic;
+}
+
+.jb-box .jb-box__step {
+	color: var( --jb-mute );
+	font-family: inherit;
+	font-variant-numeric: tabular-nums;
+	font-size: 14px;
+	font-style: normal;
+	font-weight: 500;
+}
+
+.jb-box__cell.is-set .jb-box .jb-box__step {
+	color: var( --jb-ink );
+	font-weight: 600;
+	font-style: normal;
+}
+
+/* A value cascading down from a wider breakpoint: shown, but visibly not chosen here. */
+.jb-box__cell.is-inherited .jb-box .jb-box__step {
+	opacity: 0.55;
+	font-style: italic;
+}
+
+.jb-box .jb-box__unit {
+	box-sizing: border-box;
+	display: flex;
+	min-height: 0;
+	border-radius: 0;
+	box-shadow: none;
+	gap: 2px;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var( --jb-slate );
+	font-family: inherit;
+	font-variant-numeric: tabular-nums;
+	font-size: 11px;
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.jb-box__unit:hover {
+	color: var( --jb-ink );
+}
+
+.jb-box__unit[ aria-expanded='true' ] {
+	color: var( --jb-accent );
+	font-weight: 600;
+}
+
+.jb-box__caret {
+	color: var( --jb-mute );
+	font-size: 9px;
+	line-height: 1;
+}
+
+/*
+ * The unit menu — the only menu left in this control.
+ *
+ * The per-cell step menus are gone: with nine stops they overflowed the panel, covered the sections
+ * below and still needed scrolling to reach the large end. Five units fit without any of that.
+ */
+.jb-box__menu {
+	position: absolute;
+	top: calc( 100% + 4px );
+	right: -1px;
+	z-index: 40;
+	width: 92px;
+	padding: 4px;
+	border: 1px solid var( --jb-hairline );
+	border-radius: 6px;
+	background: #fff;
+	box-shadow: 0 4px 16px rgba( 20, 22, 26, 0.12 );
+	animation: jb-box-pop 120ms ease-out;
+}
+
+.jb-box__option {
+	display: flex;
+	gap: 4px;
+	align-items: center;
+	width: 100%;
+	height: 26px;
+	padding: 0 6px;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: var( --jb-ink );
+	font-family: inherit;
+	font-variant-numeric: tabular-nums;
+	font-size: 11px;
+	font-weight: 500;
+	text-align: left;
+	cursor: pointer;
+}
+
+.jb-box__option:hover {
+	background: var( --jb-sunken );
+}
+
+.jb-box__option[ aria-selected='true' ] {
+	background: var( --jb-accent-soft );
+	color: var( --jb-accent );
+	font-weight: 600;
+}
+
+.jb-box__check {
+	flex: none;
+	width: 14px;
+	color: transparent;
+	font-size: 10px;
+}
+
+.jb-box__option[ aria-selected='true' ] .jb-box__check {
+	color: var( --jb-accent );
+}
+
+/*
+ * Focus is the accent at a negative offset, so it sits *inside* the container rather than being
+ * clipped by the `overflow: hidden` that gives the cells their corners. WordPress's default blue
+ * ring belongs to core's controls, not to this one.
+ */
+.jb-box__cell:focus-visible,
+.jb-box__input:focus-visible,
+.jb-box__unit:focus-visible,
+.jb-box__option:focus-visible {
+	outline: 2px solid var( --jb-accent );
+	outline-offset: -2px;
+}
+
+/**
+ * ============================================================================
+ * The step slider.
+ *
+ * Replaces a per-cell dropdown. Nine stops is more than a menu can show without scrolling, and the
+ * menu covered the sections beneath it while open — so choosing a large step meant scrolling a list
+ * that was hiding the thing you were styling.
+ *
+ * A tray attached below the bar, notched to the cell it edits. Not a popover: a popover covers the
+ * settings underneath, needs dismissing, and hides the other three sides you are comparing against,
+ * which is the whole reason the bar stays visible.
+ * ============================================================================
+ */
+
+.jb-steps {
+	position: relative;
+	margin-top: 6px;
+	padding: 11px 12px 13px;
+	border: 1px solid var( --jb-tint-edge );
+	border-radius: 4px;
+	background: var( --jb-tint );
+}
+
+/*
+ * One rotated square gives the point and both its edges.
+ *
+ * `left` is a bare percentage set inline — `((i + 0.5) / n) * 100%`, or 50% when linked — and
+ * `translateX(-50%)` does the centering, which is why it must precede `rotate()` in the list.
+ *
+ * **Never transition `left`.** Inside the editor iframe a transitioned `left` does not commit: the
+ * notch sticks at whatever value it first rendered with and points at the wrong cell for the rest
+ * of the session. If this ever needs to slide, keep it at `left: 0` in a full-width track and
+ * animate `transform: translateX(<px>) rotate(45deg)` instead — transform is compositor-driven and
+ * commits reliably.
+ */
+.jb-steps__notch {
+	position: absolute;
+	top: -6px;
+	width: 11px;
+	height: 11px;
+	border-top: 1px solid var( --jb-tint-edge );
+	border-left: 1px solid var( --jb-tint-edge );
+	border-radius: 2px 0 0 0;
+	background: var( --jb-tint );
+	transform: translateX( -50% ) rotate( 45deg );
+}
+
+/* Always visible, so there is no tooltip to chase. */
+.jb-steps__readout {
+	display: flex;
+	gap: 6px;
+	align-items: baseline;
+	margin-bottom: 7px;
+}
+
+.jb-steps__name {
+	color: var( --jb-ink );
+	font-size: 12px;
+	font-weight: 500;
+}
+
+.jb-steps__value {
+	color: var( --jb-mute );
+	font-family: inherit;
+	font-variant-numeric: tabular-nums;
+	font-size: 12px;
+	font-weight: 500;
+}
+
+.jb-steps__target {
+	margin-left: auto;
+	color: var( --jb-accent-text );
+	font-family: inherit;
+	font-variant-numeric: tabular-nums;
+	font-size: 10px;
+	font-weight: 500;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.jb-steps__slider {
+	position: relative;
+	display: flex;
+	align-items: center;
+
+	/* 20px keeps the 14px knob clear of the edges. */
+	height: 20px;
+}
+
+/* Dashes rather than a plain bar — the gaps ARE the stops, so discreteness is visible at rest. */
+.jb-steps__track,
+.jb-steps__fill {
+	position: absolute;
+	height: 6px;
+	border-radius: 3px;
+	pointer-events: none;
+}
+
+.jb-steps__track {
+	right: 0;
+	left: 0;
+	background: repeating-linear-gradient( 90deg, #dde1e7 0 12px, transparent 12px 17px );
+}
+
+.jb-steps__fill {
+	left: 0;
+	background: repeating-linear-gradient(
+		90deg,
+		var( --jb-accent ) 0 12px,
+		transparent 12px 17px
+	);
+}
+
+.jb-steps__knob {
+	position: absolute;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	background: var( --jb-accent );
+	box-shadow: 0 0 0 2px #fff, 0 1px 3px rgba( 20, 22, 26, 0.3 );
+	transform: translateX( -50% );
+	pointer-events: none;
+}
+
+/*
+ * The real control: invisible, full-bleed, and doing all the work. Dragging, arrow keys, Home/End
+ * and the screen-reader announcement all come free from the native range input.
+ */
+.jb-steps__input {
+	position: absolute;
+	left: 0;
+	width: 100%;
+	height: 20px;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.jb-steps__input:focus-visible ~ .jb-steps__knob {
+	box-shadow: 0 0 0 2px #fff, 0 0 0 4px var( --jb-accent );
+}
+
+/* Nothing set: knob parked at zero and gray, no fill, readout italic. */
+.jb-steps.is-unset .jb-steps__fill {
+	display: none;
+}
+
+.jb-steps.is-unset .jb-steps__knob {
+	background: var( --jb-inherit-ring );
+}
+
+.jb-steps.is-unset .jb-steps__name {
+	color: var( --jb-mute );
+	font-style: italic;
+}
+
+/*
+ * The two switches the box control puts in its row header.
+ *
+ * They live in the standard header — between the breakpoint badges and the reset — rather than in a
+ * second header the control draws for itself. Each is **one** button with `aria-pressed`; two
+ * buttons for one either/or choice is how a toggle stops reading as a toggle.
+ */
+.jb-box-mode,
+.jb-box-link {
+	display: flex !important;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	min-width: 24px;
+	height: 24px !important;
+	padding: 0 !important;
+	border-radius: 4px;
+	color: var( --jb-mute );
+}
+
+.jb-box-mode:hover,
+.jb-box-link:hover {
+	color: var( --jb-slate );
+}
+
+/*
+ * Same on/off grammar for both, so the pair reads as a pair.
+ *
+ * Scoped to `.jb-inspector` to outrank `.components-button.is-pressed`, which WordPress paints
+ * near-black. At equal specificity it won on load order and the toggles rendered as dark chips with
+ * invisible glyphs — the accent is the panel's "this is on" signal everywhere else.
+ */
+:is( .jb-inspector, .jumpblocks-hub ) .jb-box-mode[ aria-pressed='true' ],
+:is( .jb-inspector, .jumpblocks-hub ) .jb-box-link[ aria-pressed='true' ],
+:is( .jb-inspector, .jumpblocks-hub ) .jb-box-mode[ aria-pressed='true' ]:hover,
+:is( .jb-inspector, .jumpblocks-hub ) .jb-box-link[ aria-pressed='true' ]:hover,
+:is( .jb-inspector, .jumpblocks-hub ) .jb-box-mode[ aria-pressed='true' ]:focus,
+:is( .jb-inspector, .jumpblocks-hub ) .jb-box-link[ aria-pressed='true' ]:focus {
+	background: var( --jb-accent-soft );
+	color: var( --jb-accent );
+}
+
+.jb-box-mode svg,
+.jb-box-link svg {
+	display: block;
+}
+
+@keyframes jb-box-pop {
+	from {
+		opacity: 0;
+		transform: translateY( -4px );
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+
+	.jb-box__menu {
+		animation: none;
+	}
+}
+
+/**
+ * ============================================================================
+ * The border control — color · style · width · unit in one 32px bar.
+ *
+ * A border is one CSS shorthand, so it gets one row. It was three stacked controls — "Border
+ * width", "Border style", "Border color" — costing ~150px of panel, saying "border" three times,
+ * and giving one shorthand three cascade dots that could disagree. Nothing said the three belonged
+ * together.
+ *
+ * Same structural rule as the box control: the container draws the box, segments own only a right
+ * divider, the select and input own nothing. The grid is **fixed**, not flexible, so the width and
+ * unit cells stay put whatever the style name is — only the style segment takes the slack.
+ *
+ * No part labels. A color dot, a style name, a number and a unit explain themselves.
+ * ============================================================================
+ */
+
+.jb-border {
+	position: relative;
+	display: grid;
+
+	/* color · style · width · unit */
+	grid-template-columns: 32px minmax( 0, 1fr ) 38px 34px;
+	height: 32px;
+	overflow: hidden;
+	border: 1px solid var( --jb-hairline );
+	border-radius: 4px;
+	background: var( --jb-sunken );
+}
+
+.jb-border.is-menu-open {
+	overflow: visible;
+}
+
+/*
+ * Every segment, including the ones core would otherwise style.
+ *
+ * Scoped to `.jb-inspector` because `.wp-admin select` and `input[type="text"]` are both (0,1,1)
+ * and outrank a lone class. Unscoped, core's `min-height: 40px` won and the 32px bar rendered 40px
+ * tall — the same specificity fight the box control lost, one control later.
+ */
+:is( .jb-inspector, .jumpblocks-hub ) .jb-border > * {
+	box-sizing: border-box;
+	min-width: 0;
+	height: 100%;
+	min-height: 0;
+	margin: 0;
+	border: 0;
+	border-right: 1px solid var( --jb-hairline );
+	border-radius: 0;
+	outline: none;
+	box-shadow: none;
+
+	/*
+	 * `background-color`, not the `background` shorthand. The shorthand also resets
+	 * `background-image`, which silently deleted the style select's drawn-in chevron — and since
+	 * `appearance: none` had already removed the native one, the select looked like plain text.
+	 */
+	background-color: transparent;
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .jb-border > *:last-child {
+	border-right: 0;
+}
+
+/* The popover is not a segment; it must not inherit the divider. */
+.jb-border > .jb-border__menu {
+	border: 1px solid var( --jb-hairline );
+}
+
+/* The Dropdown wrapper is the segment; the button inside it fills the segment. */
+.jb-border__color {
+	display: flex;
+}
+
+.jb-border__swatch {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+}
+
+/*
+ * A dot, never a full-bleed fill. The cell has to read as *empty* when nothing is set, and a white
+ * fill is the same pixels as an unset cell. The inset ring keeps pale colors visible on the track.
+ */
+.jb-border__dot {
+	display: block;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 1px rgba( 20, 22, 26, 0.14 );
+}
+
+.jb-border__dot.is-unset {
+	background: none;
+	box-shadow: inset 0 0 0 1.5px var( --jb-inherit-ring );
+}
+
+/* Takes the slack. Native select stripped bare, with the chevron drawn back in. */
+.jb-border__style {
+	padding: 0 20px 0 6px;
+	color: var( --jb-ink );
+	font-size: 12px;
+	font-weight: 400;
+	text-transform: capitalize;
+	cursor: pointer;
+	appearance: none;
+	background-image: url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%238B94A3' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E" );
+	background-repeat: no-repeat;
+	background-position: right 7px center;
+}
+
+/* Italic gray is the placeholder voice, here as everywhere else in the panel. */
+.jb-border__style.is-inherited {
+	color: var( --jb-mute );
+	font-style: italic;
+}
+
+.jb-border__width {
+	padding: 0;
+	color: var( --jb-ink );
+	font-family: inherit;
+	font-variant-numeric: tabular-nums;
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1.2;
+	text-align: center;
+}
+
+.jb-border__width::placeholder {
+	color: var( --jb-mute );
+	font-style: italic;
+}
+
+/*
+ * `--jb-mute-text`, not `--jb-mute` — the split declared at the top of this file, applied here.
+ *
+ * This is a real button with a real label; it opens the unit list. `--jb-mute` is 2.85:1 on the
+ * panel's sunken background against AA's 4.5, which is fine for a caret or a hairline and not for a
+ * word someone has to read before clicking. Measured on that background, not on white: the text
+ * value is 4.51:1 there.
+ */
+.jb-border__unit {
+	padding: 0;
+	color: var( --jb-mute-text );
+	font-family: inherit;
+	font-variant-numeric: tabular-nums;
+	font-size: 11px;
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.jb-border__unit:hover {
+	color: var( --jb-ink );
+}
+
+/*
+ * Style "None" leaves width and unit present but inert — grayed, not removed. Removing them would
+ * change the bar's shape as a side effect of a style choice, which reads as the control breaking.
+ */
+.jb-border.is-none .jb-border__width,
+.jb-border.is-none .jb-border__unit {
+	color: #c8cdd6;
+	pointer-events: none;
+}
+
+.jb-border__menu {
+	position: absolute;
+	top: calc( 100% + 4px );
+	right: -1px;
+	z-index: 40;
+	width: 92px;
+	height: auto;
+	padding: 4px;
+	border-radius: 6px;
+	background: #fff;
+	box-shadow: 0 4px 16px rgba( 20, 22, 26, 0.12 );
+	animation: jb-box-pop 120ms ease-out;
+}
+
+/*
+ * Focus rings inset, so they stay inside the container rather than being clipped by it.
+ *
+ * Scoped to `.jb-inspector` to outrank core's `input[type="text"]:focus`, which is (0,2,1) and was
+ * painting a blue ring plus a box-shadow over ours. The accent is the panel's focus color
+ * everywhere else, and one control opting out reads as a different kind of field.
+ */
+:is( .jb-inspector, .jumpblocks-hub ) .jb-border > *:focus,
+:is( .jb-inspector, .jumpblocks-hub ) .jb-border > *:focus-visible,
+:is( .jb-inspector, .jumpblocks-hub ) .jb-border .jb-border__swatch:focus-visible {
+	outline: 2px solid var( --jb-accent );
+	outline-offset: -2px;
+	box-shadow: none;
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+
+	.jb-border__menu {
+		animation: none;
+	}
+}
+
+/**
+ * ============================================================================
+ * The icon picker. ADR-015.
+ *
+ * A trigger showing the current icon and its name, and a popover holding search, category chips and
+ * a grid. Search is the primary path — nobody scrolls to find `chevron-right` — so the field is
+ * first and focused on open; the chips serve the designer who does not yet know what they want.
+ * ============================================================================
+ */
+
+.jb-icon-picker__trigger {
+	display: flex !important;
+	gap: 6px;
+	align-items: center;
+	height: 28px !important;
+	padding: 0 8px !important;
+	border: 1px solid var( --jb-hairline );
+	border-radius: 4px;
+	background: var( --jb-sunken );
+	color: var( --jb-ink );
+	font-size: 12px;
+}
+
+.jb-icon-picker__name {
+	color: var( --jb-slate );
+	font-family: inherit;
+	font-variant-numeric: tabular-nums;
+	font-size: 11px;
+}
+
+/* No icon reads as an empty ring, not as a blank gap — same grammar as the border color dot. */
+.jb-icon-picker__empty {
+	display: block;
+	width: 16px;
+	height: 16px;
+	border-radius: 4px;
+	box-shadow: inset 0 0 0 1.5px var( --jb-inherit-ring );
+}
+
+.jb-icon-panel {
+	width: 268px;
+	padding: 10px;
+}
+
+.jb-icon-panel__chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin: 8px 0;
+}
+
+.jb-icon-chip {
+	height: 22px;
+	padding: 0 8px;
+	border: 1px solid var( --jb-hairline );
+	border-radius: 11px;
+	background: #fff;
+	color: var( --jb-slate );
+	font-size: 11px;
+	font-weight: 500;
+	text-transform: capitalize;
+	cursor: pointer;
+}
+
+.jb-icon-chip.is-on {
+	border-color: var( --jb-accent );
+	background: var( --jb-accent-soft );
+	color: var( --jb-accent );
+}
+
+/*
+ * Scrolls at about six rows. A grid that grows with the set would push the panel off-screen the
+ * moment the curated subset grows, which ADR-015 expects it to.
+ */
+.jb-icon-panel__grid {
+	display: grid;
+	grid-template-columns: repeat( 6, 1fr );
+	gap: 2px;
+	max-height: 220px;
+	overflow-y: auto;
+}
+
+.jb-icon-cell {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	aspect-ratio: 1;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: var( --jb-slate );
+	cursor: pointer;
+}
+
+.jb-icon-cell:hover {
+	background: var( --jb-sunken );
+	color: var( --jb-ink );
+}
+
+.jb-icon-cell[ aria-selected='true' ] {
+	background: var( --jb-accent-soft );
+	color: var( --jb-accent );
+}
+
+.jb-icon-cell:focus-visible {
+	outline: 2px solid var( --jb-accent );
+	outline-offset: -2px;
+}
+
+/* Names the query: our set is deliberately incomplete, so this is a gap, not a broken search. */
+.jb-icon-panel__none {
+	margin: 16px 4px;
+	color: var( --jb-slate );
+	font-size: 12px;
+	text-align: center;
+}
+
+.jb-icon-panel__footer {
+	margin-top: 8px;
+	padding-top: 8px;
+	border-top: 1px solid var( --jb-hairline );
+}
+
+/**
+ * ============================================================================
+ * The continuous slider — the step slider's language, minus the steps.
+ *
+ * **The track is solid here and dashed there, deliberately.** `.jb-steps` dashes its track because
+ * the gaps *are* the stops: discreteness is visible at rest, before anyone drags anything. A
+ * continuous value has no stops, so a dashed track would be the control lying about what it does.
+ *
+ * No tray and no notch either: the step slider sits in a notched tray because it edits one of four
+ * cells and has to say which. This edits one value, so there is nothing to point at.
+ * ============================================================================
+ */
+
+.jb-range__readout {
+	display: flex;
+	gap: 6px;
+	align-items: baseline;
+	margin-bottom: 5px;
+}
+
+.jb-range__value {
+	color: var( --jb-ink );
+	font-family: inherit;
+	font-variant-numeric: tabular-nums;
+	font-size: 12px;
+	font-weight: 500;
+}
+
+/* Unset speaks in the panel's placeholder voice — italic gray, as everywhere else. */
+.jb-range.is-unset .jb-range__value {
+	color: var( --jb-mute );
+	font-family: inherit;
+	font-style: italic;
+}
+
+.jb-range__slider {
+	position: relative;
+	display: flex;
+	align-items: center;
+
+	/* 20px keeps the 14px knob clear of the edges, same as the step slider. */
+	height: 20px;
+}
+
+.jb-range__track,
+.jb-range__fill {
+	position: absolute;
+	height: 6px;
+	border-radius: 3px;
+	pointer-events: none;
+}
+
+.jb-range__track {
+	right: 0;
+	left: 0;
+	background: #dde1e7;
+}
+
+.jb-range__fill {
+	left: 0;
+	background: var( --jb-accent );
+}
+
+.jb-range.is-unset .jb-range__fill {
+	display: none;
+}
+
+.jb-range__knob {
+	position: absolute;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	background: var( --jb-accent );
+	box-shadow: 0 0 0 2px #fff, 0 1px 3px rgba( 20, 22, 26, 0.3 );
+	transform: translateX( -50% );
+	pointer-events: none;
+}
+
+.jb-range.is-unset .jb-range__knob {
+	background: var( --jb-inherit-ring );
+}
+
+/*
+ * The real control: invisible, full-bleed, and doing all the work. Dragging, arrow keys, Home/End
+ * and the screen-reader announcement come from the platform rather than from pointer maths.
+ */
+.jb-range__input {
+	position: absolute;
+	left: 0;
+	width: 100%;
+	height: 20px;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.jb-range__input:focus-visible ~ .jb-range__knob {
+	box-shadow: 0 0 0 2px #fff, 0 0 0 4px var( --jb-accent );
+}
+
+/*
+ * A value this slider cannot represent — a token, or a length in another unit.
+ *
+ * Stated plainly rather than dressed as unset: the value is real and the page is rendering it, so
+ * "Inherited" would be the panel contradicting the page. Mono, because it is a stored value being
+ * quoted back rather than a number this control produced. The knob sits at zero and the fill is
+ * hidden, since neither can honestly represent it.
+ */
+.jb-range.is-opaque .jb-range__value {
+	color: var( --jb-slate );
+}
+
+.jb-range.is-opaque .jb-range__fill {
+	display: none;
+}
+
+.jb-range.is-opaque .jb-range__knob {
+	background: var( --jb-inherit-ring );
+}
+
+
+/* The unit selector inside a range field — same menu as the box control's, on a smaller trigger. */
+.jb-range__unit-wrap {
+	position: relative;
+	margin-left: auto;
+}
+
+.jb-range__unit {
+	padding: 0 4px;
+	border: 0;
+	border-radius: 3px;
+	background: none;
+	color: var( --jb-accent );
+	font-family: inherit;
+	font-variant-numeric: tabular-nums;
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	cursor: pointer;
+}
+
+.jb-range__unit:hover {
+	background: var( --jb-accent-soft );
+}
+
+/* Manual entry replaces the readout, so the row keeps its height and the unit stays put. */
+:is( .jb-inspector, .jumpblocks-hub ) .jb-range__number input {
+	box-sizing: border-box;
+	height: 28px;
+	min-height: 0;
+	border: 1px solid var( --jb-hairline );
+	border-radius: 4px;
+	background: var( --jb-sunken );
+	font-family: inherit;
+	font-variant-numeric: tabular-nums;
+	font-size: 12px;
+}
+
+.jb-range__number {
+	flex: 1;
+	min-width: 0;
+}
+
+
+/**
+ * ============================================================================
+ * Column count and width presets — the Row block's two defining controls. ADR-019.
+ * ============================================================================
+ */
+
+/*
+ * The stepper. One 32px bar, arrows on 28px tracks with hairline dividers, the count centered in
+ * mono. Arrows disable rather than disappear: a control that changes shape at its limits makes the
+ * limit read as a malfunction.
+ */
+:is( .jb-inspector, .jumpblocks-hub ) .jb-stepper {
+	display: grid;
+	grid-template-columns: 28px 1fr 28px;
+	align-items: stretch;
+	height: 32px;
+	overflow: hidden;
+	border: 1px solid var( --jb-hairline );
+	border-radius: 4px;
+	background: var( --jb-sunken );
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .jb-stepper__arrow {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	min-width: 28px;
+	height: 100% !important;
+	padding: 0 !important;
+	border: 0;
+	border-radius: 0;
+	color: var( --jb-slate );
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .jb-stepper__arrow:first-child {
+	border-inline-end: 1px solid var( --jb-hairline );
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .jb-stepper__arrow:last-child {
+	border-inline-start: 1px solid var( --jb-hairline );
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .jb-stepper__arrow:disabled {
+	color: var( --jb-inherit-ring );
+	cursor: default;
+}
+
+.jb-stepper__value {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var( --jb-ink );
+	font-family: var( --jb-mono );
+	font-size: 13px;
+	font-weight: 500;
+}
+
+
+/*
+ * The column-reduction confirmation.
+ *
+ * The only dialog in the panel, because removing a column is the only control here that destroys
+ * content. Actions sit right, destructive last, in the order a WordPress user already expects.
+ */
+.jb-row-confirm {
+	max-width: 380px;
+}
+
+.jb-row-confirm__actions {
+	display: flex;
+	gap: 8px;
+	justify-content: flex-end;
+	margin-block-start: 16px;
+}
+
+/**
+ * ============================================================================
+ * Background image and shadow presets — Row, phase 2. ADR-019.
+ * ============================================================================
+ */
+
+:is( .jb-inspector, .jumpblocks-hub ) .jb-media--empty {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 96px;
+	border: 1px dashed var( --jb-inherit-ring );
+	border-radius: 4px;
+	background: var( --jb-sunken );
+	cursor: pointer;
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .jb-media--empty:hover {
+	border-color: var( --jb-accent );
+}
+
+.jb-media__prompt {
+	color: var( --jb-accent );
+	font-size: 12px;
+	font-weight: 500;
+}
+
+.jb-media__note {
+	color: var( --jb-slate );
+	font-size: 11px;
+}
+
+.jb-media__actions {
+	display: flex;
+	gap: 4px;
+	justify-content: flex-end;
+	margin-block-start: 4px;
+}
+
+/*
+ * The preset tiles. Each draws a chip under its own real shadow, so the grid is a set of samples
+ * rather than nine words — "Card" and "Raised" differ by an amount no name conveys.
+ */
+.jb-shadows {
+	display: grid;
+	grid-template-columns: repeat( 3, 1fr );
+	gap: 4px;
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .jb-shadow {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 46px;
+	padding: 0;
+	border: 1px solid var( --jb-hairline );
+	border-radius: 4px;
+	background: var( --jb-sunken );
+	cursor: pointer;
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .jb-shadow.is-on {
+	border-color: var( --jb-accent );
+	background: var( --jb-accent-soft );
+}
+
+.jb-shadow__chip {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	border-radius: 3px;
+	background: #fff;
+}
+
+/* The "none" tile needs a mark of its own: an unshadowed white chip on a pale track is invisible. */
+.jb-shadow__none {
+	display: block;
+	width: 12px;
+	height: 1.5px;
+	border-radius: 1px;
+	background: var( --jb-mute );
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .jb-shadow:focus-visible {
+	outline: 2px solid var( --jb-accent );
+	outline-offset: 2px;
+}
+
+/* The offsets reuse the box control's bar, minus the unit cell — a shadow's parts share one unit. */
+.jb-box--shadow {
+	grid-template-columns: repeat( 4, 1fr );
+}
+
+/*
+ * Edge-shape tiles. Real SVG paths at `preserveAspectRatio="none"`, so a tile is the shape rather
+ * than an icon suggesting it.
+ */
+.jb-divider-shapes {
+	display: grid;
+	grid-template-columns: repeat( 3, 1fr );
+	gap: 4px;
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .jb-divider-shape {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 40px;
+	padding: 4px;
+	border: 1px solid var( --jb-hairline );
+	border-radius: 4px;
+	background: var( --jb-sunken );
+	cursor: pointer;
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .jb-divider-shape.is-on {
+	border-color: var( --jb-accent );
+	background: var( --jb-accent-soft );
+}
+
+.jb-divider-shape svg {
+	display: block;
+	width: 100%;
+	height: 26px;
+}
+
+.jb-divider-shape path {
+	fill: var( --jb-inherit-ring );
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .jb-divider-shape.is-on path {
+	fill: var( --jb-accent );
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .jb-divider-shape:focus-visible {
+	outline: 2px solid var( --jb-accent );
+	outline-offset: 2px;
+}
+
+/* Sub-heading inside a section, for Top / Bottom. Not a second section: nobody sets one edge
+   without considering the other, and two accordions put that comparison behind a click. */
+.jb-subhead {
+	margin: 0 0 6px;
+	/* A heading is text, and 10px uppercase is small text. See `.jb-preset__ratio`. */
+	color: var( --jb-mute-text );
+	font-size: 10px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.jb-row + .jb-row .jb-subhead {
+	margin-block-start: 4px;
+	padding-block-start: 12px;
+	border-block-start: 1px solid var( --jb-hairline );
+}
+
+/*
+ * Preset tiles, revised: two per row with the ratio printed.
+ *
+ * Three tiles at 34px across a 290px panel are indistinguishable smudges at four columns — the bars
+ * differ by a couple of pixels each. Two-up roughly doubles the tile, and the mono ratio underneath
+ * removes the guesswork entirely.
+ */
+.jb-presets {
+	display: grid;
+	grid-template-columns: repeat( 2, 1fr );
+	gap: 6px;
+}
+
+/* The chooser is wider than the panel, so it can afford three across. */
+.jb-presets.is-chooser {
+	grid-template-columns: repeat( 3, 1fr );
+	gap: 7px;
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .jb-preset,
+.jb-preset {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	height: auto;
+	padding: 6px;
+	border: 1px solid var( --jb-hairline );
+	border-radius: 4px;
+	background: var( --jb-sunken );
+	cursor: pointer;
+}
+
+.jb-preset__bars {
+	display: flex;
+	gap: 3px;
+	height: 30px;
+}
+
+.jb-presets.is-chooser .jb-preset__bars {
+	height: 26px;
+}
+
+.jb-preset__bar {
+	display: block;
+
+	/* `flex-basis: 0` so the bars divide the tile purely by their grow factor — with `auto` the
+	   content width would bias every split toward equal. */
+	flex-basis: 0;
+	min-width: 0;
+	border-radius: 1px;
+	background: var( --jb-inherit-ring );
+}
+
+.jb-preset__ratio {
+	/*
+	 * `--jb-mute-text`, not `--jb-mute`: this is a word, and at 10px it is small text with no
+	 * large-text exemption. On the sunken tile it measured **2.85:1** where AA wants 4.5.
+	 *
+	 * Exactly the failure `--jb-mute-text` was created for, and exactly where its own comment said
+	 * to look — "the *same* failure in the block inspector, which has never been scanned." It has
+	 * now been scanned; see `a11y-inspector.spec.js`.
+	 */
+	color: var( --jb-mute-text );
+	font-family: var( --jb-mono );
+	font-size: 10px;
+	font-weight: 600;
+	text-align: center;
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .jb-preset.is-on,
+.jb-preset.is-on {
+	border-color: var( --jb-accent );
+	background: var( --jb-accent-soft );
+}
+
+.jb-preset.is-on .jb-preset__bar {
+	background: var( --jb-accent );
+}
+
+.jb-preset.is-on .jb-preset__ratio {
+	color: var( --jb-accent-text );
+}
+
+/* Widths that match no preset — after a canvas drag. Not a button: there is nothing to choose. */
+.jb-preset.is-custom {
+	align-items: center;
+	justify-content: center;
+	border-style: dashed;
+	background: #fff;
+	cursor: default;
+}
+
+.jb-preset__custom-name {
+	color: var( --jb-slate );
+	font-size: 11px;
+	font-weight: 500;
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .jb-preset:hover {
+	border-color: var( --jb-inherit-ring );
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .jb-preset:focus-visible,
+.jb-preset:focus-visible {
+	outline: 2px solid var( --jb-accent );
+	outline-offset: 2px;
+}
+
+/*
+ * The contrast warning. Row only — the Row owns the background, so it owns the warning.
+ *
+ * Amber, and this is the one place outside the breakpoint banner that uses it: this *is* a mode
+ * warning of a kind, about output rather than about editing context. It is never blocking and never
+ * a modal — a low-contrast pairing is sometimes deliberate, and the panel's job is to say so once.
+ */
+.jb-contrast {
+	padding: 9px 10px;
+	border: 1px solid var( --jb-amber-border );
+	border-radius: 4px;
+	background: var( --jb-amber-bg );
+}
+
+.jb-contrast__title {
+	margin: 0 0 2px;
+	color: var( --jb-amber-text );
+	font-size: 11.5px;
+	font-weight: 600;
+}
+
+.jb-contrast__detail {
+	margin: 0;
+	color: #6b5518;
+	font-family: var( --jb-mono );
+	font-size: 10.5px;
+	line-height: 1.45;
+}
+
+.jb-contrast__actions {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	margin-block-start: 6px;
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .jb-contrast__actions .components-button {
+	height: auto;
+	padding: 0;
+	color: var( --jb-accent-text );
+	font-size: 11px;
+	font-weight: 500;
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .jb-contrast__actions .jb-contrast__dismiss {
+	color: var( --jb-mute );
+}
+
+/*
+ * The ancestor trail. Puts the way back up where the destination is.
+ *
+ * Gutenberg's breadcrumb sits at the far bottom-left of the screen — the opposite corner from the
+ * panel it leads to — so reaching a Row's settings from a click on its text meant two hops across
+ * the whole editor.
+ */
+.jb-inspector__trail {
+	display: flex;
+	gap: 3px;
+	align-items: center;
+	padding: 6px 12px;
+	border-bottom: 1px solid var( --jb-hairline );
+	background: var( --jb-sunken );
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .jb-inspector__ancestor {
+	height: auto;
+	padding: 0;
+	color: var( --jb-accent );
+	font-size: 11px;
+	font-weight: 500;
+}
+
+/* The chevron is generated, so the markup carries names and nothing else. */
+.jb-inspector__ancestor + .jb-inspector__ancestor::before,
+.jb-inspector__ancestor + .jb-inspector__ancestor.is-current::before {
+	margin-inline-end: 3px;
+	color: var( --jb-inherit-ring );
+	content: '›';
+}
+
+.jb-inspector__ancestor.is-current {
+	color: var( --jb-ink );
+	font-size: 11px;
+	font-weight: 600;
+}
+
+/* The footer is the action, not a second copy of the count. */
+:is( .jb-inspector, .jumpblocks-hub ) .jb-inspector__reset-all {
+	height: auto;
+	padding: 0;
+	color: var( --jb-accent-text );
+	font-size: 11px;
+	font-weight: 500;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.jb-inspector__footer-note {
+	color: var( --jb-slate );
+	font-size: 11px;
+	line-height: 1.4;
+}
+
+/**
+ * ============================================================================
+ * Core's accent, evicted.
+ *
+ * `PanelBody` draws an open section's top and bottom borders in **WordPress blue**, so the one thing
+ * you most want reading as ours wore core's color — two accents forty pixels apart, and the blue
+ * was never a choice anyone made.
+ *
+ * Overridden explicitly rather than avoided: core's rules ship whether we use `PanelBody` or not,
+ * and hoping a selector never matches is not a strategy that survives a WordPress release.
+ * ============================================================================
+ */
+:is( .jb-inspector, .jumpblocks-hub ) .components-panel__body,
+:is( .jb-inspector, .jumpblocks-hub ) .components-panel__body.is-opened {
+	border-top: 1px solid var( --jb-hairline );
+	border-bottom: 1px solid var( --jb-hairline );
+}
+
+/* The open marker is the **left rail** — it reads as a section without adding two horizontal lines
+   to a panel that already has one per section, and it connects a header to its own body. */
+:is( .jb-inspector, .jumpblocks-hub ) .jb-section__header.is-open,
+:is( .jb-inspector, .jumpblocks-hub ) .jb-section__body {
+	border-inline-start: 2px solid var( --jb-accent );
+}
+
+/*
+ * Anywhere core paints its blue, we paint the accent. Listed rather than blanket-overridden so the
+ * next one that appears is a visible addition rather than something a wildcard quietly absorbed.
+ */
+:is( .jb-inspector, .jumpblocks-hub ) :focus-visible,
+:is( .jb-inspector, .jumpblocks-hub ) .components-button:focus-visible,
+.jb-inspector input:focus,
+.jb-inspector select:focus,
+.jb-inspector textarea:focus {
+	outline-color: var( --jb-accent );
+	border-color: var( --jb-accent );
+	box-shadow: none;
+}
+
+:is( .jb-inspector, .jumpblocks-hub ) .components-toggle-control .components-form-toggle.is-checked .components-form-toggle__track {
+	background-color: var( --jb-accent );
+}
+
+/**
+ * ============================================================================
+ * The state scope — switcher and sticky preview. ADR-023.
+ * ============================================================================
+ */
+
+/*
+ * The preview and the switcher stick together as one unit when the tab scrolls. They are two
+ * elements rather than one because collapsing must not take the switcher with it — never hide a
+ * control with the thing it drives.
+ */
+.jb-scope-preview {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	/* Room above for a hover lift, the caption close under the sample, the bottom as it was
+	   (Michael, 2026-11-20). */
+	gap: 3px;
+	padding: 24px 12px 10px;
+	background: var( --jb-tint );
+	border-block-end: 1px solid var( --jb-tint-edge );
+}
+
+.jb-scope-preview.is-collapsed {
+	padding: 2px 12px;
+}
+
+.jb-scope-preview__toggle {
+	position: absolute;
+	inset-block-start: 3px;
+	inset-inline-end: 5px;
+	color: var( --jb-accent-text );
+}
+
+.jb-scope-preview__sample {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 34px;
+}
+
+/*
+ * Small caps-style label rather than prose, so it reads as a label on the preview rather than as
+ * content inside it. Never monospace: no monospace anywhere in the UI (ADR-104).
+ */
+.jb-scope-preview__caption {
+	font-family: inherit;
+	font-variant-numeric: tabular-nums;
+	font-size: 9.5px;
+	font-weight: 500;
+	letter-spacing: 0.06em;
+	color: var( --jb-accent-text );
+}
+
+/* The state switcher is the library's State track (grammar §5); this only holds it. */
+.jb-state-switcher {
+	display: block;
+}
+
+/**
+ * ============================================================================
+ * Button presets — treatment tiles that render the real thing. ADR-023.
+ * ============================================================================
+ */
+
+.jb-button-presets {
+	display: grid;
+	gap: 7px;
+	grid-template-columns: 1fr 1fr;
+}
+
+.jb-button-preset {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	align-items: center;
+	height: auto;
+	padding: 8px 6px;
+	background: #f6f7f9;
+	border: 1px solid var( --jb-hairline, #e3e6eb );
+	border-radius: 4px;
+	cursor: pointer;
+}
+
+.jb-button-preset:hover {
+	border-color: var( --jb-accent );
+}
+
+.jb-button-preset.is-on {
+	background: var( --jb-accent-soft );
+	border-color: var( --jb-accent );
+}
+
+/*
+ * The sample is a real button drawn in the site's palette, not a swatch. Most of what makes a
+ * treatment right or wrong is how it reads at button proportions, which a color chip cannot show.
+ */
+.jb-button-preset__sample {
+	display: flex;
+	align-items: center;
+	height: 26px;
+	padding: 0 12px;
+	border-radius: 3px;
+	font-size: 10.5px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.jb-button-preset__label {
+	font-size: 9.5px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var( --jb-mute, #8b94a3 );
+}
+
+.jb-button-preset.is-on .jb-button-preset__label {
+	color: var( --jb-accent-text );
+}
+
+/* --- Image+ pickers ---------------------------------------------------- */
+
+/*
+ * Ratio tiles draw the **real proportion** rather than six identical squares with labels. A ratio is
+ * a shape, so the tile is the shape — the same argument the Row's column presets make, and the
+ * reason a designer can pick one without reading the number.
+ */
+.jb-ratios,
+.jb-filters {
+	display: grid;
+	grid-template-columns: repeat( 3, 1fr );
+	gap: 6px;
+}
+
+.jb-masks {
+	display: grid;
+	grid-template-columns: repeat( 4, 1fr );
+	gap: 6px;
+}
+
+.jb-ratio,
+.jb-filter,
+.jb-mask {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 5px;
+	padding: 6px;
+	border: 1px solid var( --jb-hairline );
+	border-radius: 4px;
+	background: var( --jb-sunken );
+	cursor: pointer;
+}
+
+.jb-ratio.is-on,
+.jb-filter.is-on,
+.jb-mask.is-on {
+	border-color: var( --jb-accent );
+	background: var( --jb-accent-soft );
+}
+
+.jb-ratio__shape {
+	width: 100%;
+	max-width: 34px;
+	/* No `aspect-ratio` here: the natural tile has none, and an inline style supplies the rest. */
+	height: 22px;
+	border-radius: 1px;
+	background: var( --jb-inherit-ring );
+}
+
+.jb-ratio.is-on .jb-ratio__shape {
+	background: var( --jb-accent );
+}
+
+.jb-ratio__label,
+.jb-filter__label {
+	color: var( --jb-mute-text );
+	font-size: 9.5px;
+	font-weight: 600;
+}
+
+.jb-ratio.is-on .jb-ratio__label,
+.jb-filter.is-on .jb-filter__label {
+	color: var( --jb-accent-text );
+}
+
+/*
+ * Filter and mask samples render the block's **own image** with the real effect applied, not a stock
+ * swatch. Nobody knows what "Saturate 2" looks like on their photograph, and every photo editor ever
+ * made settled this decades ago. A neutral gradient stands in until an image is chosen.
+ */
+.jb-filter__sample,
+.jb-mask__sample {
+	width: 100%;
+	height: 38px;
+	border-radius: 3px;
+	background-color: var( --jb-inherit-ring );
+	background-position: center;
+	background-size: cover;
+	background-image: linear-gradient( 120deg, #6b7a8f, #3f4a5a );
+}
+
+.jb-mask__sample {
+	height: 32px;
+}
+
+.jb-mask__sample[ data-shape='circle' ] {
+	clip-path: circle( 50% at 50% 50% );
+}
+
+.jb-mask__sample[ data-shape='diamond' ] {
+	clip-path: polygon( 50% 0%, 100% 50%, 50% 100%, 0% 50% );
+}
+
+.jb-mask__sample[ data-shape='hexagon' ] {
+	clip-path: polygon( 50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25% );
+}
+
+.jb-mask__sample[ data-shape='star' ] {
+	clip-path: polygon(
+		50% 3%, 61% 38%, 98% 38%, 68% 60%, 79% 95%,
+		50% 73%, 21% 95%, 32% 60%, 2% 38%, 39% 38%
+	);
+}
+
+.jb-mask__sample[ data-shape='ellipse' ] {
+	clip-path: ellipse( 50% 38% at 50% 50% );
+}
+
+.jb-mask__sample[ data-shape='blob' ] {
+	border-radius: 50% 8% 50% 8%;
+}
+
+.jb-mask__sample[ data-shape='slant' ] {
+	clip-path: polygon( 16% 0, 100% 0, 84% 100%, 0 100% );
+}
+
+/* The one-click fix on the oversize warning — a link, because it is an action and not a control. */
+.jb-notice__action {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var( --jb-accent-text );
+	font-size: 11px;
+	font-weight: 500;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	cursor: pointer;
+}
+
+/* --- our buttons on the block toolbar ------------------------------------- */
+
+/*
+ * A toolbar button has two states: at rest, and hovered. Selection is not one of them.
+ *
+ * These buttons open menus; they do not *hold* a value. Coloring them by what is set inside made
+ * the bar flicker between colored and plain as a designer moved through a page — and it said the
+ * same thing twice, since the menu already marks its own chosen item. The state that belongs on a
+ * toolbar button is "your pointer is here", so hover is the only thing that colors, and it colors
+ * with the accent.
+ *
+ * Core paints `.components-accessible-toolbar .components-button.is-pressed::before` with its
+ * foreground color — the solid dark chip. That is neutralized rather than restyled: `is-pressed`
+ * now looks exactly like rest.
+ *
+ * Scoped to `.jb-toolbar-button` so this changes our buttons and no one else's, and specific enough
+ * to beat core's own (0,3,0) selector.
+ */
+.components-accessible-toolbar .jb-toolbar-button.components-button.is-pressed {
+	color: inherit;
+}
+
+.components-accessible-toolbar .jb-toolbar-button.components-button.is-pressed::before {
+	background: transparent;
+}
+
+.components-accessible-toolbar .jb-toolbar-button.components-button:hover,
+.components-accessible-toolbar .jb-toolbar-button.components-button.is-pressed:hover {
+	color: var( --jb-accent );
+}
+
+.components-accessible-toolbar .jb-toolbar-button.components-button:hover::before,
+.components-accessible-toolbar .jb-toolbar-button.components-button.is-pressed:hover::before {
+	background: var( --jb-accent-soft );
+}
+
+/*
+ * Focus keeps a visible ring of its own. Hover styling alone would leave a keyboard user with no
+ * indication of where they are, which is the accessibility half of the same decision.
+ */
+.components-accessible-toolbar .jb-toolbar-button.components-button:focus-visible {
+	color: var( --jb-accent );
+}
+
+/*
+ * Core's Advanced panel belongs to our Advanced tab.
+ *
+ * `InspectorAdvancedControls` — the HTML anchor and the additional CSS class — is rendered by core
+ * as a sibling of `.jb-inspector`, so it is outside the tab switcher and showed under all three of
+ * our tabs on every block we ship.
+ *
+ * `data-jb-tab` is stamped on the shared ancestor by `InspectorShell` and removed when it unmounts,
+ * so this rule is inert for core blocks and for any future layout where we are not on screen: with
+ * no attribute there is no match, and core's panel behaves exactly as it always did.
+ */
+.block-editor-block-inspector[ data-jb-tab ]:not( [ data-jb-tab='advanced' ] )
+	.block-editor-block-inspector__advanced {
+	display: none;
+}
+
+/* Line height and letter spacing: the range family, with the number always editable (2026-11-16). */
+.jb-slide-number__label {
+	display: block;
+	margin-bottom: 4px;
+	font-size: 12px;
+	font-weight: 500;
+}
+
+.jb-slide-number .jb-range__readout {
+	align-items: center;
+}
+
+.jb-slide-number__unit {
+	flex: none;
+	min-height: 28px;
+	padding: 0 22px 0 6px;
+	border: 1px solid var( --jb-hairline );
+	border-radius: 4px;
+	background-color: var( --jb-sunken );
+	color: var( --jb-accent );
+	font-size: 12px;
+	line-height: 26px;
+}
+
+/* A section name in "Same in every state": a link back to Initial, where it is set. */
+.jb-same-every-state__link {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var( --jb-accent-text );
+	font: inherit;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	cursor: pointer;
+}
+
+/* WordPress's Attributes (bindings) panel, on a block whose inspector is ours: Dynamic content replaces it (QA 2026-12-04). */
+.block-editor-block-inspector:has( .jb-inspector.has-dynamic ) .block-editor-bindings__panel {
+	display: none;
+}
+
+/* A setting search found that does nothing in this configuration: dimmed, with the reason under it. */
+.jb-control-off > :not( .jb-control-off__why ) {
+	opacity: 0.5;
+}
+
+.jb-control-off__why {
+	margin-top: -4px;
+	padding-inline: 16px;
+}

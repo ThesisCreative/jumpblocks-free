@@ -1,0 +1,879 @@
+{
+	"manifest": {
+		"blocks": {
+			"jumpblocks/table": {
+				"title": "Table+",
+				"current": 1,
+				"parent": null,
+				"ancestor": null,
+				"attributes": {
+					"uniqueId": {
+						"type": [
+							"string"
+						]
+					},
+					"schemaVersion": {
+						"type": [
+							"number"
+						]
+					},
+					"columnWidths": {
+						"type": [
+							"array"
+						],
+						"items": [
+							"string",
+							"null"
+						]
+					},
+					"levels": {
+						"type": [
+							"array"
+						],
+						"enum": [
+							2,
+							3,
+							4
+						]
+					},
+					"endsAt": {
+						"type": [
+							"string"
+						],
+						"format": "date-time",
+						"default": ""
+					}
+				}
+			},
+			"jumpblocks/row": {
+				"title": "Row Pro",
+				"current": 3,
+				"parent": null,
+				"ancestor": null,
+				"attributes": {
+					"tagName": {
+						"type": [
+							"string"
+						],
+						"enum": [
+							"div",
+							"section"
+						]
+					},
+					"minHeight": {
+						"type": [
+							"string",
+							"object"
+						]
+					},
+					"backgroundColor": {
+						"type": [
+							"string",
+							"object"
+						]
+					},
+					"columns": {
+						"type": [
+							"number",
+							"object"
+						]
+					},
+					"columnWidths": {
+						"type": [
+							"array"
+						]
+					},
+					"conditions": {
+						"type": [
+							"object"
+						]
+					},
+					"alignItems": {
+						"type": [
+							"string",
+							"object"
+						],
+						"enum": [
+							"start",
+							"center",
+							"end",
+							"stretch"
+						]
+					},
+					"equalHeight": {
+						"type": [
+							"boolean"
+						]
+					},
+					"className": {
+						"type": [
+							"string"
+						]
+					},
+					"uniqueId": {
+						"type": [
+							"string"
+						]
+					},
+					"schemaVersion": {
+						"type": [
+							"number"
+						]
+					}
+				}
+			},
+			"jumpblocks/column": {
+				"title": "Column Pro",
+				"current": 2,
+				"parent": [
+					"jumpblocks/row"
+				],
+				"ancestor": null,
+				"attributes": {
+					"paddingBlockStart": {
+						"type": [
+							"string",
+							"object"
+						]
+					},
+					"uniqueId": {
+						"type": [
+							"string"
+						]
+					},
+					"schemaVersion": {
+						"type": [
+							"number"
+						]
+					}
+				}
+			},
+			"jumpblocks/text": {
+				"title": "Text Pro",
+				"current": 2,
+				"parent": null,
+				"ancestor": null,
+				"attributes": {
+					"content": {
+						"type": [
+							"string"
+						]
+					},
+					"textColor": {
+						"type": [
+							"string",
+							"object"
+						]
+					},
+					"fontSize": {
+						"type": [
+							"string",
+							"object"
+						]
+					},
+					"uniqueId": {
+						"type": [
+							"string"
+						]
+					},
+					"schemaVersion": {
+						"type": [
+							"number"
+						]
+					},
+					"iconName": {
+						"type": [
+							"string",
+							"object"
+						],
+						"format": "icon"
+					}
+				}
+			},
+			"jumpblocks/divider": {
+				"title": "Divider Pro",
+				"current": 1,
+				"parent": null,
+				"ancestor": null,
+				"attributes": {
+					"uniqueId": {
+						"type": [
+							"string"
+						]
+					},
+					"schemaVersion": {
+						"type": [
+							"number"
+						]
+					}
+				}
+			},
+			"jumpblocks/tab-pane": {
+				"title": "Tab",
+				"current": 1,
+				"parent": null,
+				"ancestor": [
+					"jumpblocks/tabs"
+				],
+				"attributes": {
+					"uniqueId": {
+						"type": [
+							"string"
+						]
+					},
+					"schemaVersion": {
+						"type": [
+							"number"
+						]
+					}
+				}
+			},
+			"jumpblocks/tabs": {
+				"title": "Tabs Pro",
+				"current": 2,
+				"parent": null,
+				"ancestor": null,
+				"attributes": {
+					"uniqueId": {
+						"type": [
+							"string"
+						]
+					},
+					"schemaVersion": {
+						"type": [
+							"number"
+						]
+					}
+				}
+			},
+			"jumpblocks/navigation": {
+				"title": "Navigation",
+				"current": 2,
+				"parent": null,
+				"ancestor": null,
+				"attributes": {
+					"uniqueId": {
+						"type": [
+							"string"
+						]
+					},
+					"schemaVersion": {
+						"type": [
+							"number"
+						]
+					}
+				}
+			},
+			"jumpblocks/nav-item": {
+				"title": "Menu Item",
+				"current": 1,
+				"parent": null,
+				"ancestor": [
+					"jumpblocks/navigation"
+				],
+				"attributes": {
+					"uniqueId": {
+						"type": [
+							"string"
+						]
+					},
+					"schemaVersion": {
+						"type": [
+							"number"
+						]
+					}
+				}
+			},
+			"jumpblocks/loop-card": {
+				"title": "Loop Card",
+				"current": 1,
+				"parent": null,
+				"ancestor": null,
+				"attributes": {
+					"schemaVersion": {
+						"type": [
+							"number"
+						]
+					}
+				}
+			}
+		},
+		"tokens": [
+			"spacing.l",
+			"spacing.xl",
+			"color.primary",
+			"font-size.large"
+		],
+		"icons": [
+			"custom/brand-mark",
+			"lucide/heart"
+		]
+	},
+	"cases": [
+		{
+			"name": "valid page, every value shape",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\",\"tagName\":\"section\",\"minHeight\":{\"desktop\":\"600px\",\"mobile\":{\"custom\":\"60vh\"}},\"backgroundColor\":{\"desktop\":{\"default\":\"color.primary\",\"hover\":{\"token\":\"color.primary\",\"custom\":\"rgb(18,52,86)\"}}},\"columns\":{\"desktop\":2,\"mobile\":1},\"columnWidths\":[50,50],\"conditions\":{\"anything\":{\"goes\":true}},\"alignItems\":{\"desktop\":\"center\"},\"equalHeight\":true} --><!-- wp:jumpblocks/column {\"schemaVersion\":2,\"uniqueId\":\"colaaa\",\"paddingBlockStart\":\"spacing.l\"} --><!-- wp:jumpblocks/text {\"schemaVersion\":2,\"uniqueId\":\"txtaaa\",\"content\":\"Hi\",\"fontSize\":{\"token\":\"font-size.large\",\"custom\":{\"min\":\"36px\",\"max\":\"54px\"}}} /--><!-- /wp:jumpblocks/column --><!-- wp:jumpblocks/column {\"schemaVersion\":2,\"uniqueId\":\"colbbb\"} --><!-- /wp:jumpblocks/column --><!-- /wp:jumpblocks/row -->",
+			"findings": []
+		},
+		{
+			"name": "core blocks and plain HTML are ignored",
+			"markup": "<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph --><!-- wp:group {\"layout\":{\"type\":\"flex\"}} --><div></div><!-- /wp:group -->",
+			"findings": []
+		},
+		{
+			"name": "misspelled attribute",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\",\"min_height\":\"600px\"} --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "unknown-attribute",
+					"block": "jumpblocks/row",
+					"path": "0",
+					"attribute": "min_height"
+				}
+			]
+		},
+		{
+			"name": "unknown JumpBlocks block",
+			"markup": "<!-- wp:jumpblocks/rowz {\"uniqueId\":\"abcdef\"} /-->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "unknown-block",
+					"block": "jumpblocks/rowz",
+					"path": "0",
+					"attribute": null
+				}
+			]
+		},
+		{
+			"name": "uniqueId too short",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"ab12\"} --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "bad-unique-id",
+					"block": "jumpblocks/row",
+					"path": "0",
+					"attribute": "uniqueId"
+				}
+			]
+		},
+		{
+			"name": "uniqueId missing",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3} --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "missing-unique-id",
+					"block": "jumpblocks/row",
+					"path": "0",
+					"attribute": "uniqueId"
+				}
+			]
+		},
+		{
+			"name": "uniqueId duplicated, later instance flagged",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\"} --><!-- wp:jumpblocks/column {\"schemaVersion\":2,\"uniqueId\":\"rowaaa\"} --><!-- /wp:jumpblocks/column --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "duplicate-unique-id",
+					"block": "jumpblocks/column",
+					"path": "0.0",
+					"attribute": "uniqueId"
+				}
+			]
+		},
+		{
+			"name": "schemaVersion missing past v1",
+			"markup": "<!-- wp:jumpblocks/row {\"uniqueId\":\"rowaaa\"} --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "missing-schema-version",
+					"block": "jumpblocks/row",
+					"path": "0",
+					"attribute": "schemaVersion"
+				}
+			]
+		},
+		{
+			"name": "schemaVersion missing at v1 is fine",
+			"markup": "<!-- wp:jumpblocks/divider {\"uniqueId\":\"divaaa\"} /-->",
+			"findings": []
+		},
+		{
+			"name": "schemaVersion old",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":2,\"uniqueId\":\"rowaaa\"} --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "warning",
+					"code": "old-schema-version",
+					"block": "jumpblocks/row",
+					"path": "0",
+					"attribute": "schemaVersion"
+				}
+			]
+		},
+		{
+			"name": "schemaVersion from the future",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":9,\"uniqueId\":\"rowaaa\"} --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "bad-schema-version",
+					"block": "jumpblocks/row",
+					"path": "0",
+					"attribute": "schemaVersion"
+				}
+			]
+		},
+		{
+			"name": "schemaVersion as a string",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":\"3\",\"uniqueId\":\"rowaaa\"} --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "bad-schema-version",
+					"block": "jumpblocks/row",
+					"path": "0",
+					"attribute": "schemaVersion"
+				}
+			]
+		},
+		{
+			"name": "array items of the listed types",
+			"markup": "<!-- wp:jumpblocks/table {\"schemaVersion\":1,\"uniqueId\":\"tblaaa\",\"columnWidths\":[\"42%\",null,\"\",\"120px\"]} /-->",
+			"findings": []
+		},
+		{
+			"name": "array items of another type",
+			"markup": "<!-- wp:jumpblocks/table {\"schemaVersion\":1,\"uniqueId\":\"tblaaa\",\"columnWidths\":[42,58]} /-->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "wrong-type",
+					"block": "jumpblocks/table",
+					"path": "0",
+					"attribute": "columnWidths"
+				}
+			]
+		},
+		{
+			"name": "one array item of another type is reported once",
+			"markup": "<!-- wp:jumpblocks/table {\"schemaVersion\":1,\"uniqueId\":\"tblaaa\",\"columnWidths\":[\"42%\",58,60]} /-->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "wrong-type",
+					"block": "jumpblocks/table",
+					"path": "0",
+					"attribute": "columnWidths"
+				}
+			]
+		},
+		{
+			"name": "enum value outside the list",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\",\"tagName\":\"span\"} --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "bad-enum",
+					"block": "jumpblocks/row",
+					"path": "0",
+					"attribute": "tagName"
+				}
+			]
+		},
+		{
+			"name": "enum checked inside the responsive envelope",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\",\"alignItems\":{\"desktop\":\"start\",\"mobile\":\"middle\"}} --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "bad-enum",
+					"block": "jumpblocks/row",
+					"path": "0",
+					"attribute": "alignItems"
+				}
+			]
+		},
+		{
+			"name": "wrong top-level type",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\",\"equalHeight\":\"yes\"} --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "wrong-type",
+					"block": "jumpblocks/row",
+					"path": "0",
+					"attribute": "equalHeight"
+				}
+			]
+		},
+		{
+			"name": "breakpoints inside a state, as the panels write it",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\",\"minHeight\":{\"default\":{\"desktop\":{\"custom\":\"20px\"},\"tablet\":{\"custom\":\"16px\"}},\"hover\":{\"custom\":\"22px\"}}} --><!-- /wp:jumpblocks/row -->",
+			"findings": []
+		},
+		{
+			"name": "breakpoints inside one state, with no default",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\",\"minHeight\":{\"hover\":{\"desktop\":\"-5px\",\"mobile\":\"0px\"}}} --><!-- /wp:jumpblocks/row -->",
+			"findings": []
+		},
+		{
+			"name": "enum checked with breakpoints inside a state",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\",\"alignItems\":{\"hover\":{\"desktop\":\"start\",\"mobile\":\"middle\"}}} --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "bad-enum",
+					"block": "jumpblocks/row",
+					"path": "0",
+					"attribute": "alignItems"
+				}
+			]
+		},
+		{
+			"name": "wrong leaf type with breakpoints inside a state",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\",\"columns\":{\"default\":{\"desktop\":2,\"mobile\":\"two\"}}} --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "wrong-type",
+					"block": "jumpblocks/row",
+					"path": "0",
+					"attribute": "columns"
+				}
+			]
+		},
+		{
+			"name": "three levels of nesting is not a shape",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\",\"minHeight\":{\"default\":{\"desktop\":{\"hover\":\"1px\"}}}} --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "unknown-value-shape",
+					"block": "jumpblocks/row",
+					"path": "0",
+					"attribute": "minHeight"
+				}
+			]
+		},
+		{
+			"name": "wrong leaf type in an envelope",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\",\"columns\":{\"desktop\":\"two\"}} --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "wrong-type",
+					"block": "jumpblocks/row",
+					"path": "0",
+					"attribute": "columns"
+				}
+			]
+		},
+		{
+			"name": "empty object",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\",\"minHeight\":{}} --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "empty-object",
+					"block": "jumpblocks/row",
+					"path": "0",
+					"attribute": "minHeight"
+				}
+			]
+		},
+		{
+			"name": "unrecognized object shape",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\",\"minHeight\":{\"base\":\"600px\"}} --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "unknown-value-shape",
+					"block": "jumpblocks/row",
+					"path": "0",
+					"attribute": "minHeight"
+				}
+			]
+		},
+		{
+			"name": "bad token id in token value",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\",\"minHeight\":{\"token\":\"Spacing.L\"}} --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "bad-token",
+					"block": "jumpblocks/row",
+					"path": "0",
+					"attribute": "minHeight"
+				}
+			]
+		},
+		{
+			"name": "unknown token alone renders nothing",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\",\"minHeight\":\"spacing.huge\"} --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "warning",
+					"code": "unknown-token",
+					"block": "jumpblocks/row",
+					"path": "0",
+					"attribute": "minHeight"
+				}
+			]
+		},
+		{
+			"name": "unknown token with a custom value still renders",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\",\"minHeight\":{\"token\":\"spacing.huge\",\"custom\":\"600px\"}} --><!-- /wp:jumpblocks/row -->",
+			"findings": []
+		},
+		{
+			"name": "bad custom value",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\",\"minHeight\":{\"custom\":true}} --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "bad-custom-value",
+					"block": "jumpblocks/row",
+					"path": "0",
+					"attribute": "minHeight"
+				}
+			]
+		},
+		{
+			"name": "a bare fluid size is accepted, as the renderer reads it",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\"} --><!-- wp:jumpblocks/column {\"schemaVersion\":2,\"uniqueId\":\"colaaa\"} --><!-- wp:jumpblocks/text {\"schemaVersion\":2,\"uniqueId\":\"txtaaa\",\"fontSize\":{\"min\":\"44px\",\"max\":\"80px\"}} /--><!-- /wp:jumpblocks/column --><!-- /wp:jumpblocks/row -->",
+			"findings": []
+		},
+		{
+			"name": "a fluid size in the envelope is accepted",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\"} --><!-- wp:jumpblocks/column {\"schemaVersion\":2,\"uniqueId\":\"colaaa\"} --><!-- wp:jumpblocks/text {\"schemaVersion\":2,\"uniqueId\":\"txtaaa\",\"fontSize\":{\"token\":\"font-size.xx-large\",\"custom\":{\"min\":\"36px\",\"max\":\"54px\"}}} /--><!-- /wp:jumpblocks/column --><!-- /wp:jumpblocks/row -->",
+			"findings": []
+		},
+		{
+			"name": "a bare fluid size with another key is not",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\"} --><!-- wp:jumpblocks/column {\"schemaVersion\":2,\"uniqueId\":\"colaaa\"} --><!-- wp:jumpblocks/text {\"schemaVersion\":2,\"uniqueId\":\"txtaaa\",\"fontSize\":{\"min\":\"44px\",\"max\":\"80px\",\"unit\":\"px\"}} /--><!-- /wp:jumpblocks/column --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "unknown-value-shape",
+					"block": "jumpblocks/text",
+					"path": "0.0.0",
+					"attribute": "fontSize"
+				}
+			]
+		},
+		{
+			"name": "raw hex color warns",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\",\"backgroundColor\":\"#ff0000\"} --><!-- wp:jumpblocks/column {\"schemaVersion\":2,\"uniqueId\":\"colaaa\"} --><!-- wp:jumpblocks/text {\"schemaVersion\":2,\"uniqueId\":\"txtaaa\",\"textColor\":{\"custom\":\"#fff\"}} /--><!-- /wp:jumpblocks/column --><!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "warning",
+					"code": "raw-color",
+					"block": "jumpblocks/row",
+					"path": "0",
+					"attribute": "backgroundColor"
+				},
+				{
+					"severity": "warning",
+					"code": "raw-color",
+					"block": "jumpblocks/text",
+					"path": "0.0.0",
+					"attribute": "textColor"
+				}
+			]
+		},
+		{
+			"name": "hex in a non-color attribute is not a color warning",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\",\"className\":\"#notacolor\"} --><!-- /wp:jumpblocks/row -->",
+			"findings": []
+		},
+		{
+			"name": "column outside a row",
+			"markup": "<!-- wp:jumpblocks/column {\"schemaVersion\":2,\"uniqueId\":\"colaaa\"} --><!-- /wp:jumpblocks/column -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "wrong-parent",
+					"block": "jumpblocks/column",
+					"path": "0",
+					"attribute": null
+				}
+			]
+		},
+		{
+			"name": "ancestor satisfied two levels up",
+			"markup": "<!-- wp:jumpblocks/tabs {\"schemaVersion\":2,\"uniqueId\":\"tabsaa\"} --><!-- wp:group --><!-- wp:jumpblocks/tab-pane {\"uniqueId\":\"paneaa\"} /--><!-- /wp:group --><!-- /wp:jumpblocks/tabs -->",
+			"findings": []
+		},
+		{
+			"name": "ancestor missing",
+			"markup": "<!-- wp:jumpblocks/tab-pane {\"uniqueId\":\"paneaa\"} /-->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "wrong-parent",
+					"block": "jumpblocks/tab-pane",
+					"path": "0",
+					"attribute": null
+				}
+			]
+		},
+		{
+			"name": "invalid JSON in the comment",
+			"markup": "<!-- wp:jumpblocks/divider {\"uniqueId\":\"divaaa\",} /-->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "invalid-json",
+					"block": "jumpblocks/divider",
+					"path": "",
+					"attribute": null
+				},
+				{
+					"severity": "error",
+					"code": "missing-unique-id",
+					"block": "jumpblocks/divider",
+					"path": "0",
+					"attribute": "uniqueId"
+				}
+			]
+		},
+		{
+			"name": "unclosed block",
+			"markup": "<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\"} -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "unclosed-block",
+					"block": "jumpblocks/row",
+					"path": "",
+					"attribute": null
+				}
+			]
+		},
+		{
+			"name": "stray closer",
+			"markup": "<!-- /wp:jumpblocks/row -->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "unbalanced-markup",
+					"block": "jumpblocks/row",
+					"path": "",
+					"attribute": null
+				}
+			]
+		},
+		{
+			"name": "paths count named blocks only, nested",
+			"markup": "\n\n<!-- wp:jumpblocks/row {\"schemaVersion\":3,\"uniqueId\":\"rowaaa\"} -->\n<!-- wp:jumpblocks/column {\"schemaVersion\":2,\"uniqueId\":\"colaaa\"} -->\n<!-- wp:jumpblocks/text {\"schemaVersion\":2,\"uniqueId\":\"txtaaa\",\"colour\":\"x\"} /-->\n<!-- /wp:jumpblocks/column -->\n<!-- /wp:jumpblocks/row -->\n",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "unknown-attribute",
+					"block": "jumpblocks/text",
+					"path": "0.0.0",
+					"attribute": "colour"
+				}
+			]
+		},
+		{
+			"name": "menu item at the top level of a menu post, with context",
+			"markup": "<!-- wp:jumpblocks/nav-item {\"uniqueId\":\"navaaa\"} /-->",
+			"context": [
+				"jumpblocks/navigation"
+			],
+			"findings": []
+		},
+		{
+			"name": "menu item at the top level without context",
+			"markup": "<!-- wp:jumpblocks/nav-item {\"uniqueId\":\"navaaa\"} /-->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "wrong-parent",
+					"block": "jumpblocks/nav-item",
+					"path": "0",
+					"attribute": null
+				}
+			]
+		},
+		{
+			"name": "a block that declares no uniqueId needs none",
+			"markup": "<!-- wp:jumpblocks/loop-card {\"schemaVersion\":1} /-->",
+			"findings": []
+		},
+		{
+			"name": "icon names are set/name from the icons list (disco blkai-01)",
+			"markup": "<!-- wp:jumpblocks/text {\"schemaVersion\":2,\"uniqueId\":\"icnaaa\",\"iconName\":\"heart\"} /--><!-- wp:jumpblocks/text {\"schemaVersion\":2,\"uniqueId\":\"icnbbb\",\"iconName\":{\"desktop\":\"lucide/heart\",\"mobile\":\"lucide/no-such-icon\"}} /--><!-- wp:jumpblocks/text {\"schemaVersion\":2,\"uniqueId\":\"icnccc\",\"iconName\":\"custom/brand-mark\"} /--><!-- wp:jumpblocks/text {\"schemaVersion\":2,\"uniqueId\":\"icnddd\",\"iconName\":\"\"} /-->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "unknown-icon",
+					"block": "jumpblocks/text",
+					"path": "0",
+					"attribute": "iconName"
+				},
+				{
+					"severity": "error",
+					"code": "unknown-icon",
+					"block": "jumpblocks/text",
+					"path": "1",
+					"attribute": "iconName"
+				}
+			]
+		},
+		{
+			"name": "on an array, enum lists what each item may be (disco proai-03)",
+			"markup": "<!-- wp:jumpblocks/table {\"schemaVersion\":1,\"uniqueId\":\"lvlaaa\",\"levels\":[2,3]} /--><!-- wp:jumpblocks/table {\"schemaVersion\":1,\"uniqueId\":\"lvlbbb\",\"levels\":[1,7]} /--><!-- wp:jumpblocks/table {\"schemaVersion\":1,\"uniqueId\":\"lvlccc\",\"levels\":[\"2\"]} /--><!-- wp:jumpblocks/table {\"schemaVersion\":1,\"uniqueId\":\"lvlddd\",\"levels\":[]} /-->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "bad-enum",
+					"block": "jumpblocks/table",
+					"path": "1",
+					"attribute": "levels"
+				},
+				{
+					"severity": "error",
+					"code": "bad-enum",
+					"block": "jumpblocks/table",
+					"path": "2",
+					"attribute": "levels"
+				}
+			]
+		},
+		{
+			"name": "a date-time is ISO 8601 with its offset (disco proai-01)",
+			"markup": "<!-- wp:jumpblocks/table {\"schemaVersion\":1,\"uniqueId\":\"dtaaaa\",\"endsAt\":\"2026-12-31T23:59:00-06:00\"} /--><!-- wp:jumpblocks/table {\"schemaVersion\":1,\"uniqueId\":\"dtbbbb\",\"endsAt\":\"soonish please\"} /--><!-- wp:jumpblocks/table {\"schemaVersion\":1,\"uniqueId\":\"dtcccc\",\"endsAt\":\"December 31, 2026\"} /--><!-- wp:jumpblocks/table {\"schemaVersion\":1,\"uniqueId\":\"dtdddd\",\"endsAt\":\"2026-12-31T23:59\"} /--><!-- wp:jumpblocks/table {\"schemaVersion\":1,\"uniqueId\":\"dteeee\",\"endsAt\":\"2026-12-31T23:59Z\"} /--><!-- wp:jumpblocks/table {\"schemaVersion\":1,\"uniqueId\":\"dtffff\",\"endsAt\":\"\"} /-->",
+			"findings": [
+				{
+					"severity": "error",
+					"code": "bad-date",
+					"block": "jumpblocks/table",
+					"path": "1",
+					"attribute": "endsAt"
+				},
+				{
+					"severity": "error",
+					"code": "bad-date",
+					"block": "jumpblocks/table",
+					"path": "2",
+					"attribute": "endsAt"
+				},
+				{
+					"severity": "error",
+					"code": "bad-date",
+					"block": "jumpblocks/table",
+					"path": "3",
+					"attribute": "endsAt"
+				}
+			]
+		}
+	]
+}

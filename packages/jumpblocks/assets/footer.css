@@ -1,0 +1,177 @@
+/**
+ * The footer family (`Content\FooterPatterns`, 2026-11-24): only what no block setting does.
+ *
+ * Everything else in those footers is a block setting: columns per breakpoint, spacing, sizes, colors.
+ * This adds the accent on hover and focus, the outlined rings around core's social icons, and where an
+ * inline menu sits. Keyed to `jb-footer`, the class each footer's outer Row carries; loaded only on a
+ * page that renders one (and in the editor).
+ *
+ * Phones are JumpBlocks' phone breakpoint (767px), as the Row's column changes are.
+ */
+
+.jb-footer {
+	--jb-footer-accent: var( --jb--color--primary, #1f4ed8 );
+	--jb-footer-border: var( --jb--color--neutral-300, #d4d4d8 );
+	--jb--link-hover-color: var( --jb-footer-accent );
+}
+
+/* On a dark ground the primary color is lifted toward white, so the accent still reads. */
+.jb-footer--dark {
+	--jb-footer-accent: color-mix( in srgb, var( --jb--color--primary, #1f4ed8 ) 55%, #fff );
+	--jb-footer-border: var( --jb--color--neutral-700, #3f3f46 );
+}
+
+.jb-footer a {
+	text-decoration: none;
+}
+
+.jb-footer a:hover {
+	color: var( --jb-footer-accent );
+}
+
+.jb-footer a:focus-visible {
+	outline: 2px solid var( --jb-footer-accent );
+	outline-offset: 2px;
+	border-radius: 2px;
+	color: var( --jb-footer-accent );
+}
+
+/* "Get directions": the one link that is accent at rest. Over Text+'s own link rule. */
+.jb-footer .jb-footer__accent.wp-block-jumpblocks-text a {
+	color: var( --jb-footer-accent );
+}
+
+.jb-footer .wp-block-site-title a {
+	color: inherit;
+}
+
+/* --- inline menus --------------------------------------------------------- */
+
+.jb-footer .jb-footer__menu--center[ data-layout='inline' ] {
+	justify-content: center;
+}
+
+@media ( min-width: 768px ) {
+	.jb-footer .jb-footer__menu--end[ data-layout='inline' ] {
+		justify-content: flex-end;
+	}
+
+	.jb-footer .jb-footer__end-text .wp-block-jumpblocks-text {
+		text-align: end;
+	}
+}
+
+/* Call to action: the compact footer's menu sits at the end once the copyright drops to its own row. */
+@media ( min-width: 768px ) and ( max-width: 1024px ) {
+	.jb-footer--cta .jb-footer__menu--center[ data-layout='inline' ] {
+		justify-content: flex-end;
+	}
+
+	.jb-footer--cta .jb-footer__end-text .wp-block-jumpblocks-text,
+	.jb-footer--contact .jb-footer__end-text .wp-block-jumpblocks-text {
+		text-align: start;
+	}
+}
+
+/*
+ * Phones: a menu becomes a two-column grid of 44px rows, so its links still read as a group and each
+ * is a full tap target (List+ reads its inline layout at desktop only). The centered layout keeps its
+ * menu inline, below; legal links stay inline with 44px rows.
+ */
+@media ( max-width: 767px ) {
+	.jb-footer:not( .jb-footer--centered ) .jb-footer__menu[ data-layout='inline' ]:not( .jb-footer__legal ) {
+		display: grid;
+		grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
+		column-gap: 16px;
+		row-gap: 0;
+	}
+
+	.jb-footer .jb-footer__menu[ data-layout='inline' ] .jb-list__item {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+	}
+}
+
+/* Centered: on phones the menu stays inline and centered, capped so it wraps into balanced lines. */
+@media ( max-width: 767px ) {
+	.jb-footer--centered .jb-footer__menu--center {
+		display: flex;
+		max-width: 260px;
+		margin-inline: auto;
+	}
+
+	.jb-footer--centered .jb-footer__menu--center .jb-list__item {
+		padding-inline: 12px;
+	}
+
+	/* The call to action's button runs full width, 52px tall. */
+	.jb-footer--cta-band .wp-block-jumpblocks-buttons,
+	.jb-footer--cta-band .wp-block-jumpblocks-button {
+		width: 100%;
+	}
+
+	.jb-footer--cta-band .wp-block-jumpblocks-button {
+		min-height: 52px;
+		justify-content: center;
+	}
+}
+
+/* --- social icons: core's, in outlined rings ------------------------------- */
+
+.jb-footer .wp-block-social-links {
+	gap: 8px;
+	margin: 0;
+}
+
+.jb-footer .wp-block-social-links .wp-social-link,
+.jb-footer .wp-block-social-links.is-style-logos-only .wp-social-link {
+	display: inline-flex;
+	box-sizing: border-box;
+	width: 40px;
+	height: 40px;
+	margin: 0;
+	padding: 0;
+	border: 1px solid var( --jb-footer-border );
+	border-radius: 50%;
+	background: transparent;
+	color: inherit;
+	transition:
+		border-color 0.15s ease,
+		color 0.15s ease;
+}
+
+.jb-footer .wp-block-social-links .wp-social-link a {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	color: inherit;
+}
+
+.jb-footer .wp-block-social-links .wp-social-link svg {
+	width: 20px;
+	height: 20px;
+}
+
+.jb-footer .wp-block-social-links .wp-social-link:hover,
+.jb-footer .wp-block-social-links .wp-social-link:focus-within {
+	border-color: var( --jb-footer-accent );
+	color: var( --jb-footer-accent );
+}
+
+@media ( max-width: 767px ) {
+	.jb-footer .wp-block-social-links .wp-social-link,
+	.jb-footer .wp-block-social-links.is-style-logos-only .wp-social-link {
+		width: 44px;
+		height: 44px;
+	}
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.jb-footer .wp-block-social-links .wp-social-link {
+		transition: none;
+	}
+}

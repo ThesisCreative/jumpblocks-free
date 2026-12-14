@@ -1,0 +1,298 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/table",
+	"title": "Table+",
+	"category": "design",
+	"description": "A real table: header cells, per-column widths, and a body that scrolls instead of overflowing.",
+	"keywords": [
+		"table",
+		"grid",
+		"data",
+		"rows",
+		"columns",
+		"spreadsheet",
+		"comparison"
+	],
+	"textdomain": "jumpblocks",
+	"attributes": {
+		"uniqueId": {
+			"type": "string"
+		},
+		"schemaVersion": {
+			"type": "number"
+		},
+		"rows": {
+			"type": "array",
+			"default": []
+		},
+		"caption": {
+			"type": "string",
+			"default": ""
+		},
+		"headerRow": {
+			"type": "boolean",
+			"default": true
+		},
+		"headerColumn": {
+			"type": "boolean",
+			"default": false
+		},
+		"footerRow": {
+			"type": "boolean",
+			"default": false
+		},
+		"captionHidden": {
+			"type": "boolean"
+		},
+		"footerSpan": {
+			"type": "boolean"
+		},
+		"emphasizedRows": {
+			"type": "array",
+			"items": {
+				"type": "integer"
+			}
+		},
+		"cellVerticalAlign": {
+			"type": "string",
+			"enum": [
+				"top",
+				"middle",
+				"bottom"
+			]
+		},
+		"columnWidths": {
+			"type": "array",
+			"default": []
+		},
+		"columnAlign": {
+			"type": "array",
+			"default": []
+		},
+		"stickyHeader": {
+			"type": "boolean",
+			"default": false
+		},
+		"stickyColumn": {
+			"type": "boolean",
+			"default": false
+		},
+		"maxHeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"stripes": {
+			"type": "string",
+			"default": "none"
+		},
+		"stripeColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"rowHoverColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"headerBackground": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"headerColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cellColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cellLinkColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderMode": {
+			"type": "string",
+			"default": "all"
+		},
+		"borderWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cellPaddingBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cellPaddingBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cellPaddingInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"cellPaddingInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"fontFamily": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"fontSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"lineHeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"letterSpacing": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"headerFontSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"headerFontWeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"headerTextTransform": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"radiusStartStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"radiusStartEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"radiusEndStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"radiusEndEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"maxWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"hideOnDesktop": {
+			"type": "boolean"
+		},
+		"hideOnTablet": {
+			"type": "boolean"
+		},
+		"hideOnMobile": {
+			"type": "boolean"
+		},
+		"hideInRail": {
+			"type": "boolean"
+		},
+		"hideInDrawer": {
+			"type": "boolean"
+		},
+		"pushToEnd": {
+			"type": "boolean"
+		}
+	},
+	"supports": {
+		"html": false,
+		"anchor": true
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php"
+}

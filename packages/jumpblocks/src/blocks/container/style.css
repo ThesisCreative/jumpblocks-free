@@ -1,0 +1,13 @@
+
+/*
+ * Full width, shared with the Row (ADR-021). Same technique, same documented limitation: `50%`
+ * resolves against the parent, so this lands on the page edges whenever the parent is centered.
+ *
+ * `50vw` includes the scroll bar, so half of `--jb-scrollbar` is added back; see the Row's note.
+ */
+.wp-block-jumpblocks-container[ data-width='full' ] {
+	max-width: none;
+	/* `!important` matches core's constrained-layout `margin-left: auto !important`, which cannot be
+	   out-specified. See the Row's stylesheet for the full note. */
+	margin-inline: calc( 50% - 50vw + var( --jb-scrollbar, 0px ) / 2 ) !important;
+}

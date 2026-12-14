@@ -1,0 +1,440 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/column",
+	"title": "Column+",
+	"category": "design",
+	"description": "One column of a Row. Its width belongs to the Row; everything here is what fills it.",
+	"parent": [
+		"jumpblocks/row"
+	],
+	"textdomain": "jumpblocks",
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"reusable": false,
+		"interactivity": {
+			"clientNavigation": true
+		}
+	},
+	"attributes": {
+		"schemaVersion": {
+			"type": "number"
+		},
+		"uniqueId": {
+			"type": "string"
+		},
+		"justifyContent": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"minHeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textAlign": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentEdge": {
+			"type": "string",
+			"enum": [
+				"none",
+				"start",
+				"end",
+				"both"
+			],
+			"default": "none"
+		},
+		"marginBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundColorHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundImageId": {
+			"type": "number"
+		},
+		"backgroundImageUrl": {
+			"type": "string"
+		},
+		"backgroundSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundPositionX": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundPositionY": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundRepeat": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textColorHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderStartStartRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderStartEndRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderEndStartRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderEndEndRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"linkUrl": {
+			"type": "string"
+		},
+		"linkTarget": {
+			"type": "boolean"
+		},
+		"linkLabel": {
+			"type": "string"
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"hideOnDesktop": {
+			"type": "boolean"
+		},
+		"hideOnTablet": {
+			"type": "boolean"
+		},
+		"hideOnMobile": {
+			"type": "boolean"
+		},
+		"hideInRail": {
+			"type": "boolean"
+		},
+		"hideInDrawer": {
+			"type": "boolean"
+		},
+		"pushToEnd": {
+			"type": "boolean"
+		},
+		"translateYHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"scaleHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowXHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowYHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowBlurHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowSpreadHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowColorHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"transition": {
+			"type": "string"
+		},
+		"easing": {
+			"type": "string"
+		},
+		"sticky": {
+			"type": "string",
+			"enum": [
+				"off",
+				"top"
+			],
+			"default": "off"
+		},
+		"stickyOffset": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayType": {
+			"type": "string",
+			"enum": [
+				"color",
+				"gradient"
+			]
+		},
+		"overlayColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayGradientAngle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayGradientFrom": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayGradientFromPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayGradientTo": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayGradientToPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayOpacity": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayBlend": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayColorHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayGradientFromHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayGradientFromPositionHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayGradientToHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayGradientToPositionHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayOpacityHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowEnabled": {
+			"type": "boolean"
+		},
+		"shadowPreset": {
+			"type": "string"
+		},
+		"shadowX": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowY": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowBlur": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowSpread": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php"
+}

@@ -1,0 +1,694 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/header-drawer",
+	"title": "Drawer+",
+	"category": "design",
+	"description": "What moves into the drawer when the header collapses. In the bar at full width.",
+	"textdomain": "jumpblocks",
+	"parent": [
+		"jumpblocks/header"
+	],
+	"supports": {
+		"html": false,
+		"reusable": false,
+		"inserter": true
+	},
+	"usesContext": [
+		"jumpblocks/headerCollapseAt",
+		"jumpblocks/headerDrawerSide",
+		"jumpblocks/headerDrawerWidth",
+		"jumpblocks/headerDrawerBackground",
+		"jumpblocks/headerDrawerScrim"
+	],
+	"attributes": {
+		"schemaVersion": {
+			"type": "number"
+		},
+		"uniqueId": {
+			"type": "string"
+		},
+		"gap": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"triggerStyle": {
+			"type": "string"
+		},
+		"triggerLabel": {
+			"type": "string"
+		},
+		"triggerIcon": {
+			"type": "string",
+			"enum": [
+				"before",
+				"after",
+				"none"
+			]
+		},
+		"lineThickness": {
+			"type": "number"
+		},
+		"lineCaps": {
+			"type": "string"
+		},
+		"buttonSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonPaddingBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonPaddingInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonPaddingBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonPaddingInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonMarginBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonMarginInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonMarginBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonMarginInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonRadiusStartStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonRadiusStartEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonRadiusEndEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonRadiusEndStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonBorderBlockStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonBorderInlineEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonBorderBlockEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonBorderInlineStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonBorderStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"closeBorderBlockStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"closeBorderInlineEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"closeBorderBlockEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"closeBorderInlineStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"closeBorderStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonBackground": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonColorHover": {
+			"type": [ "string", "object" ]
+		},
+		"buttonBackgroundHover": {
+			"type": [ "string", "object" ]
+		},
+		"buttonColorActive": {
+			"type": [ "string", "object" ]
+		},
+		"buttonBackgroundActive": {
+			"type": [ "string", "object" ]
+		},
+		"buttonPress": {
+			"type": "string",
+			"enum": [ "grow", "shrink", "turn" ]
+		},
+		"buttonDividerWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonDividerColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonBorderColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"closeColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"closeBackground": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"closeBorderColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonTransitionSpeed": {
+			"type": "number"
+		},
+		"closeIcon": {
+			"type": "string"
+		},
+		"justifyContent": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"side": {
+			"type": "string"
+		},
+		"widthMode": {
+			"type": "string"
+		},
+		"transitionType": {
+			"type": "string"
+		},
+		"transitionSpeed": {
+			"type": "number"
+		},
+		"transitionEasing": {
+			"type": "string"
+		},
+		"width": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"maxWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"offset": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"background": {
+			"type": "string"
+		},
+		"textColor": {
+			"type": "string"
+		},
+		"backgroundType": {
+			"type": "string",
+			"enum": [
+				"color",
+				"gradient",
+				"image"
+			]
+		},
+		"backgroundGradientType": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundGradientFrom": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundGradientTo": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundGradientAngle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundImageId": {
+			"type": "number"
+		},
+		"backgroundImageUrl": {
+			"type": "string"
+		},
+		"backgroundSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundPositionX": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundPositionY": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundRepeat": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayType": {
+			"type": "string",
+			"enum": [
+				"color",
+				"gradient"
+			]
+		},
+		"overlayColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayGradientFrom": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayGradientTo": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayGradientAngle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayOpacity": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayBlend": {
+			"type": "string"
+		},
+		"scrim": {
+			"type": "boolean"
+		},
+		"scrimColor": {
+			"type": "string"
+		},
+		"blurStrength": {
+			"type": "number"
+		},
+		"shadowX": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowY": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowBlur": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowSpread": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"coversHeader": {
+			"type": "boolean"
+		},
+		"pinLast": {
+			"type": "boolean"
+		},
+		"radiusStartStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"radiusStartEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"radiusEndEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"radiusEndStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderStyle": {
+			"type": "string"
+		},
+		"borderColor": {
+			"type": "string"
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"hideOnDesktop": {
+			"type": "boolean"
+		},
+		"hideOnTablet": {
+			"type": "boolean"
+		},
+		"hideOnMobile": {
+			"type": "boolean"
+		},
+		"hideInRail": {
+			"type": "boolean"
+		},
+		"hideInDrawer": {
+			"type": "boolean"
+		},
+		"pushToEnd": {
+			"type": "boolean"
+		},
+		"borderWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderSides": {
+			"type": "string",
+			"enum": [
+				"linked",
+				"separate"
+			]
+		},
+		"borderBlockStartColor": {
+			"type": "string"
+		},
+		"borderBlockStartStyle": {
+			"type": "string"
+		},
+		"borderInlineEndColor": {
+			"type": "string"
+		},
+		"borderInlineEndStyle": {
+			"type": "string"
+		},
+		"borderBlockEndColor": {
+			"type": "string"
+		},
+		"borderBlockEndStyle": {
+			"type": "string"
+		},
+		"borderInlineStartColor": {
+			"type": "string"
+		},
+		"borderInlineStartStyle": {
+			"type": "string"
+		},
+		"buttonBorderWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonBorderSides": {
+			"type": "string",
+			"enum": [
+				"linked",
+				"separate"
+			]
+		},
+		"buttonBorderBlockStartColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonBorderBlockStartStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonBorderInlineEndColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonBorderInlineEndStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonBorderBlockEndColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonBorderBlockEndStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonBorderInlineStartColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"buttonBorderInlineStartStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"closeBorderWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"closeBorderSides": {
+			"type": "string",
+			"enum": [
+				"linked",
+				"separate"
+			]
+		},
+		"closeBorderBlockStartColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"closeBorderBlockStartStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"closeBorderInlineEndColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"closeBorderInlineEndStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"closeBorderBlockEndColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"closeBorderBlockEndStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"closeBorderInlineStartColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"closeBorderInlineStartStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		}
+	},
+	"editorScript": "file:./index.js",
+	"render": "file:./render.php"
+}

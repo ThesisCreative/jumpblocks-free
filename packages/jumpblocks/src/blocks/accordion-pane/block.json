@@ -1,0 +1,73 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/accordion-pane",
+	"title": "Accordion Pane+",
+	"category": "design",
+	"description": "One pane of an Accordion: a title that opens it, and whatever goes inside.",
+	"textdomain": "jumpblocks",
+	"parent": [
+		"jumpblocks/accordion"
+	],
+	"usesContext": [
+		"jumpblocks/accordionIcon",
+		"jumpblocks/accordionIconSide",
+		"jumpblocks/accordionTitleTag",
+		"jumpblocks/accordionGroup",
+		"jumpblocks/accordionExclusive",
+		"jumpblocks/accordionStartCollapsed"
+	],
+	"attributes": {
+		"uniqueId": {
+			"type": "string"
+		},
+		"titleIcon": {
+			"type": "string"
+		},
+		"titleIconPosition": {
+			"type": "string",
+			"enum": [ "before", "after" ]
+		},
+		"schemaVersion": {
+			"type": "number"
+		},
+		"title": {
+			"type": "string",
+			"default": ""
+		},
+		"initiallyOpen": {
+			"type": "boolean",
+			"default": false
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"hideOnDesktop": {
+			"type": "boolean",
+			"default": false
+		},
+		"hideOnTablet": {
+			"type": "boolean",
+			"default": false
+		},
+		"hideOnMobile": {
+			"type": "boolean",
+			"default": false
+		},
+		"hideInRail": {
+			"type": "boolean"
+		},
+		"hideInDrawer": {
+			"type": "boolean"
+		},
+		"pushToEnd": {
+			"type": "boolean"
+		}
+	},
+	"supports": {
+		"html": false,
+		"anchor": true
+	},
+	"editorScript": "file:./index.js",
+	"render": "file:./render.php"
+}

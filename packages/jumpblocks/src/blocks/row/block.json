@@ -1,0 +1,814 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/row",
+	"title": "Row+",
+	"category": "design",
+	"description": "The layout primitive. Columns with their own widths and collapse behavior, plus the box model, alignment and background — each settable per breakpoint.",
+	"keywords": [
+		"section",
+		"columns",
+		"container",
+		"layout",
+		"group",
+		"grid"
+	],
+	"textdomain": "jumpblocks",
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"interactivity": {
+			"clientNavigation": true
+		}
+	},
+	"attributes": {
+		"schemaVersion": {
+			"type": "number"
+		},
+		"uniqueId": {
+			"type": "string"
+		},
+		"tagName": {
+			"type": "string",
+			"default": "div",
+			"enum": [
+				"div",
+				"section",
+				"article",
+				"aside",
+				"header",
+				"footer",
+				"main",
+				"nav"
+			]
+		},
+		"columns": {
+			"type": [
+				"number",
+				"object"
+			],
+			"default": 1
+		},
+		"columnWidths": {
+			"type": "array"
+		},
+		"collapseAt": {
+			"type": "string",
+			"default": "tablet",
+			"enum": [
+				"none",
+				"tablet",
+				"mobile"
+			]
+		},
+		"collapseOrder": {
+			"type": "string",
+			"default": "normal",
+			"enum": [
+				"normal",
+				"reverse"
+			]
+		},
+		"scrollBelow": {
+			"type": "string",
+			"enum": [
+				"tablet",
+				"mobile"
+			]
+		},
+		"scrollMinWidth": {
+			"type": "string"
+		},
+		"pinned": {
+			"type": "string",
+			"default": "none",
+			"enum": [
+				"none",
+				"top",
+				"bottom"
+			]
+		},
+		"pinnedTrigger": {
+			"type": "string",
+			"default": "load",
+			"enum": [
+				"load",
+				"scroll"
+			]
+		},
+		"pinnedScrollOffset": {
+			"type": "number",
+			"default": 300
+		},
+		"pinnedDismissible": {
+			"type": "boolean",
+			"default": false
+		},
+		"pinnedRemember": {
+			"type": "string",
+			"default": "never",
+			"enum": [
+				"never",
+				"session",
+				"days"
+			]
+		},
+		"pinnedRememberDays": {
+			"type": "number",
+			"default": 30
+		},
+		"direction": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"justifyContent": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"equalHeight": {
+			"type": "boolean"
+		},
+		"alignItems": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"width": {
+			"type": "string"
+		},
+		"maxWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentWidth": {
+			"type": "string",
+			"enum": [
+				"wide",
+				"row",
+				"custom"
+			]
+		},
+		"contentMaxWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"minHeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"columnGap": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"columnRuleWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"columnRuleStyle": {
+			"type": "string"
+		},
+		"columnRuleColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"rowGap": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundType": {
+			"type": "string",
+			"default": "color",
+			"enum": [
+				"color",
+				"gradient",
+				"image",
+				"video",
+				"slider"
+			]
+		},
+		"backgroundColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundGradientType": {
+			"type": "string",
+			"enum": [
+				"linear",
+				"radial"
+			]
+		},
+		"backgroundGradientAngle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundGradientFrom": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundGradientFromPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundGradientVia": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundGradientTo": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundGradientToPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundImageId": {
+			"type": "number"
+		},
+		"backgroundImageUrl": {
+			"type": "string"
+		},
+		"backgroundVideoSource": {
+			"type": "string",
+			"default": "local",
+			"enum": [
+				"local",
+				"youtube",
+				"vimeo"
+			]
+		},
+		"backgroundVideoId": {
+			"type": "number"
+		},
+		"backgroundVideoUrl": {
+			"type": "string"
+		},
+		"backgroundVideoYouTubeId": {
+			"type": "string"
+		},
+		"backgroundVideoVimeoId": {
+			"type": "string"
+		},
+		"backgroundVideoPosterId": {
+			"type": "number"
+		},
+		"backgroundVideoPosterUrl": {
+			"type": "string"
+		},
+		"backgroundVideoLoop": {
+			"type": "boolean",
+			"default": true
+		},
+		"backgroundVideoMuted": {
+			"type": "boolean",
+			"default": true
+		},
+		"backgroundVideoControls": {
+			"type": "boolean",
+			"default": false
+		},
+		"backgroundVideoRatio": {
+			"type": "string",
+			"default": "16/9"
+		},
+		"backgroundSlides": {
+			"type": "array",
+			"default": []
+		},
+		"backgroundSliderAutoplay": {
+			"type": "boolean",
+			"default": true
+		},
+		"backgroundSliderInterval": {
+			"type": "number",
+			"default": 7000
+		},
+		"backgroundSliderTransition": {
+			"type": "string",
+			"default": "fade",
+			"enum": [
+				"fade",
+				"slide"
+			]
+		},
+		"backgroundSliderSpeed": {
+			"type": "number",
+			"default": 400
+		},
+		"backgroundSliderArrows": {
+			"type": "string",
+			"default": "none",
+			"enum": [
+				"none",
+				"light",
+				"dark"
+			]
+		},
+		"backgroundSliderDots": {
+			"type": "string",
+			"default": "none",
+			"enum": [
+				"none",
+				"light",
+				"dark"
+			]
+		},
+		"backgroundSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundRepeat": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundAttachment": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundParallax": {
+			"type": "boolean",
+			"default": false
+		},
+		"backgroundParallaxDepth": {
+			"type": "number",
+			"default": 18
+		},
+		"backgroundPositionX": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"backgroundPositionY": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayType": {
+			"type": "string",
+			"enum": [
+				"color",
+				"gradient"
+			]
+		},
+		"overlayColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayGradientAngle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayGradientFrom": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayGradientFromPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayGradientTo": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayGradientToPosition": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayOpacity": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"overlayBlend": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"dividerTopShape": {
+			"type": "string"
+		},
+		"dividerTopColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"dividerTopHeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"dividerTopFlip": {
+			"type": "boolean"
+		},
+		"dividerTopInvert": {
+			"type": "boolean"
+		},
+		"dividerTopDirection": {
+			"type": "string",
+			"enum": [
+				"in",
+				"out"
+			]
+		},
+		"dividerBottomShape": {
+			"type": "string"
+		},
+		"dividerBottomColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"dividerBottomHeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"dividerBottomFlip": {
+			"type": "boolean"
+		},
+		"dividerBottomInvert": {
+			"type": "boolean"
+		},
+		"dividerBottomDirection": {
+			"type": "string",
+			"enum": [
+				"in",
+				"out"
+			]
+		},
+		"shadowEnabled": {
+			"type": "boolean"
+		},
+		"shadowPreset": {
+			"type": "string"
+		},
+		"shadowX": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowY": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowBlur": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowSpread": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowInset": {
+			"type": "boolean"
+		},
+		"zIndex": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"textColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"linkColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"linkHoverColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderStartStartRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderStartEndRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderEndStartRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderEndEndRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"hideOnDesktop": {
+			"type": "boolean"
+		},
+		"hideOnTablet": {
+			"type": "boolean"
+		},
+		"hideOnMobile": {
+			"type": "boolean"
+		},
+		"hideInRail": {
+			"type": "boolean"
+		},
+		"hideInDrawer": {
+			"type": "boolean"
+		},
+		"pushToEnd": {
+			"type": "boolean"
+		},
+		"contrastDismissed": {
+			"type": "boolean"
+		},
+		"translateYHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"scaleHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowXHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowYHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowBlurHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowSpreadHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowColorHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"transition": {
+			"type": "string"
+		},
+		"easing": {
+			"type": "string"
+		},
+		"borderWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderSides": {
+			"type": "string",
+			"enum": [
+				"linked",
+				"separate"
+			]
+		},
+		"borderBlockStartColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockStartStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineEndColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineEndStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockEndColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockEndStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineStartColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineStartStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php",
+	"providesContext": {
+		"jumpblocks/rowWidth": "width"
+	},
+	"usesContext": [
+		"jumpblocks/headerId",
+		"jumpblocks/rowWidth",
+		"postId",
+		"postType"
+	]
+}

@@ -1,0 +1,269 @@
+/**
+ * Gallery. ADR-051.
+ *
+ * Every value arrives as a `--jb-gallery-*` property from `render.php`, read here as
+ * `var( --jb-gallery-…, <a default> )`. Unset is a plain three-column grid; set is exactly what was
+ * asked for.
+ */
+
+@import '../../shared/carousel.css';
+
+.jb-gallery {
+	display: grid;
+
+	/*
+	 * Columns as one property so a single declaration serves every breakpoint — `Styles\Generator`
+	 * emits the responsive values as media queries against this name, and the grid is never
+	 * restated. `minmax( 0, 1fr )` rather than `1fr`, because a `1fr` track has a min-content floor
+	 * and one wide image would push the row past its container.
+	 */
+	grid-template-columns: repeat( var( --jb-gallery-columns, 3 ), minmax( 0, 1fr ) );
+	gap: var( --jb-gallery-gap, var( --jb--spacing--small, 0.75rem ) );
+
+	margin-block-start: var( --jb-gallery-margin-block-start, 0 ) !important;
+	margin-block-end: var( --jb-gallery-margin-block-end, 0 ) !important;
+	margin-inline-start: var( --jb-gallery-margin-inline-start, 0 ) !important;
+	margin-inline-end: var( --jb-gallery-margin-inline-end, 0 ) !important;
+
+	/*
+	 * Straight on the page, a structural block takes the Layout width (the columns' width, ADR-127), so
+	 * it lines up with a Row's columns (ADR-123; QA 2026-11-20). Inside a column it is narrower than
+	 * that anyway. `!important` for the same reason as the Row's (ADR-029): a theme's content rule.
+	 *
+	 * Centered on the page by the layout it sits in (core's constrained layout), never by auto side
+	 * margins here: in a Column, which is a flex container, those shrink the block to its content.
+	 */
+	max-width: var( --jb-gallery-max-width, var( --jb--widths--medium, 64rem ) ) !important;
+}
+
+/*
+ * One column on a phone for a gallery with no instance CSS, and only that.
+ *
+ * The real mobile default lives in `block.json` as `columns: { desktop: 3, tablet: 2, mobile: 1 }`,
+ * because instance CSS prints in `wp_footer` — later than this stylesheet — and ties it on
+ * specificity, so a rule here loses to any block that has a column count at all. Which is every
+ * block, since the attribute has a default. The Posts block learned this the expensive way.
+ */
+@media ( max-width: 767px ) {
+	.jb-gallery {
+		--jb-gallery-columns: 1;
+	}
+}
+
+.jb-gallery__item {
+	margin: 0;
+	min-width: 0;
+}
+
+/*
+ * The frame takes the ratio and the image fills it.
+ *
+ * On the *tile* rather than the image, so a portrait and a landscape photograph produce the same
+ * cell height — which is the entire reason a ratio control exists on a grid. `object-fit` then does
+ * the cropping a set of mixed source images needs.
+ */
+.jb-gallery__trigger,
+.jb-gallery__link,
+.jb-gallery__item > .jb-gallery__image {
+	display: block;
+	width: 100%;
+	overflow: hidden;
+	border-start-start-radius: var( --jb-gallery-radius-ss, 0 );
+	border-start-end-radius: var( --jb-gallery-radius-se, 0 );
+	border-end-start-radius: var( --jb-gallery-radius-es, 0 );
+	border-end-end-radius: var( --jb-gallery-radius-ee, 0 );
+}
+
+/* The trigger is a button, so it has to be told to stop looking like one. */
+.jb-gallery__trigger {
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: zoom-in;
+	font: inherit;
+	color: inherit;
+}
+
+.jb-gallery[ data-ratio ] .jb-gallery__trigger,
+.jb-gallery[ data-ratio ] .jb-gallery__link,
+.jb-gallery[ data-ratio ] .jb-gallery__item > .jb-gallery__image {
+	aspect-ratio: var( --jb-gallery-ratio );
+}
+
+.jb-gallery[ data-ratio='16/9' ] { --jb-gallery-ratio: 16 / 9; }
+.jb-gallery[ data-ratio='4/3' ] { --jb-gallery-ratio: 4 / 3; }
+.jb-gallery[ data-ratio='1/1' ] { --jb-gallery-ratio: 1 / 1; }
+.jb-gallery[ data-ratio='3/4' ] { --jb-gallery-ratio: 3 / 4; }
+.jb-gallery[ data-ratio='9/16' ] { --jb-gallery-ratio: 9 / 16; }
+
+.jb-gallery__image {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+/*
+ * ## Masonry
+ *
+ * Multi-column layout, not grid. CSS masonry is still unshipped — neither `grid-template-rows:
+ * masonry` nor `display: masonry` nor `item-pack` is recognized by Chrome 151 or Safari 26.5,
+ * checked in the installed browsers rather than looked up — so the two honest options are multicol
+ * or positioning tiles in JavaScript. We do not lay out in JavaScript.
+ *
+ * The trade multicol makes, stated plainly: it fills **down each column**, so images 1, 2 and 3 run
+ * down the left rather than across the top. Visual order stops matching DOM order. For an unordered
+ * set of photographs that is the right trade and it is what a gallery implies; for a sequence where
+ * the order carries meaning, grid is the arrangement that keeps it.
+ *
+ * The column count is the same `--jb-gallery-columns` property the grid uses, so every responsive
+ * value already emitted by `Styles\Generator` keeps working with no second mechanism.
+ */
+.jb-gallery[ data-arrangement='masonry' ] {
+	display: block;
+	column-count: var( --jb-gallery-columns, 3 );
+	column-gap: var( --jb-gallery-gap, var( --jb--spacing--small, 0.75rem ) );
+}
+
+.jb-gallery[ data-arrangement='masonry' ] .jb-gallery__item {
+	/*
+	 * `break-inside` is what stops a tile being split across a column boundary — the one declaration
+	 * multicol masonry actually depends on. The bottom margin is the row gutter: `column-gap` only
+	 * spaces the columns, and there is no row-gap in multicol.
+	 */
+	break-inside: avoid;
+	margin-block-end: var( --jb-gallery-gap, var( --jb--spacing--small, 0.75rem ) );
+}
+
+/*
+ * Natural height is the entire point: the image keeps its own proportions and the column takes
+ * whatever height that is. `render.php` already refuses to emit `data-ratio` here, so this is the
+ * base state rather than an override.
+ */
+.jb-gallery[ data-arrangement='masonry' ] .jb-gallery__image {
+	height: auto;
+}
+
+/*
+ * ## Tiles
+ *
+ * A grid where one tile in seven is twice the size, and `dense` backfills the holes that leaves.
+ * Seven rather than five or nine because it is coprime with the usual column counts (2, 3, 4, 6) —
+ * a factor would stack every large tile in the same column and draw a stripe down the page.
+ *
+ * `dense` is what makes this work without measuring anything: the grid places a later small tile
+ * into an earlier gap by itself. It has the same reading-order caveat as masonry, for a smaller
+ * share of the tiles.
+ */
+.jb-gallery[ data-arrangement='tiles' ] {
+	grid-auto-flow: dense;
+}
+
+.jb-gallery[ data-arrangement='tiles' ] .jb-gallery__item:nth-child( 7n + 1 ) {
+	grid-column: span 2;
+	grid-row: span 2;
+
+	/*
+	 * A flex column so the media takes the height the two rows give it and a caption still sits
+	 * under it. The media's `aspect-ratio` has to go: it describes a one-cell tile, and this tile is
+	 * four. `min-height: 0` for the reason the lightbox needed it — an item's automatic minimum size
+	 * is its own content, so without it the image refuses to shrink into the cell.
+	 */
+	display: flex;
+	flex-direction: column;
+}
+
+.jb-gallery[ data-arrangement='tiles' ] .jb-gallery__item:nth-child( 7n + 1 ) > .jb-gallery__trigger,
+.jb-gallery[ data-arrangement='tiles' ] .jb-gallery__item:nth-child( 7n + 1 ) > .jb-gallery__link,
+.jb-gallery[ data-arrangement='tiles' ] .jb-gallery__item:nth-child( 7n + 1 ) > .jb-gallery__image {
+	flex: 1 1 auto;
+	min-height: 0;
+	aspect-ratio: auto;
+}
+
+/*
+ * One column has no room for a tile two columns wide, and `span 2` against a single explicit track
+ * does not clamp — it creates an implicit second column and the grid silently stops being one
+ * column. So the large tile stands down at the phone breakpoint, where tiles is a stack anyway.
+ */
+@media ( max-width: 767px ) {
+	.jb-gallery[ data-arrangement='tiles' ] .jb-gallery__item:nth-child( 7n + 1 ) {
+		grid-column: auto;
+		grid-row: auto;
+	}
+}
+
+/*
+ * ## Carousel
+ *
+ * The carousel itself is `shared/carousel.css`. Here: the Gallery's own names for what it reads, and the
+ * thumbnail strip, which only the Gallery has.
+ */
+.jb-gallery[ data-arrangement='carousel' ] {
+	--jb-carousel-columns: var( --jb-gallery-columns, 3 );
+	--jb-carousel-gap: var( --jb-gallery-gap, var( --jb--spacing--small, 0.75rem ) );
+	--jb-carousel-arrow-size: var( --jb-gallery-arrow-size );
+	--jb-carousel-arrow-bg: var( --jb-gallery-arrow-bg );
+	--jb-carousel-arrow-bg-hover: var( --jb-gallery-arrow-bg-hover );
+	--jb-carousel-arrow-color: var( --jb-gallery-arrow-color );
+	--jb-carousel-arrow-color-hover: var( --jb-gallery-arrow-color-hover );
+	--jb-carousel-dot-size: var( --jb-gallery-dot-size );
+	--jb-carousel-dot-color: var( --jb-gallery-dot-color );
+	--jb-carousel-dot-active-color: var( --jb-gallery-dot-active-color );
+}
+
+.jb-gallery__thumbs {
+	display: flex;
+	justify-content: flex-start;
+	margin-block-start: 0.75rem;
+	gap: var( --jb-gallery-thumb-gap, 0.5rem );
+	overflow-x: auto;
+	scrollbar-width: thin;
+}
+
+.jb-gallery__thumb {
+	flex: 0 0 auto;
+	width: var( --jb-gallery-thumb-size, 64px );
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+	opacity: var( --jb-gallery-thumb-opacity, 0.5 );
+	line-height: 0;
+}
+
+.jb-gallery__thumb.is-active {
+	opacity: 1;
+}
+
+/* The chosen thumbnail's ring, when a color is set (QA 2026-11-20). */
+.jb-gallery__thumb.is-active .jb-gallery__thumb-image {
+	box-shadow: 0 0 0 2px var( --jb-gallery-thumb-active-color, transparent );
+}
+
+.jb-gallery__thumb-image {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: 2px;
+}
+
+.jb-gallery__thumb:focus-visible {
+	outline: 3px solid currentcolor;
+	outline-offset: 2px;
+}
+
+/*
+ * Filters, the same four Image+ offers and by the same names, so a treatment learned on one
+ * block is the treatment on the other.
+ */
+.jb-gallery[ data-filter='mono' ] .jb-gallery__image { filter: grayscale( 1 ); }
+.jb-gallery[ data-filter='warm' ] .jb-gallery__image { filter: sepia( 0.75 ); }
+.jb-gallery[ data-filter='vivid' ] .jb-gallery__image { filter: saturate( 1.8 ) contrast( 1.15 ); }
+
+.jb-gallery__caption {
+	margin-block-start: 0.5em;
+	color: var( --jb-gallery-caption-color, inherit );
+	font-size: var( --jb-gallery-caption-font-size, 0.8125em );
+	text-align: var( --jb-gallery-caption-align, inherit );
+}

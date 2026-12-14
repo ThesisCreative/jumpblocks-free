@@ -1,0 +1,425 @@
+{
+	"_comment": [
+		"A value that varies by breakpoint AND state, in both supported nestings (attributes.md §4). Run by:",
+		"  JS  — packages/jumpblocks/tests/states.test.mjs",
+		"  PHP — tools/verify-blocks.php",
+		"",
+		"`edits` are [ state, breakpoint, value ], null to clear. JS plays them through the panel's write steps",
+		"and must end at `panel`; PHP renders `panel` and `breakpointFirst`, the same design nested the",
+		"documented way, and both must emit exactly `css`. A token id there stands for its resolved CSS.",
+		"JS also works out what a browser shows from `css` and holds the canvas to it."
+	],
+	"cases": [
+		{
+			"name": "font size: desktop and tablet, then a hover size (the reported bug)",
+			"edits": [
+				[
+					"default",
+					"desktop",
+					{
+						"custom": "20px"
+					}
+				],
+				[
+					"default",
+					"tablet",
+					{
+						"custom": "16px"
+					}
+				],
+				[
+					"hover",
+					"desktop",
+					{
+						"custom": "22px"
+					}
+				]
+			],
+			"panel": {
+				"default": {
+					"desktop": {
+						"custom": "20px"
+					},
+					"tablet": {
+						"custom": "16px"
+					}
+				},
+				"hover": {
+					"desktop": {
+						"custom": "22px"
+					},
+					"tablet": {
+						"custom": "16px"
+					}
+				}
+			},
+			"breakpointFirst": {
+				"desktop": {
+					"default": {
+						"custom": "20px"
+					},
+					"hover": {
+						"custom": "22px"
+					}
+				},
+				"tablet": {
+					"default": {
+						"custom": "16px"
+					},
+					"hover": {
+						"custom": "16px"
+					}
+				}
+			},
+			"css": {
+				"default": {
+					"desktop": "20px",
+					"tablet": "16px"
+				},
+				"hover": {
+					"desktop": "22px",
+					"tablet": "16px"
+				}
+			}
+		},
+		{
+			"name": "lift: on hover only, off on mobile",
+			"edits": [
+				[
+					"hover",
+					"desktop",
+					"-5px"
+				],
+				[
+					"hover",
+					"mobile",
+					"0px"
+				]
+			],
+			"panel": {
+				"hover": {
+					"desktop": "-5px",
+					"mobile": "0px"
+				}
+			},
+			"breakpointFirst": {
+				"desktop": {
+					"hover": "-5px"
+				},
+				"mobile": {
+					"hover": "0px"
+				}
+			},
+			"css": {
+				"hover": {
+					"desktop": "-5px",
+					"mobile": "0px"
+				}
+			}
+		},
+		{
+			"name": "hover set on mobile alone: the other devices show the default",
+			"edits": [
+				[
+					"hover",
+					"mobile",
+					"0"
+				],
+				[
+					"default",
+					"desktop",
+					"8px"
+				],
+				[
+					"default",
+					"tablet",
+					"6px"
+				]
+			],
+			"panel": {
+				"hover": {
+					"mobile": "0"
+				},
+				"default": {
+					"desktop": "8px",
+					"tablet": "6px"
+				}
+			},
+			"breakpointFirst": {
+				"desktop": {
+					"default": "8px"
+				},
+				"tablet": {
+					"default": "6px"
+				},
+				"mobile": {
+					"hover": "0"
+				}
+			},
+			"css": {
+				"default": {
+					"desktop": "8px",
+					"tablet": "6px"
+				},
+				"hover": {
+					"mobile": "0"
+				}
+			}
+		},
+		{
+			"name": "zero is a value, in each state and as a number",
+			"edits": [
+				[
+					"default",
+					"desktop",
+					0
+				],
+				[
+					"default",
+					"mobile",
+					"4px"
+				],
+				[
+					"hover",
+					"desktop",
+					"2px"
+				],
+				[
+					"hover",
+					"mobile",
+					0
+				]
+			],
+			"panel": {
+				"default": {
+					"desktop": 0,
+					"mobile": "4px"
+				},
+				"hover": {
+					"desktop": "2px",
+					"mobile": 0
+				}
+			},
+			"breakpointFirst": {
+				"desktop": {
+					"default": 0,
+					"hover": "2px"
+				},
+				"mobile": {
+					"default": "4px",
+					"hover": 0
+				}
+			},
+			"css": {
+				"default": {
+					"desktop": "0",
+					"mobile": "4px"
+				},
+				"hover": {
+					"desktop": "2px",
+					"mobile": "0"
+				}
+			}
+		},
+		{
+			"name": "hover cleared on mobile falls back to hover's desktop value, not the default's mobile one",
+			"edits": [
+				[
+					"default",
+					"desktop",
+					"8px"
+				],
+				[
+					"default",
+					"mobile",
+					"4px"
+				],
+				[
+					"hover",
+					"desktop",
+					"9px"
+				],
+				[
+					"hover",
+					"mobile",
+					null
+				]
+			],
+			"panel": {
+				"default": {
+					"desktop": "8px",
+					"mobile": "4px"
+				},
+				"hover": "9px"
+			},
+			"breakpointFirst": {
+				"desktop": {
+					"default": "8px",
+					"hover": "9px"
+				},
+				"mobile": "4px"
+			},
+			"css": {
+				"default": {
+					"desktop": "8px",
+					"mobile": "4px"
+				},
+				"hover": {
+					"desktop": "9px"
+				}
+			}
+		},
+		{
+			"name": "one default everywhere, a hover per device",
+			"edits": [
+				[
+					"default",
+					"desktop",
+					"spacing.l"
+				],
+				[
+					"hover",
+					"desktop",
+					"1px"
+				],
+				[
+					"hover",
+					"tablet",
+					"2px"
+				],
+				[
+					"hover",
+					"mobile",
+					"3px"
+				]
+			],
+			"panel": {
+				"default": "spacing.l",
+				"hover": {
+					"desktop": "1px",
+					"tablet": "2px",
+					"mobile": "3px"
+				}
+			},
+			"breakpointFirst": {
+				"desktop": {
+					"default": "spacing.l",
+					"hover": "1px"
+				},
+				"tablet": {
+					"hover": "2px"
+				},
+				"mobile": {
+					"hover": "3px"
+				}
+			},
+			"css": {
+				"default": {
+					"desktop": "spacing.l"
+				},
+				"hover": {
+					"desktop": "1px",
+					"tablet": "2px",
+					"mobile": "3px"
+				}
+			}
+		},
+		{
+			"name": "focus, active, sticky and transparent, none inheriting from hover",
+			"edits": [
+				[
+					"default",
+					"desktop",
+					"1px"
+				],
+				[
+					"hover",
+					"desktop",
+					"2px"
+				],
+				[
+					"focus",
+					"mobile",
+					"3px"
+				],
+				[
+					"active",
+					"tablet",
+					"4px"
+				],
+				[
+					"sticky",
+					"mobile",
+					"5px"
+				],
+				[
+					"transparent",
+					"tablet",
+					"6px"
+				]
+			],
+			"panel": {
+				"default": "1px",
+				"hover": "2px",
+				"focus": {
+					"desktop": "1px",
+					"mobile": "3px"
+				},
+				"active": {
+					"desktop": "1px",
+					"tablet": "4px"
+				},
+				"sticky": {
+					"desktop": "1px",
+					"mobile": "5px"
+				},
+				"transparent": {
+					"desktop": "1px",
+					"tablet": "6px"
+				}
+			},
+			"breakpointFirst": {
+				"desktop": {
+					"default": "1px",
+					"hover": "2px",
+					"focus": "1px",
+					"active": "1px",
+					"sticky": "1px",
+					"transparent": "1px"
+				},
+				"tablet": {
+					"active": "4px",
+					"transparent": "6px"
+				},
+				"mobile": {
+					"focus": "3px",
+					"sticky": "5px"
+				}
+			},
+			"css": {
+				"default": {
+					"desktop": "1px"
+				},
+				"hover": {
+					"desktop": "2px"
+				},
+				"focus": {
+					"desktop": "1px",
+					"mobile": "3px"
+				},
+				"active": {
+					"desktop": "1px",
+					"tablet": "4px"
+				},
+				"sticky": {
+					"desktop": "1px",
+					"mobile": "5px"
+				},
+				"transparent": {
+					"desktop": "1px",
+					"tablet": "6px"
+				}
+			}
+		}
+	]
+}

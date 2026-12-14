@@ -1,0 +1,76 @@
+/**
+ * Button Group — arrangement only. ADR-023.
+ *
+ * The Group draws nothing: no background, no border, no shadow. Everything visual belongs to the
+ * buttons inside it, and a group that needs a surface nests inside a Row. That line is what makes
+ * the two inspector panels legible, so it is held here rather than blurred one property at a time.
+ */
+
+/* A nested buttons must not take its parent's margins: block margins do not inherit (2026-11-14). */
+@property --jb-buttons-margin-block-start { syntax: '*'; inherits: false; }
+@property --jb-buttons-margin-block-end { syntax: '*'; inherits: false; }
+
+.jb-buttons-block {
+	display: flex;
+
+	/*
+	 * The designer's margin, applied where no theme rule can reach it (ADR-030).
+	 *
+	 * Same fix as List+ and for the same measured reason: emitted on the instance rule these are
+	 * a single class, and a theme rule that beats one class discards them without a trace. The
+	 * edge rules below reproduce what core's layout CSS does on a block theme and what nothing does
+	 * on a classic one.
+	 */
+	margin-block-start: var( --jb-buttons-margin-block-start, 0 ) !important;
+	margin-block-end: var( --jb-buttons-margin-block-end, 0 ) !important;
+	margin-inline-start: var( --jb-buttons-margin-inline-start, 0 ) !important;
+	margin-inline-end: var( --jb-buttons-margin-inline-end, 0 ) !important;
+
+	/*
+	 * Wrapping is not optional. A row of buttons on a phone wraps constantly, and a wrapped group
+	 * whose row-gap is zero is two buttons touching — the specific failure the gap control exists to
+	 * prevent, and the one a margin on a child cannot fix.
+	 */
+	flex-wrap: wrap;
+
+	/* `flex-direction` comes from `Styles\Flow`, composed from direction + reverse per breakpoint. */
+	align-items: center;
+
+	/*
+	 * A shipped gap, so two buttons never touch.
+	 *
+	 * The group declared none at all: `columnGap` and `rowGap` reach the page as instance properties,
+	 * and a group nobody had configured therefore rendered `gap: normal` — which for a flex container
+	 * is zero. Every default group put its buttons edge to edge, and the comment directly above
+	 * describes that exact failure as the thing the gap control exists to prevent.
+	 *
+	 * A token rather than a number. There is no custom-property step here on purpose: `columnGap`
+	 * and `rowGap` reach the page as CSS **longhands** on the instance rule, so a configured group
+	 * overrides this by source order and a property nothing ever sets would be dead weight.
+	 *
+	 * `x-small` is the tightest gap that still reads as two controls rather than one segmented one.
+	 */
+	column-gap: var( --jb--spacing--xxs, 0.5rem );
+	row-gap: var( --jb--spacing--xxs, 0.5rem );
+}
+
+/*
+ * An empty group still needs somewhere to aim the inserter. Editor-only — `render.php` emits
+ * nothing like it, and a group with no buttons renders as an empty flex container on the page.
+ */
+/* A page does not begin or end with a gap. See the note in the list's stylesheet (ADR-030). */
+.jb-buttons-block:first-child {
+	margin-block-start: min( var( --jb-buttons-margin-block-start, 0px ), 0px ) !important;
+}
+
+.jb-buttons-block:last-child {
+	margin-block-end: min( var( --jb-buttons-margin-block-end, 0px ), 0px ) !important;
+}
+
+.jb-buttons-block.is-empty {
+	min-height: 48px;
+	border-radius: 2px;
+	outline: 1px dashed color-mix( in srgb, var( --wp-admin-theme-color, #3858e9 ) 42%, transparent );
+	outline-offset: -1px;
+	justify-content: center;
+}

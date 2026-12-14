@@ -1,0 +1,197 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/timeline",
+	"title": "Timeline+",
+	"category": "design",
+	"description": "Steps along a line: vertical or across, each step any blocks you like, with numbered, icon or dot markers. The block draws the line and places the markers. JumpBlocks Pro draws the line in on scroll and can run a dot along it.",
+	"keywords": [
+		"timeline",
+		"steps",
+		"process",
+		"history",
+		"milestones",
+		"roadmap",
+		"stages",
+		"how it works"
+	],
+	"textdomain": "jumpblocks",
+	"supports": {
+		"html": false,
+		"anchor": true
+	},
+	"providesContext": {
+		"jumpblocks/timelineMarker": "markerType",
+		"jumpblocks/timelineIcon": "markerIcon"
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php",
+	"attributes": {
+		"schemaVersion": {
+			"type": "number"
+		},
+		"uniqueId": {
+			"type": "string"
+		},
+		"orientation": {
+			"type": "string",
+			"enum": [
+				"vertical",
+				"horizontal"
+			],
+			"default": "vertical"
+		},
+		"stackAt": {
+			"type": "string",
+			"enum": [
+				"tablet",
+				"mobile",
+				"never"
+			]
+		},
+		"markerType": {
+			"type": "string",
+			"enum": [
+				"number",
+				"icon",
+				"dot"
+			],
+			"default": "number"
+		},
+		"markerIcon": {
+			"type": "string"
+		},
+		"numberStart": {
+			"type": "number"
+		},
+		"markerSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"markerStyle": {
+			"type": "string",
+			"enum": [
+				"filled",
+				"outline"
+			]
+		},
+		"markerShape": {
+			"type": "string",
+			"enum": [
+				"circle",
+				"rounded",
+				"square",
+				"hexagon",
+				"diamond"
+			]
+		},
+		"markerBorderWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentAlign": {
+			"type": "string",
+			"enum": [
+				"title",
+				"center"
+			]
+		},
+		"markerColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"markerTextColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"lineWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"lineStyle": {
+			"type": "string",
+			"enum": [
+				"solid",
+				"dashed",
+				"dotted"
+			]
+		},
+		"lineColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"stepGap": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentGap": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"maxWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"lineDraw": {
+			"type": "boolean"
+		},
+		"travelDot": {
+			"type": "boolean"
+		},
+		"runDuration": {
+			"type": "number"
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"hideOnDesktop": {
+			"type": "boolean"
+		},
+		"hideOnTablet": {
+			"type": "boolean"
+		},
+		"hideOnMobile": {
+			"type": "boolean"
+		},
+		"hideInRail": {
+			"type": "boolean"
+		},
+		"hideInDrawer": {
+			"type": "boolean"
+		},
+		"pushToEnd": {
+			"type": "boolean"
+		}
+	}
+}

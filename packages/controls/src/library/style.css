@@ -1,0 +1,2186 @@
+/*
+ * The settings UI library (Settings UI grammar, Nov 19 2026; docs/settings-ui-handoff/).
+ *
+ * Every part of every settings panel, drawn once. Values are the specimen boards' own
+ * (`docs/settings-ui-handoff/boards/Spec1-4.dc.html`), on the Nov 15 kit tokens (`kit/style.css`):
+ * `--jb-acc`, `--jb-acc-tint`, `--jb-acc-ink`, `--jb-track`, `--jb-line`, `--jb-raise`, `--jb-float`.
+ * Classes are `jb-ui-*` so nothing here collides with the older kit rules while blocks move over.
+ *
+ * States (grammar §5) are classes on the control, never inline styles:
+ *   is-set · is-inherited · is-site · is-locked · is-focus (forced, for the specimen page) · is-error
+ * Real keyboard focus uses :focus-visible and draws the same ring as is-focus.
+ */
+
+/* The compact Pro teaser's rules live in their own file so Jumpstarter can load them alone. */
+@import './pro-style.css';
+/* The setup surfaces' tokens and selection rule (docs/handoff/SPEC.md); the theme imports it on its own too. */
+@import './setup-ui.css';
+
+.jb-ui {
+	--jb-ui-acc: var( --jb-acc, #3858e9 );
+	--jb-ui-tint: var( --jb-acc-tint, #eef1fd );
+	--jb-ui-ink: var( --jb-acc-ink, #1d35b4 );
+	--jb-ui-track: var( --jb-track, #f0f2f5 );
+	--jb-ui-line: var( --jb-line, #e2e5ea );
+	--jb-ui-text: #1e1e1e;
+	--jb-ui-text-2: #3c434a;
+	--jb-ui-text-3: #50575e;
+	--jb-ui-muted: #757575;
+	/* Inherited and unset values are text: 4.9:1 on the track, 5.5:1 on white (was #a7aaad, 2.1:1, a11y-inspector). */
+	--jb-ui-inherit: #646970;
+	--jb-ui-error: #d63638;
+	--jb-ui-error-text: #b32d2e;
+	--jb-ui-raise: 0 1px 2px rgba( 0, 0, 0, 0.12 ), 0 0 0 1px rgba( 0, 0, 0, 0.04 );
+	--jb-ui-float: 0 2px 6px rgba( 0, 0, 0, 0.08 ), 0 16px 40px rgba( 0, 0, 0, 0.18 );
+	--jb-ui-ring: 0 0 0 2px #fff, 0 0 0 4px var( --jb-ui-acc );
+
+	color: var( --jb-ui-text );
+	font-size: 13px;
+}
+
+.jb-ui,
+.jb-ui *,
+.jb-ui *::before,
+.jb-ui *::after {
+	box-sizing: border-box;
+}
+
+/* Zero specificity, so every part's own size and color win over this reset. */
+:where( .jb-ui ) :where( button, input, select ) {
+	color: inherit;
+	font-family: inherit;
+	font-size: inherit;
+}
+
+:where( .jb-ui ) button {
+	cursor: pointer;
+}
+
+/* Number fields never show the browser's spinner: the field is too narrow for it. */
+.jb-ui input[type="number"] {
+	-moz-appearance: textfield;
+}
+
+.jb-ui input[type="number"]::-webkit-inner-spin-button,
+.jb-ui input[type="number"]::-webkit-outer-spin-button {
+	margin: 0;
+	-webkit-appearance: none;
+}
+
+:where( .jb-ui ) button:focus-visible {
+	outline: 2px solid var( --jb-ui-acc );
+	outline-offset: 2px;
+}
+
+.jb-ui-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect( 0 0 0 0 );
+	white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- structure (grammar §1) */
+
+.jb-ui-tabs {
+	position: sticky;
+	z-index: 2;
+	top: 0;
+	border-bottom: 1px solid #e0e0e0;
+	background: #fff;
+}
+
+.jb-ui-section {
+	border-bottom: 1px solid #e0e0e0;
+}
+
+.jb-ui-section__header {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	height: 48px;
+	padding: 0 16px;
+	border: 0;
+	background: #fff;
+	text-align: left;
+}
+
+.jb-ui-section__name {
+	font-size: 13px;
+	font-weight: 700;
+}
+
+.jb-ui-section__count {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-left: auto;
+	color: var( --jb-ui-acc );
+	font-size: 12px;
+}
+
+.jb-ui-section__chevron {
+	display: flex;
+	margin-left: auto;
+	color: var( --jb-ui-muted );
+}
+
+.jb-ui-section__count + .jb-ui-section__chevron {
+	margin-left: 8px;
+}
+
+.jb-ui-section.is-open .jb-ui-section__chevron {
+	transform: rotate( 180deg );
+}
+
+.jb-ui-section.is-open .jb-ui-section__header,
+.jb-ui-section.is-open .jb-ui-section__body {
+	box-shadow: inset 3px 0 0 var( --jb-ui-acc );
+}
+
+.jb-ui-section__body {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 12px 16px 18px;
+}
+
+.jb-ui-section__body > .jb-ui-group:first-child {
+	margin-top: 0;
+	padding-top: 4px;
+	border-top: 0;
+}
+
+.jb-ui-group {
+	margin-top: 4px;
+	padding-top: 12px;
+	border-top: 1px solid #f0f0f1;
+	color: var( --jb-ui-muted );
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+/* The nesting exception (§1): flagged and approved per panel. */
+.jb-ui-nest {
+	overflow: hidden;
+	border-radius: 6px;
+	box-shadow: inset 0 0 0 1px var( --jb-ui-line );
+}
+
+.jb-ui-nest__header {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	height: 36px;
+	padding: 0 10px;
+	border: 0;
+	background: #f6f7f7;
+	font-size: 12.5px;
+	font-weight: 600;
+	text-align: left;
+}
+
+.jb-ui-nest__body {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 10px;
+}
+
+/* ---------------------------------------------------------------- rows (§2) and the label row (§3) */
+
+.jb-ui-row {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.jb-ui-label-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 28px;
+}
+
+.jb-ui-row.is-inline .jb-ui-label-row {
+	min-height: 32px;
+}
+
+/* A setting that draws more than one row (fluid size: switch, smallest, largest) spaces them like separate settings. */
+.is-library > .jb-ui-row + .jb-ui-row {
+	margin-top: 12px;
+}
+
+.jb-ui-label {
+	font-size: 13px;
+	white-space: nowrap;
+}
+
+.jb-ui-dot {
+	display: inline-flex;
+	flex: none;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	box-shadow: inset 0 0 0 1.5px var( --jb-ui-inherit );
+}
+
+.jb-ui-dot.is-set {
+	background: var( --jb-ui-acc );
+	box-shadow: none;
+}
+
+.jb-ui-dot.is-inherited {
+	background: linear-gradient( 90deg, var( --jb-ui-acc ) 50%, transparent 50% );
+	box-shadow: inset 0 0 0 1.5px var( --jb-ui-acc );
+}
+
+.jb-ui-dot.is-site {
+	box-shadow: inset 0 0 0 1.5px var( --jb-ui-acc );
+}
+
+.jb-ui-dot.is-locked {
+	width: 12px;
+	height: 12px;
+	color: var( --jb-ui-text-3 );
+	box-shadow: none;
+}
+
+.jb-ui-reset-slot {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	margin-left: auto;
+}
+
+.jb-ui-reset {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: var( --jb-ui-text-3 );
+}
+
+.jb-ui-reset:hover {
+	background: var( --jb-ui-track );
+	color: var( --jb-ui-text );
+}
+
+.jb-ui-trailing {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	margin-left: 2px;
+}
+
+/* The inline control slot: 120px (grammar §2, was 132px in R6). */
+.jb-ui-trailing > .jb-ui-field,
+.jb-ui-trailing > .jb-ui-dropdown {
+	width: 120px;
+}
+
+/* Long labels: the trailing tracks drop to their own line, right-aligned, above the control. */
+.jb-ui-label-row.is-wrapped {
+	flex-wrap: wrap;
+}
+
+.jb-ui-label-row.is-wrapped > .jb-ui-trailing {
+	justify-content: flex-end;
+	width: 100%;
+	margin: 4px 0 0;
+}
+
+.jb-ui-error-text {
+	color: var( --jb-ui-error-text );
+	font-size: 12px;
+}
+
+/* ---------------------------------------------------------------- mode tracks (Linked · Separate, Steps · Custom) */
+
+.jb-ui-modes {
+	display: flex;
+	gap: 6px;
+}
+
+.jb-ui-mini {
+	display: flex;
+	padding: 2px;
+	border-radius: 6px;
+	background: var( --jb-ui-track );
+}
+
+.jb-ui-mini button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: #8c8f94;
+}
+
+.jb-ui-mini button:hover {
+	color: var( --jb-ui-text );
+}
+
+.jb-ui-mini button.is-on {
+	background: #fff;
+	color: var( --jb-ui-acc );
+	box-shadow: var( --jb-ui-raise );
+}
+
+.jb-ui-mini.is-inherited button.is-on {
+	background: #fff;
+	color: var( --jb-ui-inherit );
+	box-shadow: inset 0 0 0 1px #dcdcde;
+}
+
+.jb-ui-mini.is-locked {
+	opacity: 0.55;
+	pointer-events: none;
+}
+
+.jb-ui-mini button.is-focus {
+	outline: 2px solid var( --jb-ui-acc );
+	outline-offset: 1px;
+}
+
+/* ---------------------------------------------------------------- field, unit, dropdown (§4) */
+
+.jb-ui-field {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	height: 32px;
+	padding: 0 10px;
+	border-radius: 6px;
+	background: var( --jb-ui-track );
+	font-size: 13px;
+}
+
+.jb-ui-field input {
+	flex: 1;
+	min-width: 0;
+	height: 100%;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+	color: var( --jb-ui-text );
+	font-variant-numeric: tabular-nums;
+	outline: 0;
+}
+
+/*
+ * Italic is the placeholder voice (QA 2026-12-04: an upright "$" read as a value typed in). The gray
+ * stays at --jb-ui-inherit, because a lighter one fails contrast on the track.
+ */
+.jb-ui-field input::placeholder {
+	color: var( --jb-ui-inherit );
+	font-style: italic;
+}
+
+.jb-ui-field:focus-within,
+.jb-ui-field.is-focus {
+	background: #fff;
+	box-shadow: 0 0 0 1px var( --jb-ui-acc );
+}
+
+.jb-ui-field.is-inherited input,
+.jb-ui-field.is-site input {
+	color: var( --jb-ui-inherit );
+}
+
+.jb-ui-field.is-error {
+	background: #fff;
+	box-shadow: 0 0 0 1px var( --jb-ui-error );
+}
+
+.jb-ui-field.is-locked {
+	background: #f6f7f7;
+	color: var( --jb-ui-muted );
+}
+
+.jb-ui-field.is-locked input {
+	color: var( --jb-ui-muted );
+}
+
+.jb-ui-field.is-locked .jb-ui-unit,
+.jb-ui-field.is-locked .jb-ui-chevron {
+	display: none;
+}
+
+.jb-ui-unit {
+	flex: none;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var( --jb-ui-acc );
+	font-size: 12px;
+}
+
+.jb-ui-dropdown {
+	cursor: pointer;
+	justify-content: space-between;
+	width: 100%;
+	border: 0;
+	text-align: left;
+}
+
+.jb-ui-dropdown .jb-ui-value {
+	overflow: hidden;
+	flex: 1;
+	min-width: 0;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.jb-ui-dropdown.is-default .jb-ui-value,
+.jb-ui-dropdown.is-inherited .jb-ui-value,
+.jb-ui-dropdown.is-site .jb-ui-value {
+	color: var( --jb-ui-inherit );
+}
+
+.jb-ui-dropdown:focus-visible {
+	outline: 0;
+	background: #fff;
+	box-shadow: 0 0 0 1px var( --jb-ui-acc );
+}
+
+.jb-ui-chevron {
+	display: flex;
+	flex: none;
+	color: var( --jb-ui-text-3 );
+}
+
+/* ---------------------------------------------------------------- track (pick one) */
+
+.jb-ui-track {
+	display: flex;
+	padding: 2px;
+	border-radius: 6px;
+	background: var( --jb-ui-track );
+}
+
+.jb-ui-track.is-two-row {
+	flex-wrap: wrap;
+}
+
+.jb-ui-track button {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	min-width: 0;
+	height: 30px;
+	padding: 0 4px;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: var( --jb-ui-text-2 );
+	font-size: 12px;
+	white-space: nowrap;
+}
+
+.jb-ui-track.has-labels button {
+	flex-direction: column;
+	height: 48px;
+	color: var( --jb-ui-text-3 );
+	font-size: 11px;
+}
+
+.jb-ui-track.is-five button {
+	padding: 0 2px;
+}
+
+.jb-ui-track button svg {
+	flex: none;
+	color: var( --jb-ui-text-3 );
+}
+
+.jb-ui-track button.is-on {
+	background: #fff;
+	color: var( --jb-ui-text );
+	font-weight: 600;
+	box-shadow: var( --jb-ui-raise );
+}
+
+.jb-ui-track button.is-on svg {
+	color: var( --jb-ui-acc );
+}
+
+/* Default: the default item outlined, grey, not raised. Inherited and site-wide: the same. */
+.jb-ui-track button.is-default,
+.jb-ui-track.is-inherited button.is-on,
+.jb-ui-track.is-site button.is-on {
+	background: #fff;
+	color: var( --jb-ui-inherit );
+	font-weight: 400;
+	box-shadow: inset 0 0 0 1px #dcdcde;
+}
+
+.jb-ui-track button.is-default svg,
+.jb-ui-track.is-inherited button.is-on svg,
+.jb-ui-track.is-site button.is-on svg {
+	color: var( --jb-ui-inherit );
+}
+
+.jb-ui-track button.is-focus,
+.jb-ui-track button:focus-visible {
+	outline: 2px solid var( --jb-ui-acc );
+	outline-offset: 1px;
+}
+
+.jb-ui-track.is-locked {
+	opacity: 0.55;
+	pointer-events: none;
+}
+
+/* Letter case and other short glyphs drawn as type ("AB", "ab", "Ab"). */
+.jb-ui-glyph {
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	line-height: 16px;
+}
+
+/* A step with its value under it (Duration: "Normal / 300 ms"). */
+.jb-ui-track .jb-ui-sub {
+	color: var( --jb-ui-muted );
+	font-size: 9.5px;
+	font-weight: 500;
+}
+
+.jb-ui-track button.is-on .jb-ui-sub {
+	color: var( --jb-ui-ink );
+}
+
+.jb-ui-track.has-subs button {
+	flex-direction: column;
+	gap: 0;
+	height: 44px;
+	line-height: 1.25;
+}
+
+/* ---------------------------------------------------------------- toggle buttons (several on/off) */
+
+.jb-ui-toggles button {
+	color: #8c8f94;
+}
+
+.jb-ui-toggles button.is-on {
+	color: var( --jb-ui-acc );
+}
+
+.jb-ui-toggles.is-inherited button.is-on,
+.jb-ui-toggles.is-site button.is-on {
+	background: #fff;
+	color: var( --jb-ui-inherit );
+	box-shadow: inset 0 0 0 1px #dcdcde;
+}
+
+/* ---------------------------------------------------------------- cells */
+
+.jb-ui-cells {
+	display: flex;
+	gap: 2px;
+	padding: 2px;
+	border-radius: 6px;
+	background: var( --jb-ui-track );
+}
+
+.jb-ui-cell {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-width: 0;
+	height: 50px;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+}
+
+.jb-ui-cell b {
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 20px;
+	font-variant-numeric: tabular-nums;
+}
+
+.jb-ui-cell small {
+	color: var( --jb-ui-muted );
+	font-size: 9px;
+	font-weight: 500;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.jb-ui-cell.is-unit {
+	flex: none;
+	width: 52px;
+}
+
+.jb-ui-cell.is-unit b {
+	color: var( --jb-ui-text-3 );
+	font-size: 12px;
+	font-weight: 500;
+}
+
+.jb-ui-cell.is-empty b,
+.jb-ui-cells.is-inherited .jb-ui-cell b,
+.jb-ui-cells.is-site .jb-ui-cell b,
+.jb-ui-cells.is-default .jb-ui-cell b {
+	color: var( --jb-ui-inherit );
+	font-weight: 500;
+}
+
+.jb-ui-cell.is-open,
+.jb-ui-cell.is-focus,
+.jb-ui-cell:focus-visible {
+	outline: 0;
+	background: #fff;
+	box-shadow: inset 0 0 0 2px var( --jb-ui-acc );
+}
+
+.jb-ui-cell.is-chip {
+	flex: none;
+	width: 52px;
+	gap: 4px;
+}
+
+.jb-ui-cells.is-locked {
+	opacity: 0.55;
+	pointer-events: none;
+}
+
+/* A single number cell that types (Duration custom, Countdown hours/min/sec). */
+.jb-ui-cell input {
+	width: 100%;
+	height: 20px;
+	line-height: 20px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	font-size: 14px;
+	font-weight: 600;
+	text-align: center;
+	outline: 0;
+}
+
+/* ---------------------------------------------------------------- tiles (pictures) */
+
+.jb-ui-tiles {
+	display: grid;
+	gap: 6px;
+}
+
+.jb-ui-tiles.is-2 { grid-template-columns: repeat( 2, 1fr ); }
+.jb-ui-tiles.is-3 { grid-template-columns: repeat( 3, 1fr ); }
+.jb-ui-tiles.is-4 { grid-template-columns: repeat( 4, 1fr ); }
+.jb-ui-tiles.is-5 { grid-template-columns: repeat( 5, 1fr ); }
+
+.jb-ui-tile {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-width: 0;
+	padding: 10px 4px 8px;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	background: var( --jb-ui-track );
+	color: var( --jb-ui-text-3 );
+	font-size: 9.5px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.jb-ui-tiles.is-5 .jb-ui-tile {
+	padding: 8px 2px;
+}
+
+.jb-ui-tile:hover {
+	background: #e6e9ee;
+}
+
+.jb-ui-tile.is-on {
+	border-color: var( --jb-ui-acc );
+	background: #f6f8fe;
+	color: var( --jb-ui-text );
+	box-shadow: inset 0 0 0 1px var( --jb-ui-acc );
+}
+
+.jb-ui-tiles.is-inherited .jb-ui-tile.is-on,
+.jb-ui-tiles.is-site .jb-ui-tile.is-on,
+.jb-ui-tile.is-default {
+	border-color: #dcdcde;
+	background: #fff;
+	color: var( --jb-ui-inherit );
+	box-shadow: none;
+}
+
+.jb-ui-tile.is-focus,
+.jb-ui-tile:focus-visible {
+	outline: 2px solid var( --jb-ui-acc );
+	outline-offset: 2px;
+}
+
+.jb-ui-tiles.is-locked,
+.jb-ui-tile.is-pro {
+	opacity: 0.55;
+}
+
+.jb-ui-tiles.is-locked {
+	pointer-events: none;
+}
+
+.jb-ui-tile__lock {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	display: flex;
+	color: var( --jb-ui-text-3 );
+}
+
+.jb-ui-tile__more {
+	color: var( --jb-ui-acc );
+	font-size: 13px;
+	letter-spacing: 0;
+}
+
+.jb-ui-tile.is-more {
+	color: var( --jb-ui-acc );
+}
+
+/* The default picture: a small card. Real tiles pass their own picture. */
+.jb-ui-tile__pic {
+	display: block;
+	width: 30px;
+	height: 20px;
+	border-radius: 4px;
+	background: #fff;
+	box-shadow: inset 0 0 0 1px #dcdcde;
+}
+
+/* ---------------------------------------------------------------- chip, switch, stepper */
+
+.jb-ui-chip {
+	overflow: hidden;
+	flex: none;
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	box-shadow: inset 0 0 0 1px rgba( 0, 0, 0, 0.12 ), 0 1px 3px rgba( 0, 0, 0, 0.1 );
+}
+
+.jb-ui-chip > span {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.jb-ui-chip.is-empty > span,
+.jb-ui-swatch-empty {
+	background: repeating-conic-gradient( #e3e6ea 0 25%, #fff 0 50% ) 0 0 / 8px 8px;
+}
+
+.jb-ui-chip.is-inherited,
+.jb-ui-chip.is-site {
+	opacity: 0.6;
+}
+
+.jb-ui-chip.is-locked {
+	opacity: 0.55;
+	pointer-events: none;
+}
+
+.jb-ui-chip.is-focus,
+.jb-ui-chip.is-open,
+.jb-ui-chip:focus-visible {
+	outline: 0;
+	box-shadow: var( --jb-ui-ring );
+}
+
+.jb-ui-chip.is-small {
+	width: 22px;
+	height: 22px;
+	border-radius: 6px;
+}
+
+.jb-ui-switch {
+	position: relative;
+	flex: none;
+	width: 36px;
+	height: 20px;
+	padding: 0;
+	border: 0;
+	border-radius: 10px;
+	background: #c9ced6;
+}
+
+.jb-ui-switch > span {
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 1px 2px rgba( 0, 0, 0, 0.25 );
+	transition: left 0.12s ease-out;
+}
+
+.jb-ui-switch.is-on {
+	background: var( --jb-ui-acc );
+}
+
+.jb-ui-switch.is-on > span {
+	left: 19px;
+}
+
+.jb-ui-switch.is-inherited,
+.jb-ui-switch.is-site {
+	background: #dcdfe4;
+}
+
+.jb-ui-switch.is-inherited.is-on,
+.jb-ui-switch.is-site.is-on {
+	background: #9daef2;
+}
+
+.jb-ui-switch.is-locked {
+	opacity: 0.55;
+	pointer-events: none;
+}
+
+.jb-ui-switch.is-focus,
+.jb-ui-switch:focus-visible {
+	outline: 0;
+	box-shadow: var( --jb-ui-ring );
+}
+
+.jb-ui-stepper {
+	display: flex;
+	align-items: center;
+	height: 28px;
+	border-radius: 6px;
+	background: var( --jb-ui-track );
+}
+
+.jb-ui-stepper button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: var( --jb-ui-text-2 );
+}
+
+.jb-ui-stepper button:disabled {
+	cursor: default;
+	color: #c3c4c7;
+}
+
+.jb-ui-stepper input {
+	width: 28px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+	outline: 0;
+	-moz-appearance: textfield;
+}
+
+.jb-ui-stepper input::-webkit-inner-spin-button,
+.jb-ui-stepper input::-webkit-outer-spin-button {
+	margin: 0;
+	-webkit-appearance: none;
+}
+
+.jb-ui-stepper.is-default input,
+.jb-ui-stepper.is-inherited input,
+.jb-ui-stepper.is-site input {
+	color: var( --jb-ui-inherit );
+	font-weight: 500;
+}
+
+.jb-ui-stepper.is-locked {
+	opacity: 0.55;
+	pointer-events: none;
+}
+
+.jb-ui-stepper.is-focus,
+.jb-ui-stepper:focus-within {
+	box-shadow: 0 0 0 2px var( --jb-ui-acc );
+}
+
+/* ---------------------------------------------------------------- menus and popovers */
+
+.jb-ui-menu {
+	display: flex;
+	flex-direction: column;
+	width: 248px;
+	padding: 6px;
+}
+
+.jb-ui-menu__search {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 32px;
+	margin-bottom: 4px;
+	padding: 0 10px;
+	border-radius: 6px;
+	background: var( --jb-ui-track );
+	color: var( --jb-ui-muted );
+}
+
+.jb-ui-menu__search input {
+	flex: 1;
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+	outline: 0;
+}
+
+.jb-ui-menu__item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	width: 100%;
+	height: 32px;
+	padding: 0 10px;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	font-size: 13px;
+	text-align: left;
+}
+
+.jb-ui-menu__item:hover,
+.jb-ui-menu__item:focus-visible {
+	outline: 0;
+	background: var( --jb-ui-track );
+}
+
+.jb-ui-menu__item.is-on {
+	background: var( --jb-ui-tint );
+	color: var( --jb-ui-ink );
+	font-weight: 600;
+}
+
+.jb-ui-menu__item small {
+	flex: none;
+	color: var( --jb-ui-muted );
+	font-size: 11px;
+	font-weight: 400;
+}
+
+.jb-ui-menu__divider {
+	height: 1px;
+	margin: 4px 0;
+	background: #f0f0f1;
+}
+
+.jb-ui-menu__list {
+	overflow-y: auto;
+	max-height: 280px;
+}
+
+/* The popover surface: core's Popover carries the position; this is the look. */
+.jb-ui-popover .components-popover__content {
+	border: 1px solid #ddd;
+	border-radius: 6px;
+	box-shadow: var( --jb-ui-float );
+	outline: 0;
+}
+
+.jb-ui-pop {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	width: 280px;
+	padding: 14px;
+}
+
+.jb-ui-pop__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.jb-ui-pop__head b {
+	font-size: 13px;
+}
+
+.jb-ui-pop__head span {
+	color: var( --jb-ui-text-3 );
+	font-size: 11.5px;
+}
+
+.jb-ui-icon-button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: var( --jb-ui-text-3 );
+}
+
+.jb-ui-pop__section {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	padding-top: 4px;
+	border-top: 1px solid #f0f0f1;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.jb-ui-pop__section span {
+	color: var( --jb-ui-text-3 );
+	font-weight: 400;
+	letter-spacing: 0;
+	text-transform: none;
+}
+
+.jb-ui-pop__foot {
+	display: flex;
+	justify-content: space-between;
+	padding-top: 2px;
+}
+
+.jb-ui-link {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var( --jb-ui-acc );
+	font-size: 13px;
+}
+
+.jb-ui-link.is-destructive {
+	color: var( --jb-ui-error-text );
+}
+
+/* Step slider: a ruler with a tick per step, snapping. */
+.jb-ui-ruler {
+	position: relative;
+	height: 44px;
+	margin: 4px 6px 0;
+	cursor: pointer;
+	touch-action: none;
+}
+
+.jb-ui-ruler__base,
+.jb-ui-ruler__fill {
+	position: absolute;
+	top: 14px;
+	left: 0;
+	height: 2px;
+}
+
+.jb-ui-ruler__base {
+	right: 0;
+	background: #dcdcde;
+}
+
+.jb-ui-ruler__fill {
+	background: var( --jb-ui-acc );
+}
+
+.jb-ui-ruler__tick {
+	position: absolute;
+	top: 8px;
+	width: 2px;
+	height: 14px;
+	margin-left: -1px;
+	background: #c3c4c7;
+}
+
+.jb-ui-ruler__label {
+	position: absolute;
+	top: 26px;
+	color: var( --jb-ui-muted );
+	font-size: 9px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	transform: translateX( -50% );
+}
+
+.jb-ui-knob {
+	position: absolute;
+	width: 16px;
+	height: 16px;
+	margin-left: -8px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 0 0 2px var( --jb-ui-acc ), 0 1px 3px rgba( 0, 0, 0, 0.2 );
+}
+
+.jb-ui-ruler .jb-ui-knob {
+	top: 7px;
+}
+
+/* Continuous slider: bounded values only, always beside its field. */
+.jb-ui-slider-row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.jb-ui-slider {
+	position: relative;
+	flex: 1;
+	height: 20px;
+	cursor: pointer;
+	touch-action: none;
+}
+
+.jb-ui-slider .jb-ui-ruler__base,
+.jb-ui-slider .jb-ui-ruler__fill {
+	top: 9px;
+}
+
+.jb-ui-slider .jb-ui-knob {
+	top: 2px;
+}
+
+.jb-ui-slider-row > .jb-ui-field {
+	flex: none;
+	width: 72px;
+}
+
+/* ---------------------------------------------------------------- color picker */
+
+.jb-ui-popover.is-inline {
+	width: max-content;
+	border: 1px solid #ddd;
+	border-radius: 6px;
+	background: #fff;
+	box-shadow: var( --jb-ui-float );
+}
+
+.jb-ui-sat {
+	position: relative;
+	overflow: hidden;
+	height: 140px;
+	border-radius: 4px;
+	cursor: crosshair;
+	touch-action: none;
+}
+
+.jb-ui-sat > i {
+	position: absolute;
+	inset: 0;
+}
+
+.jb-ui-sat__white {
+	background: linear-gradient( to right, #fff, rgba( 255, 255, 255, 0 ) );
+}
+
+.jb-ui-sat__black {
+	background: linear-gradient( to top, #000, rgba( 0, 0, 0, 0 ) );
+}
+
+.jb-ui-sat__knob {
+	position: absolute;
+	width: 14px;
+	height: 14px;
+	margin: -7px 0 0 -7px;
+	border: 2px solid #fff;
+	border-radius: 50%;
+	box-shadow: 0 0 0 1px rgba( 0, 0, 0, 0.4 );
+	pointer-events: none;
+}
+
+.jb-ui-hue,
+.jb-ui-alpha {
+	position: relative;
+	height: 12px;
+	border-radius: 6px;
+	cursor: pointer;
+	touch-action: none;
+}
+
+.jb-ui-hue {
+	background: linear-gradient( to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00 );
+}
+
+.jb-ui-alpha {
+	background: repeating-conic-gradient( #e3e6ea 0 25%, #fff 0 50% ) 0 0 / 8px 8px;
+}
+
+.jb-ui-alpha > i {
+	position: absolute;
+	inset: 0;
+	border-radius: 6px;
+}
+
+.jb-ui-bar-knob {
+	position: absolute;
+	top: -2px;
+	width: 16px;
+	height: 16px;
+	margin-left: -8px;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 0 0 1px rgba( 0, 0, 0, 0.35 ), 0 1px 2px rgba( 0, 0, 0, 0.2 );
+	pointer-events: none;
+}
+
+.jb-ui-hex-row {
+	display: flex;
+	gap: 6px;
+}
+
+.jb-ui-hex-row > .jb-ui-field:first-child {
+	flex: 1;
+}
+
+.jb-ui-hex-row > .jb-ui-field:last-child {
+	flex: none;
+	width: 72px;
+}
+
+.jb-ui-hex-row input {
+	letter-spacing: 0.04em;
+	text-overflow: ellipsis;
+}
+
+.jb-ui-hash {
+	color: var( --jb-ui-acc );
+}
+
+.jb-ui-swatches {
+	display: grid;
+	grid-template-columns: repeat( 5, 26px );
+	gap: 6px 8px;
+}
+
+.jb-ui-swatch {
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	box-shadow: inset 0 0 0 1px rgba( 0, 0, 0, 0.14 );
+}
+
+.jb-ui-swatch.is-on {
+	box-shadow: 0 0 0 2px #fff, 0 0 0 4px #1e1e1e;
+}
+
+/* ---------------------------------------------------------------- compound bar (border) */
+
+.jb-ui-compound {
+	display: flex;
+	flex: 1;
+	align-items: stretch;
+	overflow: hidden;
+	min-width: 0;
+	height: 40px;
+	border-radius: 6px;
+	background: var( --jb-ui-track );
+}
+
+.jb-ui-compound__part {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 0;
+}
+
+.jb-ui-compound__part + .jb-ui-compound__part {
+	border-left: 1px solid var( --jb-ui-line );
+}
+
+.jb-ui-compound__part.is-chip {
+	flex: none;
+	width: 42px;
+}
+
+.jb-ui-compound__part.is-grow {
+	flex: 1;
+}
+
+.jb-ui-compound__part.is-grow .jb-ui-dropdown {
+	height: 100%;
+	border-radius: 0;
+	background: transparent;
+}
+
+.jb-ui-compound__part.is-width {
+	flex: none;
+	width: 40px;
+}
+
+.jb-ui-compound__part.is-width input {
+	width: 100%;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	font-weight: 600;
+	text-align: center;
+	outline: 0;
+}
+
+.jb-ui-compound__part.is-unit {
+	flex: none;
+	width: 36px;
+	color: var( --jb-ui-text-3 );
+	font-size: 11px;
+}
+
+.jb-ui-compound.is-locked {
+	opacity: 0.55;
+	pointer-events: none;
+}
+
+.jb-ui-sides {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.jb-ui-side-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.jb-ui-side-icon {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	gap: 1px;
+	width: 34px;
+	color: var( --jb-ui-inherit );
+}
+
+.jb-ui-side-icon.is-on {
+	color: var( --jb-ui-acc );
+}
+
+.jb-ui-side-icon small {
+	color: var( --jb-ui-muted );
+	font-size: 8.5px;
+	font-weight: 500;
+	letter-spacing: 0.06em;
+}
+
+/* ---------------------------------------------------------------- shadow, angle, gradient */
+
+.jb-ui-shadow-aa {
+	height: 20px;
+	color: var( --jb-ui-text );
+	font-size: 16px;
+	font-weight: 700;
+	letter-spacing: 0;
+	line-height: 20px;
+	text-transform: none;
+}
+
+.jb-ui-angle {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.jb-ui-angle > .jb-ui-field {
+	flex: none;
+	width: 72px;
+}
+
+.jb-ui-dial {
+	display: flex;
+	flex: none;
+	border-radius: 50%;
+	cursor: grab;
+	touch-action: none;
+}
+
+.jb-ui-dial:focus-visible,
+.jb-ui-sat:focus-visible,
+.jb-ui-hue:focus-visible,
+.jb-ui-alpha:focus-visible {
+	outline: 2px solid var( --jb-ui-acc );
+	outline-offset: 2px;
+}
+
+.jb-ui-gradient-presets {
+	display: grid;
+	grid-template-columns: repeat( 5, 1fr );
+	gap: 6px;
+}
+
+.jb-ui-gradient-presets button {
+	height: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	box-shadow: inset 0 0 0 1px rgba( 0, 0, 0, 0.1 );
+}
+
+.jb-ui-gradient-presets button.is-on {
+	box-shadow: var( --jb-ui-ring );
+}
+
+.jb-ui-gradient-bar {
+	position: relative;
+	height: 28px;
+	margin: 2px 8px 8px;
+}
+
+.jb-ui-gradient-bar__fill {
+	position: absolute;
+	inset: 0;
+	border-radius: 6px;
+	box-shadow: inset 0 0 0 1px rgba( 0, 0, 0, 0.1 );
+	cursor: copy;
+}
+
+.jb-ui-gradient-bar__add {
+	position: absolute;
+	top: 50%;
+	width: 18px;
+	height: 18px;
+	margin: -9px 0 0 -9px;
+	border-radius: 50%;
+	background: rgba( 255, 255, 255, 0.92 );
+	box-shadow: 0 1px 3px rgba( 0, 0, 0, 0.25 );
+	color: var( --jb-ui-acc );
+	font-size: 14px;
+	font-weight: 700;
+	line-height: 18px;
+	text-align: center;
+	pointer-events: none;
+}
+
+.jb-ui-gradient-stop {
+	position: absolute;
+	bottom: -7px;
+	width: 16px;
+	height: 16px;
+	margin-left: -8px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	box-shadow: 0 0 0 2px #fff, 0 1px 3px rgba( 0, 0, 0, 0.35 );
+	cursor: pointer;
+	touch-action: none;
+}
+
+.jb-ui-gradient-stop.is-selected {
+	box-shadow: 0 0 0 2px #fff, 0 0 0 4px var( --jb-ui-acc );
+}
+
+/* Dragged off the bar: released here, the stop is removed (compounds.js `Gradient`). */
+.jb-ui-gradient-stop.is-removing {
+	opacity: 0.3;
+	transform: scale( 0.8 );
+	cursor: no-drop;
+}
+
+/* ---------------------------------------------------------------- state track */
+
+.jb-ui-state-track button {
+	position: relative;
+	flex-direction: row;
+	gap: 6px;
+}
+
+.jb-ui-state-dot {
+	position: absolute;
+	top: 4px;
+	right: 6px;
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background: var( --jb-ui-acc );
+}
+
+/* ---------------------------------------------------------------- media */
+
+.jb-ui-drop {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	width: 100%;
+	height: 110px;
+	border: 1px dashed #c3c4c7;
+	border-radius: 6px;
+	background: #fafafa;
+	color: var( --jb-ui-text-3 );
+	font-size: 12px;
+}
+
+.jb-ui-media {
+	position: relative;
+	width: 100%;
+	height: 110px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background-color: #5e6e7c;
+	background-image: linear-gradient( 135deg, #5e6e7c, #a7b4bf );
+	background-size: cover;
+	cursor: crosshair;
+	touch-action: none;
+}
+
+.jb-ui-media.is-video {
+	height: 96px;
+	cursor: pointer;
+}
+
+.jb-ui-media__focal {
+	position: absolute;
+	width: 16px;
+	height: 16px;
+	margin: -8px;
+	border: 2px solid #fff;
+	border-radius: 50%;
+	box-shadow: 0 0 0 1px rgba( 0, 0, 0, 0.4 );
+	pointer-events: none;
+}
+
+.jb-ui-media__play {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	margin: -15px;
+	border-radius: 50%;
+	background: rgba( 255, 255, 255, 0.9 );
+	color: var( --jb-ui-text );
+}
+
+.jb-ui-links {
+	display: flex;
+	gap: 16px;
+}
+
+/* Compound rows: the style dropdown is a part, not a field, so it gives its text the room. */
+.jb-ui-compound__part.is-grow .jb-ui-dropdown {
+	gap: 4px;
+	padding: 0 8px 0 10px;
+}
+
+.jb-ui-cell input {
+	display: block;
+}
+
+/*
+ * Focus belongs to the field, not the input inside it. WordPress's admin stylesheet rings every
+ * focused text and number input (`input[type="text"]:focus`, 0,2,1); inside a wider field that ring
+ * sat inset and off the field's edge. The field, cell or stepper draws the ring instead.
+ */
+.jb-ui .jb-ui-field input:focus,
+.jb-ui .jb-ui-cell input:focus,
+.jb-ui .jb-ui-stepper input:focus,
+.jb-ui .jb-ui-compound input:focus,
+.jb-ui .jb-ui-menu__search input:focus {
+	border: 0;
+	outline: 0;
+	box-shadow: none;
+}
+
+.jb-ui-cell:focus-within {
+	background: #fff;
+	box-shadow: inset 0 0 0 2px var( --jb-ui-acc );
+}
+
+.jb-ui-compound__part.is-width:focus-within {
+	background: #fff;
+	box-shadow: inset 0 0 0 2px var( --jb-ui-acc );
+}
+
+/* The unit inside a field shows focus as its own text ring, inside the field. */
+.jb-ui-unit:focus-visible {
+	border-radius: 3px;
+	outline: 2px solid var( --jb-ui-acc ) !important;
+	outline-offset: 1px !important;
+}
+
+/* Popovers never wider than the screen allows. */
+.jb-ui-popover .components-popover__content {
+	max-width: calc( 100vw - 16px );
+}
+
+/* Slides: thumbnails 4 across, the chosen one ringed, "+" adds. */
+.jb-ui-thumbs {
+	display: grid;
+	grid-template-columns: repeat( 4, 1fr );
+	gap: 6px;
+}
+
+.jb-ui-thumb {
+	height: 44px;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background-color: var( --jb-ui-track );
+	background-position: center;
+	background-size: cover;
+}
+
+.jb-ui-thumb.is-on {
+	box-shadow: var( --jb-ui-ring );
+}
+
+.jb-ui-thumb.is-add {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var( --jb-ui-acc );
+}
+
+/* ---------------------------------------------------------------- approved Field variants (Phase 2) */
+
+/* Code field: the Field, multi-line and monospaced. */
+.jb-ui-field.jb-ui-code {
+	height: auto;
+	padding: 8px 10px;
+	align-items: stretch;
+}
+
+.jb-ui-code textarea {
+	flex: 1;
+	min-width: 0;
+	min-height: 96px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+	outline: 0;
+	resize: vertical;
+	color: var( --jb-ui-text );
+	font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	tab-size: 2;
+}
+
+.jb-ui .jb-ui-code textarea:focus {
+	box-shadow: none;
+	outline: 0;
+}
+
+.jb-ui-code textarea::placeholder {
+	color: var( --jb-ui-inherit );
+}
+
+.jb-ui-field.is-locked.jb-ui-code textarea {
+	color: var( --jb-ui-muted );
+}
+
+/* Tag field: chips inside the grey ground; the field grows a line at a time. */
+.jb-ui-field.jb-ui-tags {
+	flex-wrap: wrap;
+	height: auto;
+	min-height: 32px;
+	padding: 4px 6px;
+	gap: 4px;
+	cursor: text;
+}
+
+.jb-ui-tags input {
+	flex: 1;
+	min-width: 60px;
+	height: 24px;
+	padding: 0 4px;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+	outline: 0;
+	color: var( --jb-ui-text );
+	font-size: 13px;
+}
+
+.jb-ui .jb-ui-tags input:focus {
+	box-shadow: none;
+}
+
+.jb-ui-tags input::placeholder {
+	color: var( --jb-ui-inherit );
+}
+
+.jb-ui-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	height: 24px;
+	padding: 0 4px 0 8px;
+	border-radius: 4px;
+	background: #fff;
+	box-shadow: var( --jb-ui-raise );
+	font-size: 12px;
+	white-space: nowrap;
+}
+
+.jb-ui-field.is-locked .jb-ui-tag {
+	padding-right: 8px;
+	box-shadow: none;
+	color: var( --jb-ui-muted );
+}
+
+:where( .jb-ui ) .jb-ui-tag__remove {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	padding: 0;
+	border: 0;
+	border-radius: 3px;
+	background: transparent;
+	color: var( --jb-ui-muted );
+	cursor: pointer;
+}
+
+.jb-ui-tag__remove:hover {
+	background: var( --jb-ui-track );
+	color: var( --jb-ui-text );
+}
+
+.jb-ui-menu__empty {
+	padding: 8px 10px;
+	color: var( --jb-ui-muted );
+	font-size: 12px;
+}
+
+/* Icon field (screen 05): glyph, name, "Change" in accent at the right edge. */
+.jb-ui-field.jb-ui-icon-field {
+	width: 100%;
+	border: 0;
+	cursor: pointer;
+	text-align: left;
+}
+
+.jb-ui-icon-field__glyph {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 16px;
+	height: 16px;
+	color: var( --jb-ui-text );
+}
+
+.jb-ui-icon-field .jb-ui-value {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.jb-ui-field__action {
+	flex: none;
+	color: var( --jb-ui-acc );
+	font-size: 12px;
+}
+
+.jb-ui-field.is-default.jb-ui-icon-field .jb-ui-value {
+	color: var( --jb-ui-inherit );
+}
+
+/* Date field: core's picker inside our popover. */
+.jb-ui-date-pop {
+	padding: 12px;
+}
+
+/* A box around settings that only work together (a gradient's bar, shape and angle), so they read as
+   one thing (Michael, 2026-11-19). */
+.jb-ui-group-box {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 10px 12px 12px;
+	border: 1px solid var( --jb-ui-line );
+	border-radius: 8px;
+}
+
+/* A shape drawn as a tile's picture (Row edge shapes). */
+.jb-ui-tile__shape {
+	display: block;
+	width: 100%;
+	height: 22px;
+	fill: currentColor;
+	color: #8c8f94;
+}
+
+.jb-ui-tile[aria-checked='true'] .jb-ui-tile__shape {
+	color: var( --jb-ui-acc );
+}
+
+/* A ratio drawn as its proportion inside a tile (Image+'s Ratio). */
+.jb-ui-tile__ratio {
+	display: block;
+	height: 22px;
+	max-width: 34px;
+	border-radius: 2px;
+	background: #c3c4c7;
+}
+
+.jb-ui-tile__ratio.is-natural {
+	width: 30px;
+	background: none;
+	box-shadow: inset 0 0 0 1.5px #c3c4c7;
+}
+
+.jb-ui-tile[aria-checked='true'] .jb-ui-tile__ratio:not(.is-natural) {
+	background: var( --jb-ui-acc );
+}
+
+/* The step slider inline in a row (a single length on a long scale): no popover frame or head. */
+.jb-ui-step-slider.is-inline {
+	padding: 0 2px;
+}
+
+.jb-ui-step-slider.is-inline .jb-ui-ruler {
+	margin-top: 2px;
+}
+
+.jb-ui-step-slider .jb-ui-ruler__label.is-current {
+	color: var( --jb-ui-ink );
+	font-weight: 700;
+}
+
+/* Unset: the default step's knob is outlined, as a track's default tile is. */
+.jb-ui-step-slider.is-unset .jb-ui-knob {
+	box-shadow: 0 0 0 2px var( --jb-ui-inherit ), 0 1px 3px rgba( 0, 0, 0, 0.12 );
+}
+
+.jb-ui-step-slider.is-unset .jb-ui-ruler__label.is-current {
+	color: var( --jb-ui-muted );
+	font-weight: 600;
+}
+
+/* --- Page checklist (ADR-129 §7) ---------------------------------------------------------------- */
+
+/*
+ * Rows of: drag handle · checkbox and title · the name field · up and down. The name field is the
+ * library's Field; the moves are mini buttons in the Track's look. A checked row is raised white on
+ * the track ground, like a picked Track item, so what is in the menu reads at a glance.
+ */
+.jb-ui-checklist__list {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 0;
+	padding: 2px;
+	border-radius: 6px;
+	background: var( --jb-ui-track, #f0f2f5 );
+	list-style: none;
+}
+
+.jb-ui-checklist__row {
+	display: grid;
+	grid-template-columns: 24px 16px minmax( 0, 1fr ) auto;
+	align-items: center;
+	gap: 6px;
+	min-height: 40px;
+	margin: 0;
+	padding: 4px;
+	border-radius: 4px;
+	color: var( --jb-ui-text-3, #50575e );
+}
+
+.jb-ui-checklist__row.is-checked {
+	background: #fff;
+	color: var( --jb-ui-text, #1e1e1e );
+	box-shadow: var( --jb-ui-raise );
+}
+
+.jb-ui-checklist__row.is-drop {
+	box-shadow: inset 0 2px 0 var( --jb-ui-acc );
+}
+
+.jb-ui-checklist__handle,
+.jb-ui-checklist__moves button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: var( --jb-ui-text-3, #50575e );
+}
+
+.jb-ui-checklist__handle {
+	width: 24px;
+	height: 32px;
+	cursor: grab;
+}
+
+.jb-ui-checklist__moves {
+	display: flex;
+	gap: 2px;
+}
+
+.jb-ui-checklist__moves button {
+	width: 24px;
+	height: 28px;
+}
+
+.jb-ui-checklist__moves button:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+.jb-ui-checklist__handle:hover,
+.jb-ui-checklist__moves button:not( :disabled ):hover {
+	background: var( --jb-ui-track, #f0f2f5 );
+	color: var( --jb-ui-text, #1e1e1e );
+}
+
+.jb-ui-checklist__handle:focus-visible,
+.jb-ui-checklist__moves button:focus-visible,
+.jb-ui-checklist__check:focus-visible {
+	outline: 2px solid var( --jb-ui-acc );
+	outline-offset: 1px;
+}
+
+.jb-ui-checklist__check {
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	accent-color: var( --jb-ui-acc );
+}
+
+.jb-ui-checklist__name {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.jb-ui-checklist__name .jb-ui-field {
+	height: 30px;
+}
+
+/* A checked row is white, so its field takes the track grey to stay a field. */
+.jb-ui-checklist__row.is-checked .jb-ui-checklist__name .jb-ui-field {
+	background: var( --jb-ui-track, #f0f2f5 );
+}
+
+/* The title is the placeholder: dark like a value when the page is in the menu, grey when not. */
+.jb-ui-checklist__row.is-checked .jb-ui-checklist__name input::placeholder {
+	color: var( --jb-ui-text, #1e1e1e );
+	opacity: 1;
+}
+
+.jb-ui-checklist__name input:disabled {
+	opacity: 0.6;
+}
+
+.jb-ui-checklist__was {
+	overflow: hidden;
+	padding-inline-start: 10px;
+	color: var( --jb-ui-muted, #757575 );
+	font-size: 11px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* --- The setup dialect (formerly "theme-safe"; docs/handoff/SPEC.md, 2 Dec 2026) ------------- */
+
+/*
+ * Jumpstarter's admin screens and Header Setup on every surface, its editor modal included: the
+ * setup surfaces' visual system (`setup-ui.css`), on core's admin color. Same parts and rules as the
+ * editor dialect; only the surfaces change. Put `jb-ui--safe` beside `jb-ui` on the screen's root.
+ * Block settings panels keep the editor dialect.
+ *
+ * | Token          | Editor dialect | Setup dialect                              |
+ * | -------------- | -------------- | ------------------------------------------ |
+ * | Accent         | #3858E9        | the admin color                            |
+ * | Track          | #F0F2F5, 2px   | #E9EEF3, 3px padding, options equal width  |
+ * | Picked item    | white, raised  | white, raised, accent text                 |
+ * | Field          | 32px, radius 6 | 40px, radius 6, white, 1px #8C959F         |
+ * | Switch         | 36 × 20        | 40 × 22, off #8C959F                       |
+ */
+.jb-ui.jb-ui--safe {
+	--jb-ui-acc: var( --js-acc );
+	--jb-ui-tint: var( --js-acc-tint );
+	--jb-ui-ink: var( --wp-admin-theme-color-darker-10, #135e96 );
+	--jb-ui-track: var( --js-track );
+	--jb-ui-line: var( --js-line );
+	--jb-ui-raise: var( --js-raise );
+}
+
+.jb-ui--safe .jb-ui-label {
+	font-weight: 600;
+}
+
+/* Track: recessed, its options sharing the width evenly; a label too long ellipsizes (with a title). */
+.jb-ui--safe .jb-ui-track {
+	gap: 2px;
+	padding: 3px;
+	border-radius: 8px;
+	background: var( --js-track );
+}
+
+.jb-ui--safe .jb-ui-track button {
+	flex: 1 1 0;
+	height: 34px;
+	padding: 0 10px;
+	border-radius: 6px;
+	color: var( --js-text-2 );
+	font-size: 13px;
+}
+
+.jb-ui--safe .jb-ui-track button > span {
+	overflow: hidden;
+	min-width: 0;
+	text-overflow: ellipsis;
+}
+
+.jb-ui--safe .jb-ui-track.has-labels button,
+.jb-ui--safe .jb-ui-track.has-subs button {
+	height: 48px;
+}
+
+.jb-ui--safe .jb-ui-track button.is-on,
+.jb-ui--safe .jb-ui-track button.is-default {
+	background: #fff;
+	color: var( --js-acc );
+	font-weight: 600;
+	box-shadow: var( --js-raise );
+}
+
+.jb-ui--safe .jb-ui-track button.is-on svg {
+	color: var( --js-acc );
+}
+
+/* A locked option: the padlock follows its label; "(locked)" is said to screen readers. */
+.jb-ui-track button .jb-ui-track__lock {
+	display: inline-flex;
+	flex: none;
+	margin-inline-start: 2px;
+}
+
+.jb-ui--safe .jb-ui-track button:has( .jb-ui-track__lock ) {
+	padding: 0 6px;
+}
+
+/* Fields and dropdowns: white, 40px, a 1px #8C959F border (3:1 against white). */
+.jb-ui--safe .jb-ui-field {
+	height: var( --js-field-h );
+	padding: 0 12px;
+	border-radius: var( --js-field-r );
+	background: #fff;
+	box-shadow: inset 0 0 0 1px var( --js-field-border ), var( --js-field-shadow );
+	font-size: 14px;
+}
+
+.jb-ui--safe .jb-ui-field:focus-within,
+.jb-ui--safe .jb-ui-field.is-focus,
+.jb-ui--safe .jb-ui-dropdown:focus-visible {
+	background: #fff;
+	box-shadow: inset 0 0 0 1px var( --js-acc ), 0 0 0 1px var( --js-acc );
+}
+
+/* PageChecklist: white rows inside a ringed list. */
+.jb-ui--safe .jb-ui-checklist__list {
+	padding: 4px;
+	border-radius: var( --js-card-r );
+	background: #fff;
+	box-shadow: var( --js-card-ring );
+}
+
+.jb-ui--safe .jb-ui-checklist__row.is-checked {
+	background: #fff;
+	box-shadow: inset 0 0 0 1px var( --js-line );
+}
+
+.jb-ui--safe .jb-ui-checklist__name .jb-ui-field {
+	height: 32px;
+}
+
+/* Switch: 40 × 22, and always on its question's row; the question wraps instead. */
+.jb-ui--safe .jb-ui-switch {
+	width: 40px;
+	height: 22px;
+	border-radius: 11px;
+	background: var( --js-field-border );
+}
+
+.jb-ui--safe .jb-ui-switch > span {
+	width: 16px;
+	height: 16px;
+}
+
+.jb-ui--safe .jb-ui-switch.is-on {
+	background: var( --js-acc );
+}
+
+.jb-ui--safe .jb-ui-switch.is-on > span {
+	left: 21px;
+}
+
+.jb-ui--safe .jb-ui-row.is-inline .jb-ui-label-row {
+	flex-wrap: nowrap;
+}
+
+.jb-ui--safe .jb-ui-row.is-inline .jb-ui-label {
+	flex: 0 1 auto;
+	min-width: 0;
+	white-space: normal;
+}
+
+.jb-ui--safe .jb-ui-row.is-inline .jb-ui-label-row > .jb-ui-trailing {
+	width: auto;
+	margin: 0 0 0 auto;
+}

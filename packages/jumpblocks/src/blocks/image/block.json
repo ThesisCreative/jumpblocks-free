@@ -1,0 +1,352 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/image",
+	"title": "Image+",
+	"category": "media",
+	"description": "An image with a frame, a crop and a focal point. Core renders the picture; the block owns everything around it.",
+	"keywords": [
+		"photo",
+		"picture",
+		"media",
+		"figure"
+	],
+	"textdomain": "jumpblocks",
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"interactivity": {
+			"clientNavigation": true
+		}
+	},
+	"attributes": {
+		"schemaVersion": {
+			"type": "number"
+		},
+		"uniqueId": {
+			"type": "string"
+		},
+		"imageId": {
+			"type": "number"
+		},
+		"imageUrl": {
+			"type": "string"
+		},
+		"sizeSlug": {
+			"type": "string"
+		},
+		"displayWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"aspectRatio": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"objectFit": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"focalX": {
+			"type": "string"
+		},
+		"focalY": {
+			"type": "string"
+		},
+		"backgroundColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderStartStartRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderStartEndRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderEndStartRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderEndEndRadius": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"shadowType": {
+			"type": "string"
+		},
+		"shadowX": {
+			"type": "string"
+		},
+		"shadowY": {
+			"type": "string"
+		},
+		"shadowBlur": {
+			"type": "string"
+		},
+		"shadowSpread": {
+			"type": "string"
+		},
+		"shadowColor": {
+			"type": "string"
+		},
+		"filterPreset": {
+			"type": "string"
+		},
+		"filterStrength": {
+			"type": [
+				"string",
+				"number"
+			]
+		},
+		"overlayColor": {
+			"type": "string"
+		},
+		"overlayBlend": {
+			"type": "string"
+		},
+		"maskShape": {
+			"type": "string"
+		},
+		"maskSlant": {
+			"type": "number"
+		},
+		"maskSlantFlip": {
+			"type": "boolean"
+		},
+		"caption": {
+			"type": "string"
+		},
+		"captionColor": {
+			"type": "string"
+		},
+		"captionFontSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"captionAlign": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"alignment": {
+			"type": "string",
+			"enum": [
+				"start",
+				"center",
+				"end"
+			]
+		},
+		"paddingBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"alt": {
+			"type": "string"
+		},
+		"altFollowsLibrary": {
+			"type": "boolean"
+		},
+		"linkUrl": {
+			"type": "string"
+		},
+		"linkTarget": {
+			"type": "string",
+			"enum": [
+				"_self",
+				"_blank"
+			]
+		},
+		"rel": {
+			"type": "string"
+		},
+		"lightbox": {
+			"type": "boolean"
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"hideOnDesktop": {
+			"type": "boolean"
+		},
+		"hideOnTablet": {
+			"type": "boolean"
+		},
+		"hideOnMobile": {
+			"type": "boolean"
+		},
+		"hideInRail": {
+			"type": "boolean"
+		},
+		"hideInDrawer": {
+			"type": "boolean"
+		},
+		"pushToEnd": {
+			"type": "boolean"
+		},
+		"borderWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderSides": {
+			"type": "string",
+			"enum": [
+				"linked",
+				"separate"
+			]
+		},
+		"borderBlockStartColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockStartStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineEndColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineEndStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockEndColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockEndStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineStartColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineStartStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		}
+	},
+	"editorScript": "file:./index.js",
+	"render": "file:./render.php",
+	"style": "file:./style-index.css"
+}

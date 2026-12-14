@@ -1,0 +1,1729 @@
+/*
+ * **Padding must not inherit.** These are ordinary custom properties, so a value set on a Row is
+ * visible to every Row nested inside it — and the base rule below reads them, so a child adopted
+ * its parent's padding. Measured on a real site: a footer's inner rows each picked up the outer
+ * box's `96px 60px`, adding ~300px of dead space nobody had asked for and nothing in the markup
+ * explained.
+ *
+ * `@property` with `inherits: false` is the precise fix: it changes only whether the value
+ * descends, leaving every fallback in the rules below exactly as written. Resetting them in the
+ * base rule would have worked too, and would have broken the `[data-width]` rule further down,
+ * which relies on the property being *unset* to apply its own `0`.
+ *
+ * `syntax: '*'` because these hold lengths, tokens and `clamp()` alike.
+ */
+@property --jb-row-pad-bs { syntax: '*'; inherits: false; }
+/* The designer's column gap, this Row's only (a nested Row must not read its parent's). */
+@property --jb-row-column-gap { syntax: '*'; inherits: false; }
+@property --jb-row-pad-be { syntax: '*'; inherits: false; }
+@property --jb-row-pad-is { syntax: '*'; inherits: false; }
+@property --jb-row-pad-ie { syntax: '*'; inherits: false; }
+/* Row › Content width (ADR-127): this Row's only, so a nested Row never reads its parent's box. */
+@property --jb-row-content { syntax: '*'; inherits: false; }
+@property --jb-row-margin-is { syntax: '*'; inherits: false; }
+@property --jb-row-margin-ie { syntax: '*'; inherits: false; }
+/* Column dividers (disco-adv row-02): this Row's only, so a nested Row draws none unless it asks. */
+@property --jb-row-rule-width { syntax: '*'; inherits: false; }
+@property --jb-row-rule-style { syntax: '*'; inherits: false; }
+@property --jb-row-rule-color { syntax: '*'; inherits: false; }
+
+/*
+ * The block-axis margins too (2026-11-14). A Row nested in a Column of a Row with a top margin took
+ * that margin itself: 96px on each inner Row of a client's Home tiles, set on none of them. And since
+ * the edge rule now lets a *negative* margin through, an inherited pull would drag every first
+ * nested Row up with its parent.
+ */
+@property --jb-row-margin-block-start { syntax: '*'; inherits: false; }
+@property --jb-row-margin-block-end { syntax: '*'; inherits: false; }
+
+/*
+ * What a child has to measure around: this Row's own inline margin and padding, republished as
+ * **lengths a descendant can read**.
+ *
+ * A Column aligning its content to the page width (`contentEdge`) computes a distance from the edge
+ * of the screen, and its own left edge is the Row's content box — so it has to subtract whatever the
+ * Row is holding it in by. CSS gives an element no way to read an ancestor's used margin or padding,
+ * and PHP cannot supply it either: the padding fallback below is chosen by a *selector*, not by an
+ * attribute.
+ *
+ * ### Why these are registered, and the four above are not
+ *
+ * `inherits: true`, because the point is to be read by a child. `syntax: '<length>'` with an
+ * `initial-value`, because that is what makes the subtraction *safe*: a value that does not parse as
+ * a length — a hand-authored or generated `"0"`, which reaches CSS unitless — is invalid at
+ * computed-value time **for this property alone** and falls back to `0px`. Without the registration
+ * it would substitute into the child's `calc()` and invalidate the whole declaration, and the
+ * column's padding would collapse to zero: text flush against the glass, from a correctness fix.
+ * That is exactly how the first attempt failed, on a real page.
+ *
+ * A percentage padding does not survive the `<length>` syntax and degrades to `0px`, which loses the
+ * subtraction rather than the layout. Stated because it will look like a bug to someone.
+ */
+@property --jb-row-edge-margin-is { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --jb-row-edge-margin-ie { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --jb-row-edge-pad-is { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --jb-row-edge-pad-ie { syntax: '<length>'; inherits: true; initial-value: 0px; }
+
+/*
+ * The side padding and the Full margins as the width formulas below read them (2026-11-30).
+ *
+ * `0` is a length on its own but a number inside `max()` or `calc()`, where it drops the whole
+ * declaration: a Row given 0 (the `spacing.none` step, a typed or saved `0`, the site's side padding)
+ * took the wrong width. Reading the value as a length first turns every `0` into `0px`. Numbers and
+ * keywords are listed only so `5` or `auto` still fails the sum exactly as it did, rather than
+ * becoming `0px`. Percentages keep meaning what they meant.
+ */
+@property --jb-row-side-is { syntax: '<length-percentage> | <number> | <custom-ident>'; inherits: false; initial-value: 0px; }
+@property --jb-row-side-ie { syntax: '<length-percentage> | <number> | <custom-ident>'; inherits: false; initial-value: 0px; }
+@property --jb-row-inset-is { syntax: '<length-percentage> | <number> | <custom-ident>'; inherits: false; initial-value: 0px; }
+@property --jb-row-inset-ie { syntax: '<length-percentage> | <number> | <custom-ident>'; inherits: false; initial-value: 0px; }
+
+/**
+ * Row — the layout primitive. ADR-019.
+ *
+ * Everything instance-specific arrives as custom properties on the instance class. **This file does
+ * all the composing**, and that is the rule the whole block depends on: a gradient, a shadow and a
+ * background layer are all multi-part values, and `Styles\Value` allow-lists by shape and rightly
+ * refuses them. Composing here means the stored values stay simple enough to pass that boundary,
+ * and means the editor can mirror any of it by setting the same properties inline.
+ *
+ * `data-*` attributes are the gates. An absent one matches no rule, so switching a gradient or a
+ * shadow off leaves its stops, angle and offsets untouched — one attribute does the gating and
+ * nothing has to be cleared and retyped.
+ */
+
+.jb-row-block {
+	position: relative;
+	display: grid;
+
+	/*
+	 * `border-box`, because this element has both `width: 100%` and padding.
+	 *
+	 * Under `content-box` the padding is added *outside* the width, so a top-level Row came out
+	 * 1348px inside a 1320px canvas and the editor grew a horizontal scrollbar. Measured exactly
+	 * 2 x 30px of overflow — the inline padding default, escaping the box it was supposed to be
+	 * inside of.
+	 *
+	 * It also makes `max-width` mean what a designer reads it to mean: a content-width Row is 1200px
+	 * *including* its padding, rather than 1200px plus whatever padding it happens to carry.
+	 */
+	box-sizing: border-box;
+
+	/*
+	 * The default is one column, so a row with nothing configured is the Container it replaces.
+	 * Generated CSS overrides this the moment a second column exists.
+	 */
+	grid-template-columns: 1fr;
+
+	/*
+	 * `min-width: 0` on the row and on its tracks.
+	 *
+	 * A grid track is sized by its content's *minimum* size, so one long unbreakable word or a wide
+	 * `<pre>` in a column pushes that track past its share and the row overflows the page. This is
+	 * the most common column-layout bug and it has no visible cause.
+	 */
+	min-width: 0;
+
+	/*
+	 * `max-width` centers, because a max-width that does not is a max-width nobody wants.
+	 *
+	 * The row owns its own width rather than inheriting the theme's layout system: `alignWide` comes
+	 * from `get_theme_support( 'align-wide' )`, which a classic theme may never have declared, and
+	 * calling `add_theme_support()` on the theme's behalf would change its core blocks too
+	 * (ADR-009, Principle 5).
+	 */
+	margin-inline-start: var( --jb-row-margin-is, auto );
+	margin-inline-end: var( --jb-row-margin-ie, auto );
+
+	/*
+	 * A top-level Row keeps its content off the window edge.
+	 *
+	 * 30px each side by default, because a full-bleed Row otherwise runs its text into the glass on
+	 * every viewport, and the person who wanted that had to set it on every Row they ever built.
+	 *
+	 * **A default, not a value.** It is the fallback of a custom property, so anything the designer
+	 * sets — including `0` — replaces it, and the Styles hub's cascade dot still reads "unset"
+	 * because nothing was stored. Emitting `30px` as a real longhand instead would have made every
+	 * Row arrive with padding "in use", which is a different and worse lie.
+	 */
+	/* Styles › Spacing › Section padding (ADR-109), else none, as before. */
+	padding-block-start: var( --jb-row-pad-bs, var( --jb--section-padding, 0 ) );
+	padding-block-end: var( --jb-row-pad-be, var( --jb--section-padding, 0 ) );
+	/* The site's side padding from Styles › Widths (ADR-109), else the 30px it always was. */
+	--jb-row-side-is: var( --jb-row-pad-is, var( --jb--widths--side-padding, 30px ) );
+	--jb-row-side-ie: var( --jb-row-pad-ie, var( --jb--widths--side-padding, 30px ) );
+
+	/*
+	 * The content box (ADR-123): columns live in a box of the Layout width, centered, whatever the
+	 * Row's own width. The side padding grows to center it, and the box is Layout minus the padding in
+	 * every Row, so a Default Row's columns and a Full Row's line up. The padding stays the floor, so
+	 * content never meets the window edge.
+	 *
+	 * `min( 100%, max-width )` is the Row's own width: in `padding`, `100%` is the containing block,
+	 * which is what the Row fills up to its max-width. A Full Row escapes that, so it restates this with
+	 * the window (below, `[data-width='full']`).
+	 */
+	--jb-row-box: min( 100%, var( --jb-row-max-width, 100% ) );
+
+	column-gap: var( --jb-row-column-gap, normal );
+	/* The gap, for this Row's Columns to read: an extended background reaches half of it (ADR-123). */
+	--jb-row-gap-x: var( --jb-row-column-gap, 0px );
+	/*
+	 * The content box is the Content width (unset: Layout), and that width is the columns' own: the
+	 * padding is outside it (ADR-127). Where the Row is narrower than the box plus its padding, the
+	 * padding is the floor and the columns take what is left.
+	 */
+	padding-inline-start: max( var( --jb-row-side-is ), calc( ( var( --jb-row-box ) - var( --jb-row-content, var( --jb--widths--medium, 64rem ) ) ) / 2 ) );
+	padding-inline-end: max( var( --jb-row-side-ie ), calc( ( var( --jb-row-box ) - var( --jb-row-content, var( --jb--widths--medium, 64rem ) ) ) / 2 ) );
+
+	/* The same four values, for a child that has to measure around them. See the note above. */
+	--jb-row-edge-margin-is: var( --jb-row-margin-is, 0px );
+	--jb-row-edge-margin-ie: var( --jb-row-margin-ie, 0px );
+	--jb-row-edge-pad-is: var( --jb-row-pad-is, 30px );
+	--jb-row-edge-pad-ie: var( --jb-row-pad-ie, 30px );
+
+
+	/*
+	 * The row fills its container up to its max-width — said, because `margin-inline: auto` stops
+	 * meaning "center me" and starts meaning "shrink me" the moment the parent is a flex container.
+	 *
+	 * A Row nested in a Column is exactly that case: `.jb-column-block` is `display: flex`, auto
+	 * inline margins there absorb the free space, and the row shrink-wraps its text. Measured at a
+	 * 1440px viewport, a nested content-width row rendered **213px** wide — its longest line — while
+	 * an identical top-level row rendered the full 1200px. The max-width was applied correctly in
+	 * both; the width never got there.
+	 *
+	 * Excluded for `full`, whose escape is `margin-inline: calc( 50% - 50vw )`: an explicit
+	 * `width: 100%` would pin the used width to the parent's and leave the negative margins merely
+	 * shifting the box rather than widening it, which is the full-bleed bug in a new place.
+	 */
+	width: 100%;
+
+	/*
+	 * Owning the width means winning it, and specificity is how that is lost (ADR-029).
+	 *
+	 * Twenty Twenty-One ships
+	 * `.entry-content > :not(.alignwide):not(.alignfull):not(.alignleft):not(.alignright):not(.wp-block-separator)
+	 *  { max-width: var( --responsive--aligndefault-width ) }`.
+	 * Every `:not()` contributes its argument's specificity, so that selector is **(0,6,0)** —
+	 * against an instance rule's (0,1,0) and the full-width gate's (0,2,0). Measured under TT21:
+	 * a full-width row rendered 610px of a 1440px viewport, and a content-width row ignored the
+	 * width set in the Styles hub. Both were the same rule winning.
+	 *
+	 * No selector we can write is reliably higher than an arbitrary theme's, so this does not try.
+	 * The value arrives as a custom property — which the theme's `max-width` declarations cannot
+	 * touch — and is applied here, once, with the only `!important` that decides a row's width.
+	 * The designer's value still flows through the ordinary token pipeline; only the *application*
+	 * is protected. That is Principle 5 in CSS: what the editor shows is what ships, whatever the
+	 * theme has to say about content measure.
+	 */
+	max-width: var( --jb-row-max-width, none ) !important;
+
+	/*
+	 * The block axis, owned rather than left to the theme (ADR-030).
+	 *
+	 * Not the list's bug. A *set* Row margin already won under every theme measured; this is the
+	 * opposite exposure. Twenty Twenty-One ships
+	 * `.entry-content > * { margin-bottom: calc( 0.666 * var( --global--spacing-vertical ) ) }` at
+	 * **(0,1,0)** — a tie with a single class, which source order wins *only when we emit a
+	 * declaration at all*. With no margin set there was nothing to tie with, so a Row the designer
+	 * had left alone picked up `30px` from the theme. ADR-007 says host values are never substituted
+	 * silently, and "nothing" is a value the designer chose.
+	 *
+	 * Block axis only. The inline axis is load-bearing: `margin-inline: auto` above centers a
+	 * content-width Row and the full-width rule escapes with `calc( 50% - 50vw ) !important`. An
+	 * `!important` inline default of `0` would break both.
+	 */
+	margin-block-start: var( --jb-row-margin-block-start, 0 ) !important;
+	margin-block-end: var( --jb-row-margin-block-end, 0 ) !important;
+
+	background-position: var( --jb-row-bg-x, 50% ) var( --jb-row-bg-y, 50% );
+	background-repeat: var( --jb-row-bg-repeat, no-repeat );
+	background-size: var( --jb-row-bg-size, cover );
+	background-attachment: var( --jb-row-bg-attach, scroll );
+}
+
+.jb-row-block > * {
+	min-width: 0;
+}
+
+/*
+ * A nested Row gets no inset of its own — sideways or vertically.
+ *
+ * The 30px above is about the *window* edge, and a Row inside another Row is nowhere near it — its
+ * parent already handled that. Stacking the two would indent nested content twice, and three levels
+ * of nesting would indent it three times. The same goes for the site's Vertical spacing: it is the
+ * space around a **section**, and a nested Row is a stack, a card or a panel inside one. Jumplabs
+ * measured a pattern page at 17,234px with every inner Row taking the section's 128px top and
+ * bottom, 8,651px without (2026-11-16).
+ *
+ * `.jb-row-block .jb-row-block`, not `.jb-column-block …`: a Row also nests directly inside a Row
+ * (its children are not limited to Columns), and a pattern placed through `core/block` keeps the
+ * DOM nesting even though it loses block context.
+ *
+ * This rule is more specific than the one above, which would normally be a problem: it would beat a
+ * designer's own padding. It does not, because it changes only the **fallback** — the property is
+ * the same one, so a stored value still wins in both cases and specificity never enters into it.
+ */
+.jb-row-block .jb-row-block {
+	/* The content box's padding floor, nested: none of its own unless the designer sets one. */
+	--jb-row-side-is: var( --jb-row-pad-is, 0px );
+	--jb-row-side-ie: var( --jb-row-pad-ie, 0px );
+	padding-block-start: var( --jb-row-pad-bs, 0 );
+	padding-block-end: var( --jb-row-pad-be, 0 );
+
+	/* Restated with this rule's fallback, so a Column inside a nested Row subtracts that Row's
+	   padding rather than the top-level 30px. */
+	--jb-row-edge-pad-is: var( --jb-row-pad-is, 0px );
+	--jb-row-edge-pad-ie: var( --jb-row-pad-ie, 0px );
+}
+
+/*
+ * A nested Row has no Layout box of its own (ADR-127): its parent's content box already placed it,
+ * so its columns fill it unless the designer sets a Content width. "No box" is a length no Row
+ * reaches, not `100vw`: a Row wider than the window (a card in an overflowing grid) was squeezed to
+ * the window's width. A nested Full Row (a chain of
+ * Full Rows) bleeds to the window and keeps the box, as a top-level one does.
+ */
+.jb-row-block .jb-row-block:not( [ data-width='full' ] ) {
+	padding-inline-start: max( var( --jb-row-side-is ), calc( ( var( --jb-row-box ) - var( --jb-row-content, 100000px ) ) / 2 ) );
+	padding-inline-end: max( var( --jb-row-side-ie ), calc( ( var( --jb-row-box ) - var( --jb-row-content, 100000px ) ) / 2 ) );
+}
+
+/*
+ * A page does not begin or end with a gap. See the note in the list's stylesheet (ADR-030).
+ *
+ * `min( …, 0px )` zeroes a *gap* and keeps a *pull*. A negative margin is not a gap: a card Row
+ * pulled up over the section above is the overlap idiom `block-capabilities.md` documents, and that
+ * Row is nearly always first in its Column. Zeroing it outright erased the overlap (client site,
+ * 2026-11-14).
+ */
+.jb-row-block:first-child {
+	margin-block-start: min( var( --jb-row-margin-block-start, 0px ), 0px ) !important;
+}
+
+.jb-row-block:last-child {
+	margin-block-end: min( var( --jb-row-margin-block-end, 0px ), 0px ) !important;
+}
+
+/*
+ * A Row below another block in a Column: its own top margin, else Row spacing (2026-11-16).
+ *
+ * Row spacing is the space between stacked containers (see the Column's stylesheet). A Row with a
+ * top margin of its own uses that instead: positive is a bigger gap, and negative is the overlap
+ * idiom, a pull over the block above.
+ *
+ * This replaced a `clamp()` that subtracted the Column's old `row-gap` from a negative margin, so a
+ * pull measured from the block above rather than from 16px lower. With no gap there is nothing to
+ * subtract, and the pull means what it meant before the gap existed.
+ */
+.jb-column-block > .jb-row-block:not( :first-child ) {
+	margin-block-start: var( --jb-row-margin-block-start, var( --jb--row-spacing, 16px ) ) !important;
+}
+
+/* ---------------------------------------------------------------- background */
+
+.jb-row-block[ data-background='image' ] {
+	background-image: var( --jb-row-image, none );
+}
+
+/*
+ * With parallax on, the image is an element in the media layer instead (see `Blocks\Media`), so the
+ * background must not paint it a second time behind the thing that moves.
+ */
+.jb-row-block[ data-background='image' ][ data-parallax ] {
+	background-image: none;
+}
+
+.jb-row-block[ data-background='gradient' ] {
+	background-image: linear-gradient(
+		var( --jb-row-grad-angle, var( --jb--grad-background-angle, 180deg ) ),
+		var( --jb-row-grad-from, var( --jb--grad-background-from, transparent ) ) var( --jb-row-grad-from-pos, 0% ),
+		var( --jb-row-grad-to, var( --jb--grad-background-to, transparent ) ) var( --jb-row-grad-to-pos, 100% )
+	);
+}
+
+/* A middle stop, halfway (2026-11-14). Same shape as Text's three-stop gradient (ADR-096). */
+.jb-row-block[ data-background='gradient' ][ data-gradient-via ] {
+	background-image: linear-gradient(
+		var( --jb-row-grad-angle, var( --jb--grad-background-angle, 180deg ) ),
+		var( --jb-row-grad-from, var( --jb--grad-background-from, transparent ) ) var( --jb-row-grad-from-pos, 0% ),
+		var( --jb-row-grad-via, var( --jb--grad-background-via, transparent ) ) 50%,
+		var( --jb-row-grad-to, var( --jb--grad-background-to, transparent ) ) var( --jb-row-grad-to-pos, 100% )
+	);
+}
+
+.jb-row-block[ data-background='gradient' ][ data-gradient-type='radial' ][ data-gradient-via ] {
+	background-image: radial-gradient(
+		circle at center,
+		var( --jb-row-grad-from, var( --jb--grad-background-from, transparent ) ) var( --jb-row-grad-from-pos, 0% ),
+		var( --jb-row-grad-via, var( --jb--grad-background-via, transparent ) ) 50%,
+		var( --jb-row-grad-to, var( --jb--grad-background-to, transparent ) ) var( --jb-row-grad-to-pos, 100% )
+	);
+}
+
+.jb-row-block[ data-background='gradient' ][ data-gradient-type='radial' ] {
+	background-image: radial-gradient(
+		circle at center,
+		var( --jb-row-grad-from, var( --jb--grad-background-from, transparent ) ) var( --jb-row-grad-from-pos, 0% ),
+		var( --jb-row-grad-to, var( --jb--grad-background-to, transparent ) ) var( --jb-row-grad-to-pos, 100% )
+	);
+}
+
+/*
+ * The padding drag handles — editor only, and only while the Row is selected.
+ *
+ * They sit *inside* the padding they move, spanning the full width, so the thing you grab is the
+ * band of space itself rather than a dot somewhere near it. `z-index: 4` puts them over the content
+ * and under the resizer, which is the order they are reached in.
+ */
+/*
+ * The handle **is** the padding band, not a strip at its edge.
+ *
+ * It was a fixed 14px at the very top and bottom, which meant a row with 60px of padding offered
+ * 14px of target and 46px that looked identical and did nothing — grabbing there got WordPress's
+ * block drag and a hand cursor instead. The band a designer is judging is the whole space, so the
+ * whole space is what responds, with the grip centred in it.
+ *
+ * `max()` keeps a minimum target when the padding is small or zero, which is exactly when a drag is
+ * most needed and least aimable.
+ */
+.jb-row__pad-handle {
+	position: absolute;
+	z-index: 4;
+	right: 0;
+	left: 0;
+	display: flex;
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: ns-resize;
+	align-items: center;
+	justify-content: center;
+	touch-action: none;
+}
+
+/* The Row's "+" (add a block) sits in the bottom padding band: it stays clickable over the handle (QA 2026-12-04). */
+.jb-row-block > .block-list-appender {
+	z-index: 5;
+}
+
+.jb-row__pad-handle[ data-edge='start' ] {
+	top: 0;
+	height: max( 16px, var( --jb-row-chrome-bs, 0px ) );
+}
+
+.jb-row__pad-handle[ data-edge='end' ] {
+	bottom: 0;
+	height: max( 16px, var( --jb-row-chrome-be, 0px ) );
+}
+
+.jb-row__pad-grip {
+	width: 36px;
+	height: 3px;
+	border-radius: 2px;
+	background: color-mix( in srgb, var( --wp-admin-theme-color, #3858e9 ) 45%, transparent );
+	transition: background-color 120ms ease-out, width 120ms ease-out;
+}
+
+.jb-row__pad-handle:hover .jb-row__pad-grip,
+.jb-row__pad-handle.is-active .jb-row__pad-grip {
+	width: 52px;
+	background: var( --wp-admin-theme-color, #3858e9 );
+}
+
+.jb-row__pad-handle:focus-visible .jb-row__pad-grip {
+	width: 52px;
+	background: var( --wp-admin-theme-color, #3858e9 );
+	box-shadow: 0 0 0 2px #fff, 0 0 0 4px var( --wp-admin-theme-color, #3858e9 );
+}
+
+.jb-row__pad-readout {
+	position: absolute;
+	padding: 1px 7px;
+	border-radius: 3px;
+	background: #fff;
+	color: #14161a;
+	font-size: 11px;
+	font-weight: 600;
+	pointer-events: none;
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.jb-row__pad-grip {
+		transition: none;
+	}
+}
+
+/* ------------------------------------------------------- media, editor only */
+
+/*
+ * The inspector's slide list, and the canvas video preview.
+ *
+ * Both live here rather than in the controls stylesheet because they belong to this block's media
+ * feature, and the Row's chooser and resizer set the precedent: editor affordances ship in the
+ * block's own sheet, where they cost a page their bytes and nothing else. None of these selectors
+ * matches anything on the front end.
+ */
+/*
+ * The editor's stand-in when a video has no still to show — a Vimeo background with no poster set.
+ *
+ * A flat panel that says what will happen, rather than a blank row that looks broken. Editor only:
+ * `data-media="video-still"` is never emitted by `Blocks\Media`.
+ */
+.jb-row__media[ data-media='video-still' ] {
+	display: grid;
+	background: #1e1e1e;
+	place-items: center;
+}
+
+.jb-row__still-note {
+	padding: 6px 10px;
+	border-radius: 3px;
+	background: rgb( 255 255 255 / 12% );
+	color: #fff;
+	font-size: 12px;
+	letter-spacing: 0.02em;
+}
+
+.jb-media__note {
+	margin: 6px 0 0;
+	color: var( --jb-mute-text, #6b7280 );
+	font-size: 12px;
+}
+
+.jb-row__video-preview {
+	display: block;
+	width: 100%;
+	max-height: 140px;
+	border-radius: 3px;
+	object-fit: cover;
+}
+
+.jb-slides {
+	display: grid;
+	gap: 10px;
+}
+
+.jb-slides__item {
+	display: grid;
+	padding: 10px;
+	gap: 8px;
+	border: 1px solid var( --jb-hairline, #e3e6eb );
+	border-radius: 4px;
+}
+
+.jb-slides__header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.jb-slides__count {
+	color: var( --jb-mute-text, #6b7280 );
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.jb-slides__order {
+	display: flex;
+	gap: 2px;
+}
+
+.jb-slides__media {
+	display: grid;
+	gap: 6px;
+	justify-items: start;
+}
+
+.jb-slides__thumb {
+	width: 100%;
+	height: 64px;
+	border-radius: 3px;
+	object-fit: cover;
+}
+
+.jb-slides__note {
+	margin: 0;
+	color: var( --jb-mute-text, #6b7280 );
+	font-size: 12px;
+}
+
+/* --------------------------------------------------------------- media layer */
+
+/*
+ * Video and slides paint here — beneath the overlay, above the row's own background color.
+ *
+ * `overflow: hidden` with an inherited radius is what keeps a full-bleed video inside a rounded
+ * row, and it is also what lets a slide be scaled to cover without escaping the box.
+ */
+.jb-row__media {
+	position: absolute;
+	z-index: 0;
+	border-radius: inherit;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+/*
+ * Controls are the exception to `pointer-events: none`.
+ *
+ * The layer ignores the pointer so a click always reaches the content above it; a pause button that
+ * cannot be clicked is worse than no pause button, so operable children take it back.
+ */
+.jb-row__media button,
+.jb-row__media[ data-media='video' ] video[ controls ] {
+	pointer-events: auto;
+}
+
+/*
+ * `object-fit: cover` on a box pinned to the row: the video fills the row and crops, which is what
+ * every background does. Without the explicit size the intrinsic dimensions win and a 1920px video
+ * decides how big the row is.
+ */
+.jb-row__video {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: 0;
+	object-fit: cover;
+}
+
+/*
+ * An embedded player cannot be told to crop — an iframe has no `object-fit`, and YouTube and Vimeo
+ * letterbox inside whatever box they are given. So the box is made large enough to cover in both
+ * directions and centered on the row, which is the only way to fill an arbitrary row shape with a
+ * fixed-ratio player.
+ *
+ * `min-width`/`min-height` in viewport units rather than percentages because a percentage would
+ * resolve against the row, and the row is the thing being covered.
+ */
+/*
+ * A frame for third-party players, so parallax has something to move that is not the iframe.
+ *
+ * The embed centres itself with a transform of its own; animating a second transform on the same
+ * element would simply replace it and knock the player off centre.
+ */
+.jb-row__embed-frame {
+	position: absolute;
+	inset: 0;
+}
+
+.jb-row__video--embed {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 100vw;
+	height: 56.25vw;
+	min-width: 177.78vh;
+	min-height: 100vh;
+	transform: translate( -50%, -50% );
+}
+
+/* ------------------------------------------------------------------- slides */
+
+.jb-row__slides {
+	position: absolute;
+	inset: 0;
+}
+
+/*
+ * Every slide is stacked in the same place and only the active one is opaque.
+ *
+ * Opacity rather than `display` or `visibility`: those cannot be transitioned, and the cross-fade
+ * is the default transition. The inactive slides stay in the layout so switching costs no reflow.
+ */
+.jb-row__slide {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	transition: opacity var( --jb-row-slider-speed, 400ms ) ease-in-out;
+}
+
+.jb-row__slide.is-active {
+	opacity: 1;
+}
+
+.jb-row__slide-image,
+.jb-row__image {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+/*
+ * The focal point survives the move to an element.
+ *
+ * `--jb-row-bg-x` / `--jb-row-bg-y` are what the focal picker writes for the CSS background, and
+ * `object-position` takes the same pair — so dragging the dot onto a face keeps working when the
+ * image becomes a layer.
+ */
+.jb-row__image {
+	object-position: var( --jb-row-bg-x, 50% ) var( --jb-row-bg-y, 50% );
+}
+
+.jb-row__media[ data-fit='contain' ] .jb-row__image {
+	object-fit: contain;
+}
+
+.jb-row__media[ data-fit='none' ] .jb-row__image {
+	object-fit: none;
+}
+
+/*
+ * The slide transition moves the layer instead of fading it.
+ *
+ * Both directions are the same animation because a background slideshow has no "back" — the visitor
+ * is not reading a sequence, and a slide that flew in from the left on the way forward and from the
+ * right on the way back draws attention to a mechanism nobody is watching.
+ */
+.jb-row__media[ data-transition='slide' ] .jb-row__slide {
+	transform: translateX( 100% );
+	transition:
+		opacity var( --jb-row-slider-speed, 400ms ) ease-in-out,
+		transform var( --jb-row-slider-speed, 400ms ) ease-in-out;
+}
+
+.jb-row__media[ data-transition='slide' ] .jb-row__slide.is-active {
+	transform: translateX( 0 );
+}
+
+/*
+ * Reduced motion keeps the slideshow and drops the movement.
+ *
+ * The runtime already refuses to autoplay under this preference, so what is left is the manual
+ * step — and a visitor who asked for less motion should get the next slide, not a slide that
+ * travels. The cross-fade is shortened rather than removed so the change still reads as a change.
+ */
+@media ( prefers-reduced-motion: reduce ) {
+	.jb-row__slide,
+	.jb-row__media[ data-transition='slide' ] .jb-row__slide {
+		transform: none;
+		transition-duration: 1ms;
+	}
+}
+
+/* ---------------------------------------------------------- slider controls */
+
+/*
+ * Controls sit above the slides they drive, and below the row's content — a background slideshow's
+ * arrows must never cover the words the row exists to show.
+ */
+.jb-row__slider-arrow,
+.jb-row__slider-dots,
+.jb-row__slider-pause {
+	position: absolute;
+	z-index: 1;
+}
+
+.jb-row__slider-arrow,
+.jb-row__slider-pause,
+.jb-row__slider-dot {
+	display: grid;
+	border: 0;
+	background: none;
+	cursor: pointer;
+	place-items: center;
+}
+
+.jb-row__slider-arrow {
+	top: 50%;
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	background: var( --jb-row-slider-control, rgb( 0 0 0 / 35% ) );
+	transform: translateY( -50% );
+}
+
+.jb-row__slider-arrow[ data-tone='light' ] {
+	--jb-row-slider-control: rgb( 255 255 255 / 55% );
+	--jb-row-slider-mark: #14161a;
+}
+
+.jb-row__slider-arrow[ data-tone='dark' ] {
+	--jb-row-slider-control: rgb( 0 0 0 / 45% );
+	--jb-row-slider-mark: #fff;
+}
+
+.jb-row__slider-arrow[ data-slider-arrow='prev' ] {
+	left: 12px;
+}
+
+.jb-row__slider-arrow[ data-slider-arrow='next' ] {
+	right: 12px;
+}
+
+/* The chevron is a rotated border corner rather than an SVG: two lines instead of an icon file. */
+.jb-row__slider-arrow::after {
+	content: '';
+	width: 9px;
+	height: 9px;
+	border-top: 2px solid var( --jb-row-slider-mark, #fff );
+	border-right: 2px solid var( --jb-row-slider-mark, #fff );
+}
+
+.jb-row__slider-arrow[ data-slider-arrow='prev' ]::after {
+	margin-left: 3px;
+	transform: rotate( -135deg );
+}
+
+.jb-row__slider-arrow[ data-slider-arrow='next' ]::after {
+	margin-right: 3px;
+	transform: rotate( 45deg );
+}
+
+.jb-row__slider-dots {
+	display: flex;
+	bottom: 14px;
+	left: 50%;
+	gap: 8px;
+	transform: translateX( -50% );
+}
+
+.jb-row__slider-dots[ data-tone='light' ] {
+	--jb-row-slider-mark: #fff;
+}
+
+.jb-row__slider-dots[ data-tone='dark' ] {
+	--jb-row-slider-mark: #14161a;
+}
+
+.jb-row__slider-dot {
+	width: 10px;
+	height: 10px;
+	padding: 0;
+	border-radius: 50%;
+	background: var( --jb-row-slider-mark, #fff );
+	opacity: 0.45;
+	transition: opacity 150ms ease-out;
+}
+
+.jb-row__slider-dot.is-active {
+	opacity: 1;
+}
+
+/*
+ * The pause control is always present when the slideshow moves on its own, and it is not styled to
+ * disappear. See `Blocks\Media::pause()` for why it has no setting to turn it off.
+ */
+.jb-row__slider-pause {
+	right: 12px;
+	bottom: 12px;
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	background: rgb( 0 0 0 / 45% );
+}
+
+.jb-row__slider-pause::after {
+	content: '';
+	width: 10px;
+	height: 10px;
+	border-right: 3px solid #fff;
+	border-left: 3px solid #fff;
+}
+
+/* Pressed means paused, so the glyph becomes the play triangle that says what pressing does next. */
+.jb-row__slider-pause[ aria-pressed='true' ]::after {
+	width: 0;
+	height: 0;
+	border-width: 6px 0 6px 10px;
+	border-style: solid;
+	border-color: transparent transparent transparent #fff;
+}
+
+.jb-row__media :focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: 2px;
+}
+
+/* ----------------------------------------------------------------- parallax */
+
+/*
+ * Parallax with no JavaScript, via a scroll-driven animation (ADR-034).
+ *
+ * `animation-timeline: view()` ties the animation's progress to the element crossing the viewport,
+ * which is exactly what parallax is — so the browser runs it on the compositor and we ship no
+ * runtime at all. Kadence spends 4,260 bytes gzipped (jarallax plus its initializer) on the same
+ * effect.
+ *
+ * **The whole feature is inside `@supports`.** Where scroll timelines have not shipped, every rule
+ * here is skipped and the background is simply still: no animation, no broken layout, no fallback
+ * to maintain. That is the trade this approach makes, and it is the reason it costs nothing.
+ */
+@supports ( animation-timeline: view() ) {
+	/*
+	 * One rule for all three background types, because all three are elements in the media layer —
+	 * video, slides, and (only when it has to move) an image.
+	 *
+	 * The animation is on the **content**, never on `.jb-row__media` itself. The layer is what clips,
+	 * so it has to stay exactly the row's size; an overscanned layer is not clipped by anything and
+	 * spills over the header above the row, which is precisely what shipped.
+	 *
+	 * A transform is composited. The `background-position` animation this replaced was not, and
+	 * worse, it could not promise a distance: a percentage of `cover`'s incidental overflow moves a
+	 * tall photo hardly at all. See `Blocks\Media::markup()`.
+	 */
+.jb-row-block[ data-parallax ] .jb-row__image,
+.jb-row-block[ data-parallax ] .jb-row__slides,
+.jb-row-block[ data-parallax ] .jb-row__embed-frame,
+.jb-row-block[ data-parallax ] video.jb-row__video {
+		animation: jb-row-parallax-shift linear both;
+		animation-timeline: view();
+	}
+}
+
+/*
+ * Overscan, so movement reveals more media rather than the edge of it.
+ *
+ * A **fixed** 40% each side rather than one derived from the depth, and the reason is arithmetic
+ * that the first version got wrong. A transform percentage resolves against *the moving element's
+ * own height*, not its container. When the overscan was `2 × depth` and the travel was `depth%`,
+ * the element was 1.6× the row at depth 30 and therefore travelled 0.48 row-heights into 0.30 of
+ * headroom — it ran off its own edge and showed a gap at the extremes.
+ *
+ * With the box fixed at 180% of the row, `depth% of the row` is `depth ÷ 1.8` of the element, which
+ * is the 0.5556 below. Travel is then exactly `depth%` of the row and always fits: the deepest
+ * setting, 30, uses 30 of the 40 available.
+ *
+ * Outside `@supports` deliberately: it is the same box either way, so a browser without scroll
+ * timelines frames the row identically to one with them.
+ */
+/*
+ * The parallax layer clips with `overflow: clip`, not `hidden` and not `clip-path`.
+ *
+ * `overflow: hidden` makes an element a **scroll container**, and `animation-timeline: view()`
+ * measures the animated element against its nearest scrollport — which would be this box rather than
+ * the window. The timeline was degenerate and the animation never advanced: the image sat still
+ * while every rule looked correct.
+ *
+ * `clip-path: inset(0)` fixed that and lost the rounded corner, because a plain `inset()` knows
+ * nothing about `border-radius` — so a rounded row clipped its overlay and not its background.
+ *
+ * `overflow: clip` is the one that does both. It is explicitly **not** a scroll container, which is
+ * the whole reason the value exists next to `hidden`, and being an overflow value it respects the
+ * `border-radius` this layer already inherits.
+ */
+.jb-row-block[ data-parallax ] .jb-row__media {
+	overflow: clip;
+}
+
+.jb-row-block[ data-parallax ] .jb-row__image,
+.jb-row-block[ data-parallax ] .jb-row__slides,
+.jb-row-block[ data-parallax ] .jb-row__embed-frame,
+.jb-row-block[ data-parallax ] video.jb-row__video {
+	position: absolute;
+	top: -40%;
+	left: 0;
+	width: 100%;
+	height: 180%;
+}
+
+@keyframes jb-row-parallax-shift {
+	from {
+		transform: translateY( calc( var( --jb-row-parallax-depth, 18 ) * -0.5556% ) );
+	}
+
+	to {
+		transform: translateY( calc( var( --jb-row-parallax-depth, 18 ) * 0.5556% ) );
+	}
+}
+
+/*
+ * Reduced motion switches both scrolling effects off — parallax **and** `background-attachment:
+ * fixed`.
+ *
+ * The `fixed` half is a defect this rule fixes rather than a consequence of parallax. It has
+ * shipped since the attachment control was added and never had this guard, while `core/cover` — the
+ * block it borrows the technique from — has always disabled its own `has-parallax` under the same
+ * query. A pinned background is motion the visitor did not ask for by any other name.
+ */
+@media ( prefers-reduced-motion: reduce ) {
+.jb-row-block[ data-parallax ] .jb-row__image,
+.jb-row-block[ data-parallax ] .jb-row__slides,
+.jb-row-block[ data-parallax ] .jb-row__embed-frame,
+.jb-row-block[ data-parallax ] video.jb-row__video {
+		animation: none;
+	}
+
+	.jb-row-block {
+		background-attachment: scroll !important;
+	}
+}
+
+/* ------------------------------------------------------------------- overlay */
+
+/*
+ * A pseudo-element rather than a second background layer.
+ *
+ * Background layers all paint *below* the element's own content, which is what an overlay needs —
+ * but they also cannot carry their own opacity or blend mode, and both are the point of an overlay.
+ * `::before` gets all three.
+ *
+ * It inherits the row's radius so a rounded row does not show square corners of tint, and it is
+ * `pointer-events: none` so it never eats a click meant for the content beneath it.
+ */
+.jb-row-block[ data-overlay ]::before {
+	content: '';
+	position: absolute;
+	z-index: 1;
+	border-radius: inherit;
+	background-color: var( --jb-row-overlay-color, transparent );
+	inset: 0;
+	mix-blend-mode: var( --jb-row-overlay-blend, normal );
+	opacity: var( --jb-row-overlay-opacity, 1 );
+	pointer-events: none;
+}
+
+/*
+ * A row with an overlay is its own stacking context (ADR-119).
+ *
+ * Its overlay sits at `z-index: 1` and its content at 2. Without a context of its own those layers
+ * stack against the row's *siblings*, so the next row pulled up over it with a negative margin (the
+ * cards that overlap a hero) was painted under this row's overlay. Found on a client pilot.
+ * `isolation` also keeps the overlay's blend mode blending with this row's background only. The cost:
+ * something inside this row can no longer rise above a later sibling (a dropdown in a hero).
+ */
+.jb-row-block[ data-overlay ] {
+	isolation: isolate;
+}
+
+.jb-row-block[ data-overlay='gradient' ]::before {
+	background-color: transparent;
+	background-image: linear-gradient(
+		var( --jb-row-overlay-angle, var( --jb--grad-overlay-angle, 180deg ) ),
+		var( --jb-row-overlay-from, var( --jb--grad-overlay-from, transparent ) ) var( --jb-row-overlay-from-pos, 0% ),
+		var( --jb-row-overlay-to, var( --jb--grad-overlay-to, transparent ) ) var( --jb-row-overlay-to-pos, 100% )
+	);
+}
+
+/*
+ * Content sits above the overlay.
+ *
+ * **Selected positively, by what a column actually is** — `.jb-column-block` on the page,
+ * `.block-editor-block-list__block` in the editor — rather than `> *` with the chrome excluded.
+ *
+ * The exclusion form was written three times and was wrong all three: it re-declared
+ * `position: relative` on the edge shapes, then on the resize handles, then on the contrast pill,
+ * each of which is absolutely positioned and each of which silently became a grid item and shoved
+ * the real columns out of place. Every new piece of editor chrome was a fresh chance to forget.
+ *
+ * A positive selector cannot make that mistake: anything that is not a block is simply not matched.
+ *
+ * **It named `.jb-column-block`, and a Row does not only hold columns.** The Row restricts nothing —
+ * `allowedBlocks` is unset — so a nested Row, a Text, an Image can all be direct children, and every
+ * one of them was left at `z-index: auto`, underneath the overlay. A hero built as
+ * `Row (overlay) > Row (wide) > Column` had its headline, its buttons and its image veiled by the
+ * gradient meant to sit behind them. The list was not wrong about columns; it was incomplete about
+ * children.
+ *
+ * `[ class*='wp-block' ]` is the marker every block carries and no chrome does: a column is
+ * `wp-block-jumpblocks-column`, a nested row `wp-block-jumpblocks-row`, a core block `wp-block-*`,
+ * while the media layer and the edge shapes are `jb-row__media` and `jb-row__divider`. It stays a
+ * positive selector — it just names what a *block* is instead of what one particular block is.
+ */
+.jb-row-block[ data-overlay ] > [ class*='wp-block' ],
+.jb-row-block[ data-overlay ] > .block-editor-block-list__block,
+.jb-row-block[ data-background='video' ] > [ class*='wp-block' ],
+.jb-row-block[ data-background='video' ] > .block-editor-block-list__block,
+.jb-row-block[ data-background='slider' ] > [ class*='wp-block' ],
+.jb-row-block[ data-background='slider' ] > .block-editor-block-list__block {
+	position: relative;
+	z-index: 2;
+}
+
+/* -------------------------------------------------------------------- shadow */
+
+/*
+ * Composed from five simple values so each one passes the allow-list on its own. Two rules rather
+ * than an `inset` keyword spliced into the middle of a shorthand, because the keyword's position is
+ * not somewhere a custom property can sit safely.
+ */
+.jb-row-block[ data-shadow='outer' ] {
+	box-shadow: var( --jb-row-shadow-x, 0 ) var( --jb-row-shadow-y, 4px )
+		var( --jb-row-shadow-blur, 12px ) var( --jb-row-shadow-spread, 0 )
+		var( --jb-row-shadow-color, rgba( 20, 22, 26, 0.14 ) );
+}
+
+/*
+ * The inset shadow is drawn on a layer of its own, above everything that can cover it.
+ *
+ * An inset `box-shadow` paints on the element's own background, and **below every positioned
+ * descendant**. The Row has two of those by design: `.jb-row__media` at `z-index: 0`, which carries
+ * video, slides and the parallax image, and the overlay `::before` at `z-index: 1`. Either one
+ * covers the whole padding box, so the shadow was painted and then painted over — reported as
+ * "inset box-shadow doesn't work if there is a background image", which is exactly the parallax and
+ * media case.
+ *
+ * So `::after` carries it instead, stacked above both. It has no background of its own: an element
+ * with a transparent background still paints its inset shadow, which is what makes a shadow-only
+ * layer possible at all. `pointer-events: none` keeps it out of the way of every click, and the
+ * inherited radius keeps the rim following a rounded row rather than cutting its corners square.
+ */
+/*
+ * The inset shadow is drawn on a layer of its own, above everything that can cover it.
+ *
+ * An inset `box-shadow` paints on the element's own background, and **below every positioned
+ * descendant**. The Row has two of those by design: `.jb-row__media` at `z-index: 0`, which carries
+ * video, slides and the parallax image, and the overlay `::before` at `z-index: 1`. Either one
+ * covers the whole padding box, so the shadow was painted and then painted over — reported as
+ * "inset box-shadow doesn't work if there is a background image", which is exactly the parallax and
+ * media case.
+ *
+ * So `::after` carries it instead, stacked above both. It has no background of its own: an element
+ * with a transparent background still paints its inset shadow, which is what makes a shadow-only
+ * layer possible at all. `pointer-events: none` keeps it out of the way of every click, and the
+ * inherited radius keeps the rim following a rounded row rather than cutting its corners square.
+ */
+.jb-row-block[ data-shadow='inset' ]::after {
+	content: '';
+	position: absolute;
+	z-index: 2;
+	border-radius: inherit;
+	box-shadow: inset var( --jb-row-shadow-x, 0 ) var( --jb-row-shadow-y, 2px )
+		var( --jb-row-shadow-blur, 6px ) var( --jb-row-shadow-spread, 0 )
+		var( --jb-row-shadow-color, rgba( 20, 22, 26, 0.2 ) );
+	inset: 0;
+	pointer-events: none;
+}
+
+
+/* ------------------------------------------------------------------ dividers */
+
+/*
+ * Real elements, not pseudo-elements.
+ *
+ * `::before` is the overlay, `::after` would leave the second edge with nowhere to go, and each
+ * divider needs its own color and height. Two spans cost two nodes and buy an edge treatment that
+ * is fully independent top and bottom.
+ *
+ * The shape arrives as a **mask**, with the color a normal property beneath it. Baking the color
+ * into the SVG would put a `var(--jb--color--primary)` inside a data URI, where it is only text the
+ * browser never substitutes — dividers would be the one thing in the block that could not use a
+ * token. See `Styles\Dividers`.
+ */
+.jb-row__divider {
+	position: absolute;
+	z-index: 3;
+	right: 0;
+	left: 0;
+	height: var( --jb-divider-height, 60px );
+	background-color: var( --jb-divider-color, #fff );
+	pointer-events: none;
+	-webkit-mask-image: var( --jb-divider-mask );
+	mask-image: var( --jb-divider-mask );
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+	-webkit-mask-size: 100% 100%;
+	mask-size: 100% 100%;
+	transform: var( --jb-divider-transform, none );
+}
+
+.jb-row__divider[ data-edge='top' ] {
+	top: 0;
+	--jb-divider-mask: var( --jb-row-divider-top );
+	--jb-divider-color: var( --jb-row-divider-top-color, #fff );
+	--jb-divider-height: var( --jb-row-divider-top-height, 60px );
+	--jb-divider-transform: var( --jb-row-divider-top-transform, none );
+}
+
+.jb-row__divider[ data-edge='bottom' ] {
+	bottom: 0;
+	--jb-divider-mask: var( --jb-row-divider-bottom );
+	--jb-divider-color: var( --jb-row-divider-bottom-color, #fff );
+	--jb-divider-height: var( --jb-row-divider-bottom-height, 60px );
+	--jb-divider-transform: var( --jb-row-divider-bottom-transform, none );
+}
+
+/*
+ * Out (F68, stress test 2026-11-18): the shape sits outside the row, over the neighbor, pointing
+ * away, so a curve rises into the section above as a dome instead of dipping into this one. Drawn
+ * in the row's own color unless a color is set (`data-own-color`), since it is the row reaching out.
+ * The row does not clip its overflow, and the divider is positioned above the neighbor's content.
+ */
+.jb-row__divider[ data-edge='top' ][ data-direction='out' ] {
+	top: auto;
+	bottom: 100%;
+}
+
+.jb-row__divider[ data-edge='bottom' ][ data-direction='out' ] {
+	top: 100%;
+	bottom: auto;
+}
+
+.jb-row__divider[ data-own-color ] {
+	background-color: inherit;
+}
+
+/*
+ * A row with an edge shape clips sideways only (proposals 2026-11-17, C3). `hidden` clipped the
+ * vertical axis too, so a card pulled past a tilt edge into the next section was cut off (a client site).
+ * `overflow-x: clip` still stops a flipped or scaled shape from widening the page, is not a scroll
+ * container, and leaves an overlap visible. An overlapping box needs a z-index above the divider's 3.
+ * An outward shape (F68) lives outside the box and is not clipped at all.
+ */
+.jb-row-block:has( > .jb-row__divider ):not( :has( > .jb-row__divider[ data-direction='out' ] ) ) {
+	overflow-x: clip;
+}
+
+/* ------------------------------------------------------------------ resizers */
+
+/*
+ * Editor-only. They ship in the block stylesheet rather than an editor-only one because the row's
+ * own layout rules live here and the two have to agree about stacking; nothing renders them on the
+ * front end, so they cost the page nothing but their bytes.
+ */
+.jb-row__resizer {
+	position: absolute;
+	z-index: 4;
+
+	/*
+	 * The handle spans the **columns**, not the row's padding.
+	 *
+	 * `top: 0` is the padding box, so on a row with generous block padding the gutter line ran well
+	 * above and below the tracks it resizes — pointing at empty space and implying the padding was
+	 * part of what you were dragging. Inset by the row's own padding, it starts and ends exactly
+	 * where the columns do.
+	 *
+	 * Readable only because padding now travels as custom properties: the same values `style.css`
+	 * applies to `padding-block-*` are the ones offset here, so the two cannot disagree, and a
+	 * responsive padding moves the handle with it at every breakpoint.
+	 *
+	 * `--jb-row-chrome-*` rather than `--jb-row-pad-*`: the padding properties are registered
+	 * `inherits: false` so a nested Row cannot pick up its parent's, and this element is a child.
+	 * `index.js` writes the chrome pair for every Row, always with a value. See the note there.
+	 */
+	top: var( --jb-row-chrome-bs, 0 );
+	bottom: var( --jb-row-chrome-be, 0 );
+	width: 18px;
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: col-resize;
+
+	/* Centered on the gutter, which is what the measured `left` refers to. */
+	transform: translateX( -50% );
+}
+
+/*
+ * The grip has to be visible on **any** row background, which rules out the prototype's
+ * `rgba(255,255,255,.35)` — that was drawn over a dark hero and is invisible on a white row, which
+ * is what shipped first. The accent reads on both, and the white ring keeps it off a background
+ * that happens to be teal.
+ */
+.jb-row__resizer-grip {
+	display: block;
+	width: 3px;
+	height: 100%;
+	margin-inline: auto;
+	border-radius: 2px;
+	background: color-mix( in srgb, var( --wp-admin-theme-color, #3858e9 ) 50%, transparent );
+	box-shadow: 0 0 0 1px rgba( 255, 255, 255, 0.55 );
+	transition: width 120ms ease-out, background-color 120ms ease-out;
+}
+
+/*
+ * The accent is the user's admin color scheme, not a color of ours (ADR-032).
+ *
+ * Written out at each site rather than aliased to one custom property: these rules ship in the
+ * block's own stylesheet, which loads per block and conditionally, so a `:root` alias declared in
+ * one block's sheet would be absent exactly when that block is not on the page. The fallback is
+ * core's default scheme color, which is what a document with no admin scheme — the front end —
+ * would use; none of these selectors match there.
+ */
+.jb-row__resizer:hover .jb-row__resizer-grip,
+.jb-row__resizer.is-active .jb-row__resizer-grip {
+	width: 5px;
+	background: var( --wp-admin-theme-color, #3858e9 );
+}
+
+/*
+ * The button's own outline is suppressed and replaced on the grip. Left alone it is the browser's
+ * blue, which fights the accent and traces an 18px box around a 3px bar.
+ */
+.jb-row__resizer:focus {
+	outline: none;
+}
+
+.jb-row__resizer:focus-visible .jb-row__resizer-grip {
+	width: 5px;
+	background: var( --wp-admin-theme-color, #3858e9 );
+	box-shadow: 0 0 0 2px #fff, 0 0 0 4px var( --wp-admin-theme-color, #3858e9 );
+}
+
+/*
+ * The live readout: every column, with the dragged pair filled.
+ *
+ * Sits **above** the row rather than inside it — inside, it covers the content it is describing and
+ * has to invert against whatever background the row happens to have.
+ */
+.jb-row__resizer-readout {
+	position: absolute;
+	top: -11px;
+	left: 50%;
+	display: flex;
+	gap: 1px;
+	align-items: center;
+	padding: 4px 5px;
+	border-radius: 3px;
+	background: #14161a;
+	box-shadow: 0 2px 6px rgba( 20, 22, 26, 0.3 );
+	white-space: nowrap;
+	transform: translateX( -50% );
+}
+
+.jb-row__resizer-part {
+	padding: 0 3px;
+	color: #8b94a3;
+	font-family: inherit;
+	font-variant-numeric: tabular-nums;
+	font-size: 11px;
+	font-weight: 500;
+}
+
+.jb-row__resizer-part.is-active {
+	padding: 1px 4px;
+	border-radius: 2px;
+	background: var( --wp-admin-theme-color, #3858e9 );
+	color: #fff;
+	font-weight: 600;
+}
+
+/* The snap step, after a divider — visible exactly when it matters and nowhere else. */
+.jb-row__resizer-step {
+	margin-inline-start: 3px;
+	padding-inline-start: 6px;
+	border-inline-start: 1px solid #3c434a;
+	color: color-mix( in srgb, var( --wp-admin-theme-color, #3858e9 ) 45%, #fff );
+	font-family: inherit;
+	font-variant-numeric: tabular-nums;
+	font-size: 9px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.jb-row__resizer-grip {
+		transition: none;
+	}
+}
+
+
+/* ------------------------------------------------------------- editor states */
+
+/*
+ * Structure guides. Editor-only, and **only while there is nothing to look at yet**.
+ *
+ * Two things were wrong with the first version and both came from over-reaching:
+ *
+ * 1. **A diagonal hatch marking the padding.** It was drawn at every stage and competed with the
+ *    content and the background color for attention. An outline says where the row is; a texture
+ *    over the whole thing says look at me. Gone entirely.
+ * 2. **Guides that stayed up once the row had content.** Structure that is already visible does not
+ *    need marking — the content shows you where the columns are. Guides earn their place only while
+ *    a box is empty and there is nothing else to see.
+ *
+ * So: the row outlines while every column is empty, and a column outlines while it alone is empty.
+ * A filled column in a half-built row keeps its guide off; its neighbor keeps one until it is used.
+ */
+.jb-row-block.is-empty {
+	/* A grid takes its height from its content, so an empty one is zero pixels tall. */
+	min-height: 92px;
+	outline: 1px dashed color-mix( in srgb, var( --wp-admin-theme-color, #3858e9 ) 42%, transparent );
+	outline-offset: -1px;
+}
+
+/*
+ * The layout chooser, shown on a Row nobody has shaped yet. Editor-only.
+ *
+ * The first decision about a Row is its shape, and until this existed that decision was made in a
+ * sidebar the designer had not opened. Six tiles, and the single-bar one is the escape hatch rather
+ * than a separate button beside it.
+ */
+.jb-row__chooser {
+	grid-column: 1 / -1;
+	padding: 16px 14px;
+	border: 1px dashed var( --jb-inherit-ring, #cfd5de );
+	border-radius: 3px;
+	background: #fbfcfc;
+}
+
+.jb-row__chooser-title {
+	display: block;
+	margin-block-end: 11px;
+	color: #8b94a3;
+	font-size: 10px;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-align: center;
+	text-transform: uppercase;
+}
+
+/*
+ * The contrast warning's canvas mirror. Editor-only, and shown only while the Row is selected.
+ *
+ * One line, in the corner, over the background that caused it — the panel carries the ratio and the
+ * fix. Never blocking: a low-contrast pairing is sometimes deliberate.
+ */
+.jb-row__contrast {
+	position: absolute;
+	z-index: 5;
+	top: 6px;
+	right: 6px;
+	padding: 3px 8px;
+	border-radius: 3px;
+	background: #fbf3e6;
+	box-shadow: 0 1px 4px rgba( 20, 22, 26, 0.25 );
+	color: #7a5a1c;
+	font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+	font-size: 11px;
+	font-weight: 500;
+	pointer-events: none;
+	user-select: none;
+}
+
+/*
+ * While the chooser is up it is the whole UI. The empty column tracks and the padding hatch behind
+ * it are noise competing with the single decision being asked for.
+ */
+.jb-row-block.is-choosing > .block-editor-block-list__block,
+.jb-row-block.is-choosing > .block-list-appender {
+	display: none;
+}
+
+/*
+ * The chooser's tiles are styled **here**, not in the controls stylesheet.
+ *
+ * The panel's CSS loads in the sidebar; this renders inside the editor canvas iframe, which only
+ * gets the block's own stylesheet. The tiles came up as a collapsed strip until this existed — the
+ * same component, drawn twice, in two documents that load different CSS.
+ */
+.jb-row__chooser .jb-presets {
+	display: grid;
+	grid-template-columns: repeat( 3, 1fr );
+	gap: 7px;
+}
+
+.jb-row__chooser .jb-preset {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	padding: 5px;
+	border: 1px solid #e3e6eb;
+	border-radius: 3px;
+	background: #f6f7f9;
+	cursor: pointer;
+}
+
+.jb-row__chooser .jb-preset:hover {
+	border-color: var( --wp-admin-theme-color, #3858e9 );
+}
+
+.jb-row__chooser .jb-preset.is-on {
+	border-color: var( --wp-admin-theme-color, #3858e9 );
+	background: color-mix( in srgb, var( --wp-admin-theme-color, #3858e9 ) 12%, #fff );
+}
+
+.jb-row__chooser .jb-preset__bars {
+	display: flex;
+	gap: 2px;
+	height: 24px;
+}
+
+.jb-row__chooser .jb-preset__bar {
+	display: block;
+	flex-basis: 0;
+	min-width: 0;
+	border-radius: 1px;
+	background: #cfd5de;
+}
+
+.jb-row__chooser .jb-preset.is-on .jb-preset__bar {
+	background: var( --wp-admin-theme-color, #3858e9 );
+}
+
+/**
+ * Full width — the Row escaping its container without the theme's layout system (ADR-021).
+ *
+ * `50%` resolves against the *parent*, so this expands symmetrically around the parent's center. For
+ * a top-level Row, or one nested inside single-column ancestors, that center is the viewport's and
+ * the Row lands exactly on the page edges. Inside a column that is not itself centered it takes the
+ * full viewport width but sits offset — a documented limitation (ADR-021), and one core's own
+ * `alignfull` handles worse: nested inside a grid it collapses to content width instead.
+ *
+ * **The scroll bar.** `50vw` includes it, exactly as `100vw` does: wherever the browser reserves
+ * space for one (Windows; macOS set to always show them) each side pushes out by half its width and
+ * the page scrolls sideways by about 8px. This note used to say the negative margins avoided that;
+ * they did not, and a client found it on Windows (2026-11-16). `--jb-scrollbar` is the
+ * measured width, set on the root by `Runtime\Scrollbar`; adding half of it back lands the Row on
+ * the visible edges. With overlay scroll bars it is `0px` and nothing moves.
+ */
+/* See the note on `width` above: full width widens by negative margin, so it must not be pinned. */
+/*
+ * Layout and Wide are the width of the **columns** (ADR-127), so a Row set to one is that width plus
+ * its side padding. Custom stays the Row's outer width. (0,2,0) and `!important`, over the base
+ * rule's single application of `--jb-row-max-width`; the theme still cannot reach it (ADR-029).
+ */
+.jb-row-block:is( [ data-width='medium' ], [ data-width='wide' ] ) {
+	--jb-row-box: min( 100%, calc( var( --jb-row-max-width, 100% ) + var( --jb-row-side-is ) + var( --jb-row-side-ie ) ) );
+	max-width: calc( var( --jb-row-max-width, 100% ) + var( --jb-row-side-is ) + var( --jb-row-side-ie ) ) !important;
+}
+
+.jb-row-block[ data-width='full' ] {
+	width: auto;
+
+	/* The Row is the window (less its scroll bar and any inset), so the content box centers in that. */
+	--jb-row-inset-is: var( --jb-row-margin-is, 0px );
+	--jb-row-inset-ie: var( --jb-row-margin-ie, 0px );
+	--jb-row-box: calc( 100vw - var( --jb-scrollbar, 0px ) - var( --jb-row-inset-is ) - var( --jb-row-inset-ie ) );
+
+	/*
+	 * No `max-width` here. `full` unsets the attribute in `render.php`, so `--jb-row-max-width` is
+	 * never emitted and the base rule's `var( …, none )` fallback already resolves to `none` — with
+	 * an `!important` no theme can out-specify. A `max-width: none` at this specificity would be a
+	 * declaration that looks load-bearing and is dead (ADR-029).
+	 */
+
+	/*
+	 * `!important` is load-bearing, not laziness.
+	 *
+	 * Core's constrained layout emits
+	 * `.is-layout-constrained > :where(:not(.alignleft):not(.alignright):not(.alignfull)) {
+	 *  margin-left: auto !important; margin-right: auto !important }`
+	 * (verified in the served CSS, WordPress 7.0.2). `!important` cannot be out-specified, so
+	 * without matching it here a full-width Row silently stays at the parent's content width on
+	 * every block theme — which is exactly how this shipped for one afternoon.
+	 *
+	 * The alternative — also emitting core's `alignfull` class so its `:not(.alignfull)` skips us —
+	 * was rejected: it would hand us core's own negative margins on top of ours, which is the
+	 * compounding failure ADR-021 rejected option 2 for.
+	 */
+	/*
+	 * The escape, **plus any inset the designer asked for**.
+	 *
+	 * `calc( 50% - 50vw )` pulls the Row out to the window edge. Adding the margin inside the same
+	 * `calc()` is what lets a full-bleed Row sit 30px off the glass and stay 30px off it on a
+	 * 3440px monitor — the inset card a header or footer usually wants, which the bare escape could
+	 * not express because its `!important` discarded the margin outright.
+	 *
+	 * Through `--jb-row-inset-*`, which is registered: `calc()` needs a length to add to one, and a
+	 * margin set to 0 can arrive as a bare `0`.
+	 */
+	margin-inline-start: calc( 50% - 50vw + var( --jb-scrollbar, 0px ) / 2 + var( --jb-row-inset-is ) ) !important;
+	margin-inline-end: calc( 50% - 50vw + var( --jb-scrollbar, 0px ) / 2 + var( --jb-row-inset-ie ) ) !important;
+}
+
+/*
+ * Pinned rows (ADR-066). The pinning is CSS on purpose: a row pinned on load still pins with the
+ * runtime blocked, which is the ADR-016 division applied again.
+ *
+ * These rules said `.jb-row`, a class no Row has, so nothing pinned until 2026-12-01. The offsets
+ * are positions, not padding, which would replace the Row's own.
+ */
+.jb-row-block[data-jb-pinned] {
+	inset-inline: 0;
+	position: fixed;
+	/* Under the Header (30), whose menus and drawer are in its stacking context: never over them. */
+	z-index: var( --jb-row-z, 29 );
+}
+
+/*
+ * Over a Header that is not stuck. That is at 30 too and shares the top of the window with the bar,
+ * so it covered the bar's close button. A stuck one is above the bar, not under it. An open drawer
+ * still covers the bar.
+ */
+@container style( --jb-sticky-header: 0px ) {
+
+	.jb-row-block[data-jb-pinned="top"] {
+		z-index: var( --jb-row-z, 31 );
+	}
+}
+
+:root:has( .jb-header.is-drawer-open ) .jb-row-block[data-jb-pinned="top"] {
+	z-index: var( --jb-row-z, 29 );
+}
+
+/* A Row waiting for a scroll. Its `display` would otherwise beat the browser's rule for `hidden`. */
+.jb-row-block[data-jb-pinned][hidden] {
+	display: none;
+}
+
+/* Below the admin bar and a stuck header, as sticky Columns are (ADR-118). */
+.jb-row-block[data-jb-pinned="top"] {
+	top: calc( var( --jb-sticky-header, 0px ) + var( --wp-admin--admin-bar--height, 0px ) );
+}
+
+/* Below 600px WordPress's admin bar scrolls away with the page. */
+@media screen and ( max-width: 600px ) {
+
+	.jb-row-block[data-jb-pinned="top"] {
+		top: var( --jb-sticky-header, 0px );
+	}
+}
+
+.jb-row-block[data-jb-pinned="bottom"] {
+	/* A phone's home indicator sits over the bottom edge. */
+	bottom: env( safe-area-inset-bottom, 0px );
+}
+
+.jb-row__pinned-close {
+	background: none;
+	border: 0;
+	color: inherit;
+	cursor: pointer;
+	inset-block-start: 50%;
+	inset-inline-end: 0.5rem;
+	line-height: 1;
+	padding: 0.5rem;
+	position: absolute;
+	translate: 0 -50%;
+}
+
+.jb-row__pinned-close:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+/*
+ * A rounded Row clips what it holds.
+ *
+ * Without this the Row's radius is drawn on the Row's own box and a Column with a background of its
+ * own paints straight over the corner, squaring it off. Found on every rounded card built with
+ * these blocks; the workaround was to repeat the radius on whichever Column touched each corner,
+ * which is a duplicate value that drifts the moment the Row's radius changes.
+ *
+ * `clip`, not `hidden`. `hidden` establishes a scroll container, which would break a
+ * `position: sticky` descendant and turn an over-wide child into a scrollable region instead of a
+ * visible overflow. `clip` does neither — it only clips.
+ *
+ * Gated, so a Row with no radius is untouched and nothing that overflows today starts being cut.
+ */
+.jb-row-block[ data-jb-clip='1' ] {
+	overflow: clip;
+}
+
+/* -------------------------------------------------------------- equal height */
+
+/*
+ * Make each column's contents fill the column, so cards in a row match.
+ *
+ * The columns themselves already do fill — an unset Row is a grid whose items resolve
+ * `align-items: normal` as stretch, measured at 238px for a short column beside a tall one. What
+ * does not fill is what sits *inside* a column: a card built as a nested Row is as tall as its own
+ * text, so the same measurement gave two cards of 238px and 65px inside two equal columns. That gap
+ * is what this gate closes, and it is why the toggle could not be implemented as "stretch the
+ * columns" — they were never the problem.
+ *
+ * A column is `display: flex; flex-direction: column`, so growth along its main axis is
+ * `flex-grow`. Every direct child takes a share rather than only the first, because a column
+ * holding a heading and a card should push the card to the floor rather than leave the extra space
+ * unclaimed at the bottom; where there is one child, which is the card case this exists for, it
+ * takes all of it.
+ *
+ * Deliberately not `height: 100%`: a percentage height against a flex parent resolves against the
+ * parent's *content* box and would overflow the moment the column carried padding.
+ */
+/*
+ * First: the columns themselves, even when a vertical alignment says otherwise.
+ *
+ * An unset Row already stretches its columns, so this rule looks redundant — and it is, right up
+ * until the designer sets Vertical to Top, Middle or Bottom. Then `align-items` shrinks every
+ * column to its own content and the rule below has nothing to fill: measured at 238px and 65px with
+ * the toggle on, exactly as if it were off. The toggle is named *force* for this reason, and
+ * `align-self` on the item is what beats `align-items` on the container.
+ *
+ * So the two settings genuinely conflict, and this one wins. That is the honest reading of "force
+ * columns to 100% of row height": a designer who turns it on has said which answer they want.
+ */
+.jb-row-block[ data-equal-height ] > .jb-column-block {
+	align-self: stretch;
+}
+
+/*
+ * And the rows stretch too. Vertical writes `align-content` as well as `align-items`, so a stacked Row
+ * packs its rows (ADR-113); Match heights needs them to fill instead, and it wins, as above. (0,2,0)
+ * beats the instance class, in every breakpoint.
+ */
+.jb-row-block[ data-equal-height ] {
+	align-content: normal;
+}
+
+/*
+ * Then: what sits inside each column, which is the half the columns were never responsible for.
+ *
+ * Not in a column that places its own content (Middle, Bottom, Spread: `data-jb-valign`). Growing
+ * its blocks would fill the column and leave its alignment nothing to do — "match height" and
+ * "center the content" have to be able to coexist (Michael, 2026-11-20).
+ */
+.jb-row-block[ data-equal-height ] > .jb-column-block:not( [ data-jb-valign ] ) > * {
+	flex-grow: 1;
+}
+
+
+/*
+ * ## Lift on hover (ADR-101)
+ *
+ * Behind `data-jb-lift`, so a row that sets none of it has no transform and transitions only what
+ * it did before. On `:hover` and on `:focus-within`, so a keyboard user reaching a link inside the
+ * row sees the same cue. The shadow is behind its own gate, `data-jb-lift-shadow`, so a row
+ * that only lifts keeps whatever shadow it has at rest.
+ *
+ * The hover shadow is outer and replaces the resting one while it shows. An inset shadow is drawn on
+ * the Row's `::after` (see above) and is untouched.
+ */
+.jb-row-block[ data-jb-lift ] {
+	--jb-row-lift-duration: var( --jb-row-transition, var( --jb--transition-duration, 150ms ) );
+	--jb-row-lift-ease: var( --jb-row-easing, var( --jb--transition-easing, ease ) );
+	transition:
+		transform var( --jb-row-lift-duration ) var( --jb-row-lift-ease ),
+		box-shadow var( --jb-row-lift-duration ) var( --jb-row-lift-ease );
+}
+
+.jb-row-block[ data-jb-lift ]:is( :hover, :focus-within ) {
+	transform: translateY( var( --jb-row-lift-y, 0px ) ) scale( var( --jb-row-lift-scale, 1 ) );
+}
+
+.jb-row-block[ data-jb-lift-shadow ]:is( :hover, :focus-within ) {
+	box-shadow:
+		var( --jb-row-lift-shadow-x, 0 ) var( --jb-row-lift-shadow-y, 0 )
+		var( --jb-row-lift-shadow-blur, 0 ) var( --jb-row-lift-shadow-spread, 0 )
+		var( --jb-row-lift-shadow-color, rgb( 20 22 26 / 22% ) );
+}
+
+/*
+ * Reduced motion: nothing moves, and the shadow still appears. The transform is removed, not only its
+ * transition (ADR-016); the shadow change is kept because a shadow is not motion.
+ */
+@media ( prefers-reduced-motion: reduce ) {
+
+	.jb-row-block[ data-jb-lift ] {
+		transition: none;
+	}
+
+	.jb-row-block[ data-jb-lift ]:is( :hover, :focus-within ) {
+		transform: none;
+	}
+}
+
+/*
+ * A side with no width draws nothing (ADR-108). CSS's default border width is `medium` (3px), so a
+ * one-sided border — a bottom rule — drew on all four sides once it had a style. Zero specificity, so
+ * any width the block sets wins.
+ */
+:where( .jb-row-block ) {
+	border-width: 0;
+}
+
+/*
+ * Column dividers (disco-adv row-02 / blk-02, client review JB-4): thin rules between columns, drawn in the
+ * column gap by the grid itself (CSS gap decorations: `column-rule` on a grid). A stacked Row has one
+ * track and so no column gap, which is why the lines go when the Row stacks, with no breakpoint rule.
+ * A browser without gap decorations draws no line (decoration only; nothing else moves).
+ */
+.jb-row-block[ data-jb-rule ] {
+	column-rule: var( --jb-row-rule-width, 1px ) var( --jb-row-rule-style, solid ) var( --jb-row-rule-color, currentColor );
+}

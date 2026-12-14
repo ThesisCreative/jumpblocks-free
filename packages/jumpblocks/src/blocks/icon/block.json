@@ -1,0 +1,282 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/icon",
+	"title": "Icon+",
+	"category": "design",
+	"description": "One icon, on its own. Sized, colored and optionally linked, from a library of 127.",
+	"keywords": [
+		"svg",
+		"symbol",
+		"glyph",
+		"lucide"
+	],
+	"textdomain": "jumpblocks",
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"interactivity": {
+			"clientNavigation": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php",
+	"attributes": {
+		"schemaVersion": {
+			"type": "number"
+		},
+		"uniqueId": {
+			"type": "string"
+		},
+		"iconName": {
+			"type": "string"
+		},
+		"iconTitle": {
+			"type": "string"
+		},
+		"size": {
+			"type": [
+				"string",
+				"object"
+			],
+			"default": "32px"
+		},
+		"strokeWidth": {
+			"type": [
+				"number",
+				"string",
+				"object"
+			]
+		},
+		"color": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"hoverColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"background": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"hoverBackground": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"paddingInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderStyle": {
+			"type": "string"
+		},
+		"borderColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"hoverBorderColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"translateY": {
+			"type": "string"
+		},
+		"borderRadiusStartStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderRadiusStartEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderRadiusEndStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderRadiusEndEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"alignment": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"linkUrl": {
+			"type": "string"
+		},
+		"linkTarget": {
+			"type": "boolean"
+		},
+		"rel": {
+			"type": "string"
+		},
+		"transition": {
+			"type": "string"
+		},
+		"easing": {
+			"type": "string"
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"hideOnDesktop": {
+			"type": "boolean"
+		},
+		"hideOnTablet": {
+			"type": "boolean"
+		},
+		"hideOnMobile": {
+			"type": "boolean"
+		},
+		"hideInRail": {
+			"type": "boolean"
+		},
+		"hideInDrawer": {
+			"type": "boolean"
+		},
+		"pushToEnd": {
+			"type": "boolean"
+		},
+		"borderWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderSides": {
+			"type": "string",
+			"enum": [
+				"linked",
+				"separate"
+			]
+		},
+		"borderBlockStartColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockStartStyle": {
+			"type": "string"
+		},
+		"borderInlineEndColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineEndStyle": {
+			"type": "string"
+		},
+		"borderBlockEndColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderBlockEndStyle": {
+			"type": "string"
+		},
+		"borderInlineStartColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"borderInlineStartStyle": {
+			"type": "string"
+		}
+	}
+}

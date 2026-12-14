@@ -1,0 +1,351 @@
+{
+	"_comment": [
+		"Shared state-envelope fixture. Run by BOTH languages, deliberately:",
+		"  JS  \u2014 packages/jumpblocks/tests/states.test.mjs",
+		"  PHP \u2014 tools/verify-blocks.php",
+		"",
+		"The editor resolves at edit and PHP resolves at render. Two implementations that can drift",
+		"produce a canvas that disagrees with the page \u2014 Principle 5's failure mode, and one this",
+		"project has already reached by three separate routes.",
+		"",
+		"Shape is docs/schema/attributes.md \u00a74: state nests INSIDE the responsive envelope, and",
+		"`default` is the stored key for what the panel labels Normal."
+	],
+	"at": [
+		{
+			"name": "a bare value applies in every state",
+			"value": "color.primary",
+			"state": "hover",
+			"want": "color.primary"
+		},
+		{
+			"name": "hover falls back to default",
+			"value": {
+				"default": "a"
+			},
+			"state": "hover",
+			"want": "a"
+		},
+		{
+			"name": "hover takes its own value",
+			"value": {
+				"default": "a",
+				"hover": "b"
+			},
+			"state": "hover",
+			"want": "b"
+		},
+		{
+			"name": "focus does NOT inherit from hover",
+			"value": {
+				"default": "a",
+				"hover": "b"
+			},
+			"state": "focus",
+			"want": "a"
+		},
+		{
+			"name": "focus takes its own value",
+			"value": {
+				"default": "a",
+				"focus": "c"
+			},
+			"state": "focus",
+			"want": "c"
+		},
+		{
+			"name": "default with no entry is unset",
+			"value": {
+				"hover": "b"
+			},
+			"state": "default",
+			"want": null
+		},
+		{
+			"name": "an unset value stays unset",
+			"value": null,
+			"state": "hover",
+			"want": null
+		},
+		{
+			"name": "sticky reads its own value when set (ADR-060)",
+			"value": {
+				"default": "color.white",
+				"sticky": "color.ink"
+			},
+			"state": "sticky",
+			"want": "color.ink"
+		},
+		{
+			"name": "sticky inherits from default, exactly as hover does",
+			"value": {
+				"default": "color.white",
+				"hover": "color.accent"
+			},
+			"state": "sticky",
+			"want": "color.white"
+		},
+		{
+			"name": "transparent inherits from default, not from sticky",
+			"value": {
+				"default": "color.white",
+				"sticky": "color.ink"
+			},
+			"state": "transparent",
+			"want": "color.white"
+		},
+		{
+			"name": "a bare value applies in the contextual states too",
+			"value": "color.primary",
+			"state": "transparent",
+			"want": "color.primary"
+		},
+		{
+			"name": "breakpoint \u2192 state: default keeps its device values",
+			"value": {
+				"desktop": {
+					"default": "a",
+					"hover": "b"
+				},
+				"tablet": "c"
+			},
+			"state": "default",
+			"want": {
+				"desktop": "a",
+				"tablet": "c"
+			}
+		},
+		{
+			"name": "breakpoint \u2192 state: a state set on desktop alone is the bare value",
+			"value": {
+				"desktop": {
+					"default": "a",
+					"hover": "b"
+				},
+				"tablet": "c"
+			},
+			"state": "hover",
+			"want": "b"
+		},
+		{
+			"name": "breakpoint \u2192 state: an unset state falls back to default's device values",
+			"value": {
+				"desktop": {
+					"default": "a",
+					"hover": "b"
+				},
+				"tablet": "c"
+			},
+			"state": "focus",
+			"want": {
+				"desktop": "a",
+				"tablet": "c"
+			}
+		},
+		{
+			"name": "state \u2192 breakpoint: a state's device values",
+			"value": {
+				"default": "a",
+				"hover": {
+					"desktop": "b",
+					"mobile": "d"
+				}
+			},
+			"state": "hover",
+			"want": {
+				"desktop": "b",
+				"mobile": "d"
+			}
+		},
+		{
+			"name": "a responsive value with no states applies in every state",
+			"value": {
+				"desktop": "a",
+				"tablet": "c"
+			},
+			"state": "hover",
+			"want": {
+				"desktop": "a",
+				"tablet": "c"
+			}
+		}
+	],
+	"isSetAt": [
+		{
+			"name": "a bare value is set at default only",
+			"value": "x",
+			"state": "default",
+			"want": true
+		},
+		{
+			"name": "a bare value is not set at hover",
+			"value": "x",
+			"state": "hover",
+			"want": false
+		},
+		{
+			"name": "an explicit hover is set",
+			"value": {
+				"default": "a",
+				"hover": "b"
+			},
+			"state": "hover",
+			"want": true
+		},
+		{
+			"name": "an inherited hover is not set",
+			"value": {
+				"default": "a"
+			},
+			"state": "hover",
+			"want": false
+		},
+		{
+			"name": "an inherited focus is not set",
+			"value": {
+				"default": "a",
+				"hover": "b"
+			},
+			"state": "focus",
+			"want": false
+		},
+		{
+			"name": "sticky is set when written",
+			"value": {
+				"default": "a",
+				"sticky": "b"
+			},
+			"state": "sticky",
+			"want": true
+		},
+		{
+			"name": "sticky is not set merely because default is",
+			"value": {
+				"default": "a"
+			},
+			"state": "sticky",
+			"want": false
+		},
+		{
+			"name": "breakpoint \u2192 state: a hover on one device is set",
+			"value": {
+				"desktop": "a",
+				"mobile": {
+					"hover": "b"
+				}
+			},
+			"state": "hover",
+			"want": true
+		},
+		{
+			"name": "breakpoint \u2192 state: an absent focus is not set",
+			"value": {
+				"desktop": {
+					"default": "a",
+					"hover": "b"
+				},
+				"tablet": "c"
+			},
+			"state": "focus",
+			"want": false
+		},
+		{
+			"name": "breakpoint \u2192 state: a hover alone leaves default unset",
+			"value": {
+				"mobile": {
+					"hover": "b"
+				}
+			},
+			"state": "default",
+			"want": false
+		},
+		{
+			"name": "a responsive value with no states is not set at hover",
+			"value": {
+				"desktop": "a",
+				"tablet": "c"
+			},
+			"state": "hover",
+			"want": false
+		}
+	],
+	"setStates": [
+		{
+			"name": "a bare value reports default",
+			"value": "x",
+			"want": [
+				"default"
+			]
+		},
+		{
+			"name": "default and hover",
+			"value": {
+				"default": "a",
+				"hover": "b"
+			},
+			"want": [
+				"default",
+				"hover"
+			]
+		},
+		{
+			"name": "hover alone, with no normal",
+			"value": {
+				"hover": "b"
+			},
+			"want": [
+				"hover"
+			]
+		},
+		{
+			"name": "all three",
+			"value": {
+				"default": "a",
+				"hover": "b",
+				"focus": "c"
+			},
+			"want": [
+				"default",
+				"hover",
+				"focus"
+			]
+		},
+		{
+			"name": "nothing set",
+			"value": null,
+			"want": []
+		},
+		{
+			"name": "the contextual states do not leak into a block that does not offer them",
+			"value": {
+				"default": "a",
+				"hover": "b",
+				"sticky": "c",
+				"transparent": "d"
+			},
+			"want": [
+				"default",
+				"hover"
+			]
+		},
+		{
+			"name": "a block that offers the contextual states sees them (ADR-060)",
+			"value": {
+				"default": "a",
+				"hover": "b",
+				"sticky": "c",
+				"transparent": "d"
+			},
+			"states": [
+				"default",
+				"sticky",
+				"transparent"
+			],
+			"want": [
+				"default",
+				"sticky",
+				"transparent"
+			]
+		}
+	]
+}

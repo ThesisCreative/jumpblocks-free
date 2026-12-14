@@ -1,0 +1,326 @@
+/*
+ * Image+. ADR-025.
+ *
+ * Loaded via block.json's `style` field, so it reaches a page only when an image renders
+ * (Locked Decision 7). Everything visual here is a reset or a token reference.
+ *
+ * ## Three elements, three jobs
+ *
+ * - `figure.jb-image` — the block: width, alignment, spacing. Never the frame.
+ * - `.jb-image__frame` — the box: background, border, radius, and the **shape** shadow.
+ * - `.jb-image__img` — core's `<img>`: crop, focal point, color filter, mask.
+ *
+ * The split is what lets a mask and a shape shadow coexist. `clip-path` on the image cuts the
+ * picture; `drop-shadow()` on the frame then follows the cut edge, because a filter on an ancestor
+ * sees its descendant's alpha. Both on one element and the shadow would be clipped away with
+ * everything else.
+ */
+
+.wp-block-jumpblocks-image {
+	/*
+	 * `max-width`, not `width`. An image narrower than its slot should stay its own size rather than
+	 * stretch — the setting names a ceiling, which is what "display width" means.
+	 */
+	max-width: var( --jb-image-width, 100% );
+	margin: 0;
+}
+
+/*
+ * A set Display width wins over the theme (QA 2026-11-20).
+ *
+ * Placed straight in a block theme's post content, the figure also matches core's
+ * `.is-layout-constrained > :where(…) { max-width: var( --wp--style--global--content-size ) }`, a
+ * tie with the rule above that core wins by loading later, so a 200px image drew 672px wide. Same
+ * answer as the Row (ADR-029): the value travels as a custom property and is applied with the one
+ * `!important`, gated on `data-width` so an image with no width set still follows its slot.
+ */
+.wp-block-jumpblocks-image[ data-width ] {
+	max-width: var( --jb-image-width, 100% ) !important;
+}
+
+/*
+ * There, core also centers every child with `margin-inline: auto !important`, so Start and End need
+ * the same weight to mean anything. Start and End are the edges of the content column the image sits
+ * in, not of the page: half of what the column leaves (a margin percentage is of the parent's width).
+ * Only at that level: inside a column the margin controls own it.
+ */
+.is-layout-constrained > .wp-block-jumpblocks-image[ data-width ] {
+	--jb-image-column-edge: max( 0px, calc( ( 100% - var( --wp--style--global--content-size, 100% ) ) / 2 ) );
+}
+
+.is-layout-constrained > .wp-block-jumpblocks-image[ data-width ]:not( [ data-align ] ) {
+	margin-inline: var( --jb-image-column-edge ) auto !important;
+}
+
+.is-layout-constrained > .wp-block-jumpblocks-image[ data-width ][ data-align='end' ] {
+	margin-inline: auto var( --jb-image-column-edge ) !important;
+}
+
+/*
+ * Alignment is a margin decision, so it belongs to the figure and not to a wrapper.
+ *
+ * `auto` on the opposite side only: setting both to `auto` for `start` would center it, and setting
+ * neither leaves whatever the theme's flow does. Explicit in both directions.
+ */
+.wp-block-jumpblocks-image[ data-align='center' ] {
+	margin-inline: auto;
+}
+
+.wp-block-jumpblocks-image[ data-align='end' ] {
+	margin-inline-start: auto;
+}
+
+/* --- the frame ------------------------------------------------------------ */
+
+.jb-image__frame {
+	display: block;
+
+	/*
+	 * `overflow: hidden` is what makes a radius clip the picture rather than round a box behind it.
+	 * It is the one line that decides whether the corner control does anything at all.
+	 */
+	overflow: hidden;
+	position: relative;
+	background: var( --jb-image-bg, transparent );
+
+	border-block-start-color: var( --jb-image-border-bs-color, var( --jb-image-border-color, currentColor ) );
+	border-inline-end-color: var( --jb-image-border-ie-color, var( --jb-image-border-color, currentColor ) );
+	border-block-end-color: var( --jb-image-border-be-color, var( --jb-image-border-color, currentColor ) );
+	border-inline-start-color: var( --jb-image-border-is-color, var( --jb-image-border-color, currentColor ) );
+	border-block-start-style: var( --jb-image-border-bs-style, var( --jb-image-border-style, none ) );
+	border-inline-end-style: var( --jb-image-border-ie-style, var( --jb-image-border-style, none ) );
+	border-block-end-style: var( --jb-image-border-be-style, var( --jb-image-border-style, none ) );
+	border-inline-start-style: var( --jb-image-border-is-style, var( --jb-image-border-style, none ) );
+	border-block-start-width: var( --jb-image-border-bs, 0 );
+	border-inline-end-width: var( --jb-image-border-ie, 0 );
+	border-block-end-width: var( --jb-image-border-be, 0 );
+	border-inline-start-width: var( --jb-image-border-is, 0 );
+
+	border-start-start-radius: var( --jb-image-radius-ss, 0 );
+	border-start-end-radius: var( --jb-image-radius-se, 0 );
+	border-end-start-radius: var( --jb-image-radius-es, 0 );
+	border-end-end-radius: var( --jb-image-radius-ee, 0 );
+}
+
+/* --- the picture ---------------------------------------------------------- */
+
+/*
+ * The crop is **ungated**, and that is the fix rather than a shortcut.
+ *
+ * This was written as `[ style*='--jb-image-ratio' ]`, which matches the editor — where values are
+ * inline styles — and never the page, where they live in a generated stylesheet keyed on the
+ * instance class. The ratio worked in the canvas and did nothing when published: the exact parity
+ * failure Principle 5 exists to prevent, found by measuring the page rather than reading the rule.
+ *
+ * A `data-` gate would work in both, but `aspectRatio` is **responsive**, and one attribute cannot
+ * say "set at desktop, unset at mobile". So there is no gate at all: every property defaults to what
+ * an uncropped image already does, and an unset value is therefore indistinguishable from no rule.
+ */
+.jb-image__img {
+	display: block;
+	width: 100%;
+
+	/*
+	 * **No `aspect-ratio` here.** It used to read `var( --jb-image-ratio, auto )`, and an author
+	 * `aspect-ratio: auto` *replaces* the UA's `auto <width>/<height>` — the ratio a browser derives
+	 * from the `width` and `height` attributes to reserve space before an image loads. The
+	 * declaration therefore cost every image its placeholder: a lazy one reserved **zero** height
+	 * and the page reflowed as each file arrived.
+	 *
+	 * Measured on a real rebuild, and only visible below the fold, which is why a fixture never
+	 * showed it. The ratio is now emitted in the instance stylesheet when a ratio is actually set —
+	 * which also keeps it responsive, the reason it was a custom property in the first place.
+	 */
+	height: auto;
+
+	/* Inert until a ratio makes the box differ from the picture, which is when fitting begins. */
+	object-fit: var( --jb-image-fit, cover );
+
+	/*
+	 * The focal point decides what survives the crop. Center is the default because it is what an
+	 * uncropped image already does, so turning a ratio on changes the shape and not the subject.
+	 */
+	object-position: var( --jb-image-focal-x, 50% ) var( --jb-image-focal-y, 50% );
+}
+
+.jb-image__link,
+.jb-image__trigger {
+	display: block;
+}
+
+/* The lightbox trigger is a button, so it has to be told to stop looking like one (as in Gallery). */
+.jb-image__trigger {
+	width: 100%;
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: zoom-in;
+	font: inherit;
+	color: inherit;
+}
+
+/* --- shadow --------------------------------------------------------------- */
+
+/*
+ * One control, two shapes, mutually exclusive — never two toggles that can both be on, which
+ * double-shadows the image and is essentially never intended.
+ */
+.wp-block-jumpblocks-image[ data-shadow='box' ] .jb-image__frame {
+	box-shadow:
+		var( --jb-image-shadow-x, 0 ) var( --jb-image-shadow-y, 4px )
+		var( --jb-image-shadow-blur, 12px ) var( --jb-image-shadow-spread, 0 )
+		var( --jb-image-shadow-color, rgb( 20 22 26 / 25% ) );
+}
+
+/*
+ * `drop-shadow()` follows the image's own transparency — a cut-out PNG or a masked image casts a
+ * shadow shaped like the picture rather than like its box.
+ *
+ * It takes no spread, which is why the panel hides that cell in this mode rather than showing a
+ * control that does nothing.
+ */
+.wp-block-jumpblocks-image[ data-shadow='shape' ] .jb-image__frame {
+	overflow: visible;
+	filter: drop-shadow(
+		var( --jb-image-shadow-x, 0 ) var( --jb-image-shadow-y, 4px )
+		var( --jb-image-shadow-blur, 8px )
+		var( --jb-image-shadow-color, rgb( 20 22 26 / 35% ) )
+	);
+}
+
+/* --- filter --------------------------------------------------------------- */
+
+/*
+ * Strength scales the preset rather than replacing it, so a preset stays a starting point that
+ * stays editable (ADR-025 §4 — and note this is deliberately *not* the rule button presets follow).
+ *
+ * Stored 0–100 and divided here, because a designer thinks in percent and CSS filters take fractions.
+ */
+.wp-block-jumpblocks-image[ data-filter ] .jb-image__img {
+	--jb-image-strength: calc( var( --jb-image-filter-strength, 100 ) / 100 );
+}
+
+.wp-block-jumpblocks-image[ data-filter='mono' ] .jb-image__img {
+	filter: grayscale( var( --jb-image-strength ) );
+}
+
+.wp-block-jumpblocks-image[ data-filter='warm' ] .jb-image__img {
+	filter: sepia( calc( var( --jb-image-strength ) * 0.75 ) );
+}
+
+.wp-block-jumpblocks-image[ data-filter='vivid' ] .jb-image__img {
+	filter:
+		saturate( calc( 1 + var( --jb-image-strength ) * 0.8 ) )
+		contrast( calc( 1 + var( --jb-image-strength ) * 0.15 ) );
+}
+
+/* --- overlay -------------------------------------------------------------- */
+
+/*
+ * A pseudo-element rather than a second background layer, for the same reason the Row's overlay is
+ * one: a background can hold an image *or* a color on top of it, not both, and an image with an
+ * overlay is exactly the case that needs both.
+ */
+.wp-block-jumpblocks-image[ data-overlay ] .jb-image__frame::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: var( --jb-image-overlay, transparent );
+	mix-blend-mode: var( --jb-image-overlay-blend, normal );
+}
+
+/* --- mask ----------------------------------------------------------------- */
+
+/*
+ * Shapes are `clip-path` on the picture, so a mask and a border cannot fight: the frame keeps its
+ * box and the image inside it is cut. A masked image usually wants no border at all, which is a
+ * design decision rather than something to enforce here.
+ *
+ * **The overlay is cut by the same shape** (2026-11-14, ADR-099). Each shape is one custom property
+ * read by the picture and by the overlay's `::after`; before, the overlay sat on the frame uncut, so
+ * a circle with a tint showed a square of tint around it. The clip is *not* moved to the frame:
+ * the "shape" shadow is a `drop-shadow` on the frame, and a clip on the same element would cut the
+ * shadow it exists to draw.
+ */
+.wp-block-jumpblocks-image[ data-mask ] .jb-image__img,
+.wp-block-jumpblocks-image[ data-mask ][ data-overlay ] .jb-image__frame::after {
+	clip-path: var( --jb-image-mask, none );
+}
+
+.wp-block-jumpblocks-image[ data-mask='circle' ] {
+	--jb-image-mask: circle( 50% at 50% 50% );
+}
+
+.wp-block-jumpblocks-image[ data-mask='diamond' ] {
+	--jb-image-mask: polygon( 50% 0%, 100% 50%, 50% 100%, 0% 50% );
+}
+
+.wp-block-jumpblocks-image[ data-mask='hexagon' ] {
+	--jb-image-mask: polygon( 50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25% );
+}
+
+.wp-block-jumpblocks-image[ data-mask='star' ] {
+	--jb-image-mask: polygon(
+		50% 3%, 61% 38%, 98% 38%, 68% 60%, 79% 95%,
+		50% 73%, 21% 95%, 32% 60%, 2% 38%, 39% 38%
+	);
+}
+
+.wp-block-jumpblocks-image[ data-mask='ellipse' ] {
+	--jb-image-mask: ellipse( 50% 38% at 50% 50% );
+}
+
+/* Not a `clip-path`: a leaf is two opposite corners, which a radius says more cheaply. */
+.wp-block-jumpblocks-image[ data-mask='blob' ] .jb-image__img,
+.wp-block-jumpblocks-image[ data-mask='blob' ][ data-overlay ] .jb-image__frame::after {
+	border-radius: 50% 8% 50% 8%;
+}
+
+/*
+ * Slant: a parallelogram, the frame's outline leaning while the picture stays upright. The top edge
+ * starts `maskSlant`% in from the left and the bottom edge ends that far in from the right, so at the
+ * default 16% the shape is `polygon( 16% 0, 100% 0, 84% 100%, 0 100% )`. Flipped, it leans left.
+ *
+ * A number rather than a length, read as a percentage here, the same way `filterStrength` is.
+ */
+.wp-block-jumpblocks-image[ data-mask='slant' ] {
+	--jb-image-slant-at: calc( var( --jb-image-slant, 16 ) * 1% );
+	--jb-image-mask: polygon(
+		var( --jb-image-slant-at ) 0,
+		100% 0,
+		calc( 100% - var( --jb-image-slant-at ) ) 100%,
+		0 100%
+	);
+}
+
+.wp-block-jumpblocks-image[ data-mask='slant' ][ data-mask-flip ] {
+	--jb-image-mask: polygon(
+		0 0,
+		calc( 100% - var( --jb-image-slant-at ) ) 0,
+		100% 100%,
+		var( --jb-image-slant-at ) 100%
+	);
+}
+
+/* --- caption -------------------------------------------------------------- */
+
+.jb-image__caption {
+	margin-block-start: var( --jb--spacing--xxs, 0.5rem );
+	color: var( --jb-image-caption-color, currentColor );
+	font-size: var( --jb-image-caption-size, var( --jb--font-size--small, 0.875rem ) );
+	text-align: var( --jb-image-caption-align, inherit );
+}
+
+/* The canvas's stand-in for a picture each post supplies (a Loop card's featured image). */
+.jb-image__bound {
+	display: grid;
+	place-items: center;
+	width: 100%;
+	padding: 1rem;
+	box-sizing: border-box;
+	background: color-mix( in srgb, currentColor 8%, transparent );
+	color: color-mix( in srgb, currentColor 60%, transparent );
+	font-size: 0.875rem;
+	text-align: center;
+}

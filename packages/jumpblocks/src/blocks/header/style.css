@@ -1,0 +1,2393 @@
+/**
+ * The header: one row, two presentations, three appearances.
+ *
+ * ## The claim, and how it is kept
+ *
+ * **Nothing is duplicated and nothing moves.** At full width the drawer is `display: contents`, so
+ * its children sit in the header's flex line at exactly the position the drawer block occupies in
+ * source order. When the header collapses, the same element becomes the drawer. There is one DOM
+ * tree at every width, and the spec asserts it by counting.
+ *
+ * `display: contents` is the load-bearing declaration here, and it is also why the drawer's own
+ * padding and background apply *only* while it is a drawer: at full width it draws no box.
+ *
+ * ## The collapse gate
+ *
+ * Same mechanism as `navigation/style.css` — each breakpoint sets `--jb-header-collapsed: 1`, and
+ * the drawer rules are written once against `@container style()`. The pixel values are
+ * `Styles\Breakpoints::FALLBACK` stated literally, because a media query cannot read a custom
+ * property.
+ */
+
+.jb-header,
+.jb-header *,
+.jb-header *::before,
+.jb-header *::after {
+	box-sizing: border-box;
+}
+
+/*
+ * A button in a header takes the header's text size, so the button and the menu links match
+ * (Michael, 2026-11-23: after Header Setup they came out at different sizes).
+ *
+ * The order: the button's own size, then its type's (Styles › Buttons › Primary), then the
+ * header's, then the site-wide button size and its shipped default ("small"), which is what made the
+ * button smaller than the links. `--jb--type-size` is only ever set by a container, so outside a
+ * header that sets one this reads exactly as the Button's own rule does.
+ */
+.jb-header .wp-block-jumpblocks-button {
+	font-size: var( --jb-button-font-size, var( --jb--button-preset-font-size, var( --jb--type-size, var( --jb--button-font-size, inherit ) ) ) );
+}
+
+/*
+ * Social icons in a header take the header's text color rather than each brand's: light on a dark
+ * top row, dark in a light drawer. Core's logos-only style paints every service its brand color,
+ * and several (X, TikTok, Threads) are black, which vanishes on a dark bar. The top row Header Setup
+ * builds sits beside the header rather than in it, so it carries `jb-header-top`. Elsewhere the
+ * brand colors stand.
+ */
+.jb-header .wp-block-social-links.is-style-logos-only .wp-social-link,
+.jb-header-top .wp-block-social-links.is-style-logos-only .wp-social-link {
+	color: currentColor;
+}
+
+.jb-header {
+	position: relative;
+	z-index: 30;
+	background: var( --jb-header-bg, transparent );
+	color: var( --jb-header-color, inherit );
+
+	/*
+	 * The header's typography, and this is the *second* half of how it reaches things.
+	 *
+	 * The style map writes `--jb--type-*`, which the site's role rules read — that is what gets the
+	 * header's font past `.wp-block-jumpblocks-text`'s own explicit declaration. But plenty of things
+	 * in a header have no role rule at all: a menu link resolving `var( --jb-nav-font-family,
+	 * inherit )`, a core block, whatever markup a theme puts in the part. Those take it the ordinary
+	 * way, by inheriting from here.
+	 *
+	 * Both paths, one setting, and they never contend: where a role rule exists it beats inheritance
+	 * anyway, and it is already reading the same property this line is.
+	 *
+	 * `inherit` as the fallback, so a header that sets nothing is a header that declares nothing —
+	 * the site and the theme keep every one of these, which is the rule `Styles\BaseLayer` protects
+	 * for the same reason.
+	 */
+	font-family: var( --jb--type-family, inherit );
+	font-size: var( --jb--type-size, inherit );
+	font-weight: var( --jb--type-weight, inherit );
+	line-height: var( --jb--type-line-height, inherit );
+	letter-spacing: var( --jb--type-letter-spacing, inherit );
+	text-transform: var( --jb--type-transform, inherit );
+	border-block-end:
+		var( --jb-header-border-width, 0 ) solid
+		var( --jb-header-border-color, transparent );
+
+	/*
+	 * Composed from five values, each simple enough to pass the allow-list alone. The color
+	 * defaults to `transparent`, so this is inert until somebody sets one — which is why there is
+	 * no gate attribute and why a header that never uses a shadow pays nothing for the rule.
+	 */
+	box-shadow:
+		var( --jb-header-shadow-x, 0 ) var( --jb-header-shadow-y, 0 )
+		var( --jb-header-shadow-blur, 0 ) var( --jb-header-shadow-spread, 0 )
+		var( --jb-header-shadow-color, transparent );
+
+	/*
+	 * `!important` because a host theme styling its content area otherwise wins against an instance
+	 * rule at equal specificity, and the margin a designer set would silently do nothing (ADR-030).
+	 */
+	margin-block-start: var( --jb-header-margin-block-start, 0 ) !important;
+	margin-block-end: var( --jb-header-margin-block-end, 0 ) !important;
+
+	/* The gate the style queries below read. See `navigation/style.css` for the reasoning. */
+	--jb-header-collapsed: 0;
+}
+
+/* `0` is a number inside `calc()`, not a length, so these turn it into `0px`, as the Row's do (2026-11-30). */
+@property --jb-header-side-is { syntax: '<length-percentage> | <number> | <custom-ident>'; inherits: false; initial-value: 0px; }
+@property --jb-header-side-ie { syntax: '<length-percentage> | <number> | <custom-ident>'; inherits: false; initial-value: 0px; }
+
+.jb-header__bar {
+	display: flex;
+	align-items: var( --jb-header-align, center );
+	/*
+	 * The bar's own gap, not the drawer's.
+	 *
+	 * These were one variable until a revert check showed why they cannot be: with
+	 * `display: contents`, the drawer's children are spaced by *this* gap, and a single shared
+	 * value made the two indistinguishable — which is exactly what let a guard pass with
+	 * `display: contents` removed.
+	 */
+	gap: var( --jb-header-gap, 1.5rem );
+	min-height: var( --jb-header-min-height, auto );
+	/*
+	 * The inline sides default to the site's side padding, else 30px, the inset a top-level Row
+	 * keeps (F57, schema v4), so a full-width header's logo and menu line up with full-bleed Rows
+	 * beneath it. A default, not a value: anything set, including 0, replaces it. Headers saved
+	 * before v4 had 0 here and are pinned to it by their migration, so none of them moves.
+	 */
+	padding:
+		var( --jb-header-pad-bs, 0 ) var( --jb-header-pad-ie, var( --jb--widths--side-padding, 30px ) )
+		var( --jb-header-pad-be, 0 ) var( --jb-header-pad-is, var( --jb--widths--side-padding, 30px ) );
+	/*
+	 * `max-width` centers, because a max-width that does not is one nobody wants — same rule the
+	 * Row states. The value is resolved server-side from the plugin's own width settings, so the
+	 * header sits on the same grid as the page content beneath it.
+	 */
+	max-width: var( --jb-header-max-width, none );
+	margin-inline: auto;
+	/* The side padding above, as lengths a sum can use. */
+	--jb-header-side-is: var( --jb-header-pad-is, var( --jb--widths--side-padding, 30px ) );
+	--jb-header-side-ie: var( --jb-header-pad-ie, var( --jb--widths--side-padding, 30px ) );
+}
+
+/*
+ * How the bar distributes its contents.
+ *
+ * Menu position (Michael 2026-12-10): Left (`start`), Center (`menu-center`; a saved Spread, `between`,
+ * renders as it) and Right (`end`). Only the menu moves: whatever comes after it sits at the bar's end in
+ * all three. The legacy grouped `center` is the one plain `justify-content` left. `end` is the ordinary
+ * header — logo hard left, everything else hard right — and `justify-content: flex-end` would push the
+ * logo right along with the rest.
+ *
+ * What produces it is an auto margin on the logo's far side: the bar's first child, when that is
+ * not the drawer. It used to be on the *first thing after the logo* (the drawer's first child), but
+ * that child can be hidden in the bar, such as a heading shown only in the menu panel, and then the
+ * margin pushed nothing and the links sat beside the logo (2026-11-23). The geometry is the same
+ * either way: the free space goes to the same gap, or splits the same way with a pushed-to-end block.
+ *
+ * With no logo the drawer is the bar's first child, and its own first child takes the margin as
+ * before. `:first-child` on a box that draws no box (`display: contents`) still selects, because
+ * selectors match the tree rather than the boxes it generates.
+ */
+/*
+ * Content and Wide measure the content, with the side padding outside, so a header lines up with a
+ * Row (ADR-144). Only with a width to add to: `none` in a sum would drop the whole declaration.
+ */
+.jb-header[ data-jb-measure='content' ] > .jb-header__bar {
+	max-width: calc( var( --jb-header-max-width ) + var( --jb-header-side-is ) + var( --jb-header-side-ie ) );
+}
+
+.jb-header[ data-jb-justify='center' ] .jb-header__bar { justify-content: center; }
+
+/*
+ * A block before the logo, such as a back arrow, is on the logo's side too: with a site logo or title
+ * in the bar, the push is on the last of them, not on the first child (2026-12-05: Funky's arrow took
+ * the push and sent the logo to the far end, which ADR-144 says no saved header does).
+ */
+.jb-header:is( [ data-jb-justify='start' ], [ data-jb-justify='end' ], [ data-jb-justify='menu-center' ] ):not( [data-jb-logo='center'] ) .jb-header__bar:not( :has( > :is( .wp-block-site-logo, .wp-block-site-title ) ) ) > :first-child:not( .jb-header__drawer ),
+.jb-header:is( [ data-jb-justify='start' ], [ data-jb-justify='end' ], [ data-jb-justify='menu-center' ] ):not( [data-jb-logo='center'] ) .jb-header__bar > :is( .wp-block-site-logo, .wp-block-site-title ):not( :has( ~ :is( .wp-block-site-logo, .wp-block-site-title ) ) ) {
+	margin-inline-end: auto;
+}
+
+/*
+ * **Menu position: Left** (`start`; Michael 2026-12-10). The menu right after the logo, and everything
+ * after the menu at the bar's end: while the menu is in the bar, the auto margin moves from the logo to
+ * the menu's far side. Folded, or with no menu in the bar, it is Right (the rule above).
+ */
+@container style( --jb-header-collapsed: 0 ) {
+
+	.jb-header[ data-jb-justify='start' ]:not( [data-jb-logo] ) .jb-header__bar:has( > .jb-nav, > .jb-header__drawer > .jb-nav ) > :is( .wp-block-site-logo, .wp-block-site-title, :first-child:not( .jb-header__drawer, .jb-nav ) ) {
+		margin-inline-end: 0;
+	}
+
+	/* The first menu, in the Drawer or straight in the bar. */
+	.jb-header[ data-jb-justify='start' ]:not( [data-jb-logo] ) .jb-header__bar > .jb-nav:not( .jb-nav ~ .jb-nav ),
+	.jb-header[ data-jb-justify='start' ]:not( [data-jb-logo] ) .jb-header__bar > .jb-header__drawer > .jb-nav:not( .jb-nav ~ .jb-nav ) {
+		margin-inline-end: auto;
+	}
+}
+
+.jb-header:is( [ data-jb-justify='end' ], [ data-jb-justify='menu-center' ] ) .jb-header__bar > .jb-header__drawer:first-child > :first-child {
+	margin-inline-start: auto;
+}
+
+/*
+ * **Menu centered** (`menu-center`; disco-adv site-01, client review JB-5).
+ *
+ * Folded, it is Menu right (the rules above): logo left, the call to action and the menu button right.
+ * Open, the bar is three tracks, `1fr auto 1fr`: the logo starts the first, the menu takes the middle,
+ * and whatever else is in the bar sits in the third, pushed to the end. So the menu is centered on the bar
+ * whatever the widths either side, which Spread only managed when both sides matched.
+ * shortcut: a second separate block on the right goes into an extra `auto` track after the third, which
+ * shifts the menu left by half its width; group right-hand blocks in one Buttons+ to keep it exact.
+ */
+@container style( --jb-header-collapsed: 0 ) {
+
+	.jb-header[ data-jb-justify='menu-center' ]:not( [data-jb-logo] ) .jb-header__bar:has( .jb-header__drawer > .jb-nav ) {
+		display: grid;
+		grid-template-columns: minmax( 0, 1fr ) auto minmax( 0, 1fr );
+		grid-auto-columns: auto;
+		grid-auto-flow: column;
+		column-gap: var( --jb-header-gap, 1.5rem );
+	}
+
+	.jb-header[ data-jb-justify='menu-center' ]:not( [data-jb-logo] ) .jb-header__bar:has( .jb-header__drawer > .jb-nav ) > *,
+	.jb-header[ data-jb-justify='menu-center' ]:not( [data-jb-logo] ) .jb-header__bar:has( .jb-header__drawer > .jb-nav ) > .jb-header__drawer > * {
+		grid-row: 1;
+		justify-self: end;
+		margin-inline: 0;
+	}
+
+	.jb-header[ data-jb-justify='menu-center' ]:not( [data-jb-logo] ) .jb-header__bar:has( .jb-header__drawer > .jb-nav ) > :first-child:not( .jb-header__drawer ) {
+		grid-column: 1;
+		justify-self: start;
+	}
+
+	.jb-header[ data-jb-justify='menu-center' ]:not( [data-jb-logo] ) .jb-header__bar:has( .jb-header__drawer > .jb-nav ) > .jb-header__drawer > .jb-nav {
+		grid-column: 2;
+		justify-self: center;
+	}
+}
+
+/*
+ * Logo position: center (ADR-129).
+ *
+ * The bar's first block sits dead center between two equal sides: the links on the start side,
+ * every other block and the menu button on the end side. Equal sides are what "centered" means,
+ * and only a grid gives them: a flex line centers the logo only when both sides happen to be the
+ * same width. Each side is `minmax(0, 1fr)`, so a menu too long for its half wraps, and Auto Detect
+ * reads that wrap and folds, exactly as the prototype's rule (`logoW + 2 * max(links, end)`) has it.
+ *
+ * Pure CSS on the attribute and classes both surfaces carry (`data-jb-logo`, `.jb-nav`), so the canvas
+ * draws the same arrangement with no second implementation. With the drawer at `display: contents`
+ * its children are the grid's items, like the bar's own.
+ */
+.jb-header[ data-jb-logo='center' ] .jb-header__bar {
+	display: grid;
+	grid-template-columns: minmax( 0, 1fr ) auto minmax( 0, 1fr );
+	grid-template-areas: 'start logo end';
+	column-gap: var( --jb-header-gap, 1.5rem );
+}
+
+.jb-header[ data-jb-logo='center' ] .jb-header__bar > *,
+.jb-header[ data-jb-logo='center' ] .jb-header__drawer > * {
+	grid-area: start;
+	justify-self: start;
+	min-width: 0;
+}
+
+.jb-header[ data-jb-logo='center' ] .jb-header__bar > :first-child {
+	grid-area: logo;
+	justify-self: center;
+}
+
+/*
+ * Only the menu takes the start side: every other block (buttons, search, icons, text) sits on the end
+ * side by itself (disco feedback 2 for Buttons+, generalised by Menu position, Michael 2026-12-10). Not
+ * the bar's first block, which is the one the logo slot takes.
+ */
+.jb-header[ data-jb-logo='center' ] .jb-header__bar > :not( :first-child, .block-list-appender, .jb-header__drawer ),
+.jb-header[ data-jb-logo='center' ] .jb-header__drawer > :not( .jb-nav, .jb-header__extras, .block-list-appender ) {
+	grid-area: end;
+	justify-self: end;
+}
+
+/* Arrangement's auto margin has nothing to push in a grid; the drawer's first child stays put. */
+.jb-header[ data-jb-logo='center' ][ data-jb-justify='end' ] .jb-header__drawer > :first-child {
+	margin-inline-start: 0;
+}
+
+.jb-header[ data-jb-logo='center' ] .jb-header__bar > .jb-header__toggle {
+	margin-inline: 0;
+}
+
+/*
+ * Drawer extras keep the menu button in an open bar (ADR-120), sharing a side with what is there: see
+ * "Menu button side" below for how the two step apart.
+ */
+
+/*
+ * **The menu split around the logo** (`data-jb-split`, 2026-11-23).
+ *
+ * One menu, rendered as two lists in one `<nav>` (`navigation/render.php`). The nav spans the bar's
+ * three columns as a subgrid, so the first half sits in the start column hugging the logo, the rest
+ * in the end column, and the logo stays truly centered however long either half is. A pushed-to-end
+ * block shares the end column, pinned to the far edge; the fit check (`shared/fits.js`) treats the
+ * end half reaching it as not fitting.
+ *
+ * In the editor the menu is one editable list, so it spans the three columns and the navigation's
+ * `useSplitLayout` places its items with margins measured from this same grid.
+ */
+@container style( --jb-header-collapsed: 0 ) {
+
+	.jb-header[ data-jb-split ] .jb-header__bar .jb-nav {
+		display: grid;
+		grid-area: 1 / 1 / 2 / -1;
+		grid-template-columns: subgrid;
+		align-items: center;
+		justify-self: stretch;
+		/* The nav's box covers the logo's column; only its lists take clicks. */
+		pointer-events: none;
+	}
+
+	.jb-header[ data-jb-split ] .jb-header__bar .jb-nav > * {
+		pointer-events: auto;
+	}
+
+	.jb-header[ data-jb-split ] .jb-nav__list[ data-jb-half='start' ] {
+		grid-column: 1;
+		justify-self: end;
+	}
+
+	.jb-header[ data-jb-split ] .jb-nav__list[ data-jb-half='end' ] {
+		grid-column: 3;
+		justify-self: start;
+	}
+
+	/* The editor's single list: the whole row, its items placed by `useSplitLayout`. */
+	.jb-header[ data-jb-split ] .jb-nav__list[ data-jb-split-at ] {
+		grid-column: 1 / -1;
+		justify-self: stretch;
+		flex-wrap: nowrap;
+	}
+}
+
+/* Folded, the halves stack in the drawer and read as one list. */
+.jb-nav__list[ data-jb-half='end' ] {
+	margin-block-start: 0;
+}
+
+/*
+ * **The menu below the logo** (`logoPosition: stacked`, `data-jb-stacked`; Michael, 2026-11-24).
+ *
+ * A centered logo (every rule above applies: the call to action and the menu button on the logo's
+ * row, at the end), with the main menu on a second row the bar's full width, centered. Only while the
+ * bar is open: folded, the menu is in the panel and the bar is the centered logo's one row. A menu in
+ * the extras (a second menu) stays in its tray.
+ */
+@container style( --jb-header-collapsed: 0 ) {
+
+	.jb-header[ data-jb-stacked ] .jb-header__bar {
+		grid-template-areas: 'start logo end' 'menu menu menu';
+		row-gap: var( --jb-header-row-gap, 0.75rem );
+	}
+
+	.jb-header[ data-jb-stacked ] .jb-header__drawer > .jb-nav {
+		grid-area: menu;
+		justify-self: center;
+	}
+}
+
+
+/*
+ * **Menu button side** (`toggleSide`, per size; Michael, 2026-11-24).
+ *
+ * Automatic (unset): the right, except a menu split around a centered logo, whose open bar puts it on
+ * the left, away from the call to action ("auto-place on the left side for desktop only in the
+ * split-menu, centered-logo scenario; otherwise always on the right"). That replaced ADR-129 §4's
+ * "folded, a centered logo's button takes the start side". Set, it wins at that size.
+ *
+ * The button never shares a side with what is already there: on the end side a pushed-to-end block
+ * (the call to action) steps aside by the button's width. Buttons+ sets its own margins `!important`
+ * through its own properties, so the step is written to those as well; until 2026-11-24 the step never
+ * reached a button, and the menu button sat on top of it. On the start side of a plain centered logo
+ * the links step aside instead; a split menu's first half hugs the logo, away from that edge.
+ */
+.jb-header[ data-jb-logo='center' ][ data-jb-logo ] .jb-header__bar > .jb-header__toggle {
+	grid-area: end;
+	justify-self: end;
+}
+
+@container style( --jb-header-collapsed: 0 ) {
+
+	.jb-header[ data-jb-split ][ data-jb-logo ] .jb-header__bar > .jb-header__toggle {
+		grid-area: start;
+		justify-self: start;
+	}
+}
+
+@container style( --jb-header-toggle-side: start ) {
+
+	.jb-header[ data-jb-logo='center' ][ data-jb-logo ][ data-jb-logo ] .jb-header__bar > .jb-header__toggle {
+		grid-area: start;
+		justify-self: start;
+	}
+
+	/* A left logo: the button comes first in the bar, before the logo. */
+	.jb-header:not( [ data-jb-logo='center' ] ) .jb-header__bar > .jb-header__toggle {
+		order: -1;
+		margin-inline: 0 var( --jb-header-gap, 1.5rem );
+	}
+}
+
+@container style( --jb-header-toggle-side: end ) {
+
+	.jb-header[ data-jb-logo='center' ][ data-jb-logo ][ data-jb-logo ] .jb-header__bar > .jb-header__toggle {
+		grid-area: end;
+		justify-self: end;
+	}
+}
+
+/*
+ * The end side holds the button: step the end block aside, wherever the button is visible there.
+ * Open, it is visible only with extras; folded, always. Not when the side is set to start, nor on an
+ * open split bar left to its default (the button is on the start side there).
+ */
+@container ( style( --jb-header-collapsed: 1 ) and ( not style( --jb-header-toggle-side: start ) ) ) or ( style( --jb-header-collapsed: 0 ) and style( --jb-header-toggle-side: end ) ) {
+
+	/* Bar children only: folded, the drawer's children are in the panel (the open case is below). */
+	.jb-header[ data-jb-logo='center' ] .jb-header__bar > :not( :first-child, .block-list-appender, .jb-header__drawer, .jb-header__toggle ) {
+		--jb-buttons-margin-inline-end: calc( var( --jb-burger-size, 44px ) + var( --jb-header-gap, 1.5rem ) );
+		margin-inline-end: calc( var( --jb-burger-size, 44px ) + var( --jb-header-gap, 1.5rem ) );
+	}
+}
+
+@container style( --jb-header-collapsed: 0 ) and ( not style( --jb-header-toggle-side: start ) ) and ( not style( --jb-header-toggle-side: end ) ) {
+
+	.jb-header[ data-jb-logo='center' ]:not( [ data-jb-split ] ):has( .jb-header__extras ) .jb-header__bar > :not( :first-child, .block-list-appender, .jb-header__drawer, .jb-header__toggle ),
+	.jb-header[ data-jb-logo='center' ]:not( [ data-jb-split ] ):has( .jb-header__extras ) .jb-header__drawer > :not( .jb-nav, .jb-header__extras, .block-list-appender ) {
+		--jb-buttons-margin-inline-end: calc( var( --jb-burger-size, 44px ) + var( --jb-header-gap, 1.5rem ) );
+		margin-inline-end: calc( var( --jb-burger-size, 44px ) + var( --jb-header-gap, 1.5rem ) );
+	}
+}
+
+/* A Buttons+ in the open drawer, beside the button on the end side. Not folded: the drawer is the panel then. */
+@container style( --jb-header-collapsed: 0 ) and style( --jb-header-toggle-side: end ) {
+
+	.jb-header[ data-jb-logo='center' ] .jb-header__drawer > :not( .jb-nav, .jb-header__extras, .block-list-appender ) {
+		--jb-buttons-margin-inline-end: calc( var( --jb-burger-size, 44px ) + var( --jb-header-gap, 1.5rem ) );
+		margin-inline-end: calc( var( --jb-burger-size, 44px ) + var( --jb-header-gap, 1.5rem ) );
+	}
+}
+
+/*
+ * The start side of a plain centered logo, open with extras and set to start: the links step aside.
+ * Not a stacked header's: its links are on the row below, clear of the button.
+ */
+@container style( --jb-header-collapsed: 0 ) and style( --jb-header-toggle-side: start ) {
+
+	.jb-header[ data-jb-logo='center' ]:not( [ data-jb-split ] ):not( [ data-jb-stacked ] ):has( .jb-header__extras ) .jb-header__drawer > .jb-nav {
+		margin-inline-start: calc( var( --jb-burger-size, 44px ) + var( --jb-header-gap, 1.5rem ) );
+	}
+}
+
+/*
+ * The drawer, at full width: no box at all.
+ *
+ * Its children become direct participants in the bar's flex line. This is what makes the reflow a
+ * change of presentation rather than a change of markup.
+ */
+.jb-header__drawer {
+	display: contents;
+}
+
+/*
+ * The toggle exists only while collapsed, and it is a box a designer can style.
+ *
+ * Every declaration reads a custom property with the shipped default as its fallback, so a drawer
+ * that sets nothing renders exactly what it rendered before any of this existed. The properties are
+ * written on this element by the header, from the **drawer's** settings — `includes/Blocks/Drawer.php`
+ * for the page and `shared/triggers.js` for the canvas.
+ *
+ * ## Two defaults that are load-bearing rather than arbitrary
+ *
+ * `--jb-burger-margin-is` falls back to `auto`, not `0`. That auto margin is what pushes the button
+ * to the end of the bar, and it has to survive a designer setting the *other* three — so the margin
+ * longhands are written separately rather than as one `margin` shorthand, which would need all four
+ * or none.
+ *
+ * `--jb-burger-border-color` falls back to `transparent` rather than `currentcolor`. A width with no
+ * color would otherwise paint the text color the moment somebody set a width without a color, which
+ * is the same value the strokes use and reads as the button having grown a second outline.
+ */
+.jb-header__toggle {
+	position: relative;
+	display: none;
+	flex: none;
+	width: var( --jb-burger-size, 44px );
+	height: var( --jb-burger-size, 44px );
+	margin-block: var( --jb-burger-margin-bs, 0 ) var( --jb-burger-margin-be, 0 );
+	margin-inline: var( --jb-burger-margin-is, auto ) var( --jb-burger-margin-ie, 0 );
+	padding:
+		var( --jb-burger-pad-bs, 0 ) var( --jb-burger-pad-ie, 0 )
+		var( --jb-burger-pad-be, 0 ) var( --jb-burger-pad-is, 0 );
+	border-width:
+		var( --jb-burger-border-bs, 0 ) var( --jb-burger-border-ie, 0 )
+		var( --jb-burger-border-be, 0 ) var( --jb-burger-border-is, 0 );
+	border-block-start-style: var( --jb-burger-border-bs-style, var( --jb-burger-border-style, solid ) );
+	border-inline-end-style: var( --jb-burger-border-ie-style, var( --jb-burger-border-style, solid ) );
+	border-block-end-style: var( --jb-burger-border-be-style, var( --jb-burger-border-style, solid ) );
+	border-inline-start-style: var( --jb-burger-border-is-style, var( --jb-burger-border-style, solid ) );
+	border-block-start-color: var( --jb-burger-border-bs-color, var( --jb-burger-border-color, transparent ) );
+	border-inline-end-color: var( --jb-burger-border-ie-color, var( --jb-burger-border-color, transparent ) );
+	border-block-end-color: var( --jb-burger-border-be-color, var( --jb-burger-border-color, transparent ) );
+	border-inline-start-color: var( --jb-burger-border-is-color, var( --jb-burger-border-color, transparent ) );
+	border-radius:
+		var( --jb-burger-radius-ss, 0 ) var( --jb-burger-radius-se, 0 )
+		var( --jb-burger-radius-ee, 0 ) var( --jb-burger-radius-es, 0 );
+	background: var( --jb-burger-bg, none );
+	color: var( --jb-burger-color, inherit );
+	cursor: pointer;
+	transition:
+		background-color var( --jb-burger-speed, 240ms ) ease,
+		border-color var( --jb-burger-speed, 240ms ) ease,
+		color var( --jb-burger-speed, 240ms ) ease,
+		scale 120ms ease,
+		rotate 120ms ease;
+}
+
+/*
+ * Hover and Click (QA 2026-11-20): the button's own colors for each, falling back to Initial's, and
+ * Click's press effect. The open drawer's colors still win (a more specific rule below).
+ */
+.jb-header__toggle:hover {
+	background: var( --jb-burger-bg-hover, var( --jb-burger-bg, none ) );
+	color: var( --jb-burger-color-hover, var( --jb-burger-color, inherit ) );
+}
+
+.jb-header__toggle:active {
+	background: var( --jb-burger-bg-active, var( --jb-burger-bg-hover, var( --jb-burger-bg, none ) ) );
+	color: var( --jb-burger-color-active, var( --jb-burger-color-hover, var( --jb-burger-color, inherit ) ) );
+	scale: var( --jb-burger-press-scale, none );
+	rotate: var( --jb-burger-press-rotate, none );
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.jb-header__toggle:active {
+		scale: none;
+		rotate: none;
+	}
+}
+
+/*
+ * The divider: a rule on the button's leading edge, separating it from the bar's contents.
+ *
+ * ADR-072 left this out of scope with the sticky-only sizing, and it has been brought back on its
+ * own by human direction — the sizing has not. It is `hamburgerDivColor` / `hamburgerDivWeight` in
+ * the theme being replaced, named here for what it is rather than for what it was.
+ *
+ * **Not `border-inline-start`.** The button already has a four-side border a designer can set, and
+ * a divider sharing that property would fight it: setting one would silently change the other, and
+ * neither panel row could say so. The button's own `::before` is free — the strokes are drawn on an
+ * inner span and its pseudos — so the divider gets an element of its own.
+ *
+ * Off by default, and *off* is a zero width rather than a `display` gate: an element with no width
+ * paints nothing, so there is no second thing to keep in step with the value. The color falls back
+ * to `currentcolor` because a divider is a rule in the bar's own ink unless somebody says otherwise
+ * — the opposite of the button's border, which falls back to `transparent` precisely so that a
+ * width with no color does not draw a surprise outline. The difference is that a border is one of
+ * four and can be set by accident; the divider only exists when its width is set on purpose.
+ */
+.jb-header__toggle::before {
+	content: '';
+	position: absolute;
+	inset-block: 20%;
+	/* A fixed 10px of air. The brief is a color and a weight; a knob nothing writes would be a
+	   setting that exists only in the stylesheet. */
+	inset-inline-start: -10px;
+	width: var( --jb-burger-div-width, 0 );
+	background: var( --jb-burger-div-color, currentcolor );
+}
+
+/*
+ * And what it becomes while the drawer is open.
+ *
+ * Each open value falls back to its resting one, so a drawer that sets only `closeColor` keeps its
+ * background and its border — which is what a designer means by "the close button is white". One
+ * rule rather than a second set of declarations per surface, because the properties for both states
+ * are written together and the choosing happens here.
+ */
+.jb-header.is-drawer-open .jb-header__toggle {
+	border-width:
+		var( --jb-burger-open-border-bs, var( --jb-burger-border-bs, 0 ) )
+		var( --jb-burger-open-border-ie, var( --jb-burger-border-ie, 0 ) )
+		var( --jb-burger-open-border-be, var( --jb-burger-border-be, 0 ) )
+		var( --jb-burger-open-border-is, var( --jb-burger-border-is, 0 ) );
+	border-block-start-style: var( --jb-burger-open-border-bs-style, var( --jb-burger-open-border-style, var( --jb-burger-border-bs-style, var( --jb-burger-border-style, solid ) ) ) );
+	border-inline-end-style: var( --jb-burger-open-border-ie-style, var( --jb-burger-open-border-style, var( --jb-burger-border-ie-style, var( --jb-burger-border-style, solid ) ) ) );
+	border-block-end-style: var( --jb-burger-open-border-be-style, var( --jb-burger-open-border-style, var( --jb-burger-border-be-style, var( --jb-burger-border-style, solid ) ) ) );
+	border-inline-start-style: var( --jb-burger-open-border-is-style, var( --jb-burger-open-border-style, var( --jb-burger-border-is-style, var( --jb-burger-border-style, solid ) ) ) );
+	border-block-start-color: var( --jb-burger-open-border-bs-color, var( --jb-burger-open-border-color, var( --jb-burger-border-bs-color, var( --jb-burger-border-color, transparent ) ) ) );
+	border-inline-end-color: var( --jb-burger-open-border-ie-color, var( --jb-burger-open-border-color, var( --jb-burger-border-ie-color, var( --jb-burger-border-color, transparent ) ) ) );
+	border-block-end-color: var( --jb-burger-open-border-be-color, var( --jb-burger-open-border-color, var( --jb-burger-border-be-color, var( --jb-burger-border-color, transparent ) ) ) );
+	border-inline-start-color: var( --jb-burger-open-border-is-color, var( --jb-burger-open-border-color, var( --jb-burger-border-is-color, var( --jb-burger-border-color, transparent ) ) ) );
+	background: var( --jb-burger-open-bg, var( --jb-burger-bg, none ) );
+	color: var( --jb-burger-open-color, var( --jb-burger-color, inherit ) );
+}
+
+/*
+ * The menu button, from one element.
+ *
+ * A `<span>` and its two pseudo-elements rather than three `<div>`s, which is what makes every
+ * design below a *state* rather than markup: the whole difference between a hamburger, a row of dots
+ * and an arrow is `data-jb-trigger`, and nothing is added to or removed from the DOM. Ten designs
+ * and seven close shapes, by human direction — see ADR-072.
+ *
+ * ## The geometry, once
+ *
+ * Everything here is written against five custom properties, so a design is a handful of overrides
+ * rather than a block of its own:
+ *
+ *   --jb-burger-len    how long a stroke is            22px
+ *   --jb-burger-h      how thick it is                  2px   (the Drawer's Line thickness)
+ *   --jb-burger-gap    the space between two strokes    5px
+ *   --jb-burger-r      the cap                            0   (the Drawer's Line caps)
+ *   --jb-burger-head   an arrowhead's arm              12px
+ *
+ * The three boxes lay out in flow: `::before` at the top of the span, the span itself below it, and
+ * `::after` below that — each `--jb-burger-h` tall. Taking middles rather than edges, because a
+ * rotation turns about the middle, the span's own middle is at `h/2`, `::before`'s is `h/2` above its
+ * own offset, and `::after` starts a full `h` further down. Stacking them evenly therefore wants
+ *
+ *   ::before  offset  -( h + gap )
+ *   ::after   offset       gap
+ *
+ * which is the pair every horizontal design uses and the pair the close shapes are restored to. At
+ * the default 2px and 5px those are -7 and 5, which is what this file used to hardcode.
+ *
+ * ## Two settings that cut across all ten designs
+ *
+ * `--jb-burger-h` and `--jb-burger-r` are written on the button as inline style by the **header**,
+ * from the **drawer's** settings, because the header is what draws the element. `shared/triggers.js`
+ * explains that read-down and why the radius is one expression for two cases.
+ */
+.jb-header__toggle-bar,
+.jb-header__toggle-bar::before,
+.jb-header__toggle-bar::after {
+	display: block;
+	width: var( --jb-burger-len, 22px );
+	height: var( --jb-burger-h, 2px );
+	margin-inline: auto;
+	border-radius: var( --jb-burger-r, 0 );
+	background: currentcolor;
+}
+
+.jb-header__toggle-bar::before,
+.jb-header__toggle-bar::after {
+	content: '';
+	position: relative;
+}
+
+.jb-header__toggle-bar::before {
+	top: calc( -1 * ( var( --jb-burger-h, 2px ) + var( --jb-burger-gap, 5px ) ) );
+}
+
+.jb-header__toggle-bar::after {
+	top: var( --jb-burger-gap, 5px );
+}
+
+/* --- the ten designs ------------------------------------------------------ */
+
+/*
+ * Hamburger is the shape above, so it needs no rules of its own — which is the point of writing the
+ * base in properties. What follows is the nine that differ from it.
+ */
+
+/*
+ * ## The vertical pair
+ *
+ * Three strokes side by side cannot be done with the relative offsets the horizontal designs use:
+ * laying boxes along the inline axis takes them out of the flow. So the span becomes the middle
+ * stroke and its two pseudo-elements are positioned against it — which is also how the horizontal
+ * ellipses work, for the same reason.
+ *
+ * `inset-inline-start` rather than `left`, so a vertical hamburger mirrors under RTL along with
+ * everything else.
+ */
+.jb-header__toggle[ data-jb-trigger='hamburger-vertical' ] .jb-header__toggle-bar,
+.jb-header__toggle[ data-jb-trigger='ellipses' ] .jb-header__toggle-bar {
+	position: relative;
+}
+
+.jb-header__toggle[ data-jb-trigger='hamburger-vertical' ] .jb-header__toggle-bar::before,
+.jb-header__toggle[ data-jb-trigger='hamburger-vertical' ] .jb-header__toggle-bar::after,
+.jb-header__toggle[ data-jb-trigger='ellipses' ] .jb-header__toggle-bar::before,
+.jb-header__toggle[ data-jb-trigger='ellipses' ] .jb-header__toggle-bar::after {
+	position: absolute;
+	top: 0;
+	inset-block-start: 0;
+}
+
+.jb-header__toggle[ data-jb-trigger='hamburger-vertical' ] .jb-header__toggle-bar::before {
+	inset-inline-start: calc( -1 * ( var( --jb-burger-h, 2px ) + var( --jb-burger-gap, 5px ) ) );
+}
+
+.jb-header__toggle[ data-jb-trigger='hamburger-vertical' ] .jb-header__toggle-bar::after {
+	inset-inline-start: calc( var( --jb-burger-h, 2px ) + var( --jb-burger-gap, 5px ) );
+}
+
+/* A vertical stroke is the horizontal one with its axis swapped, and nothing else changes. */
+.jb-header__toggle[ data-jb-trigger='hamburger-vertical' ] .jb-header__toggle-bar,
+.jb-header__toggle[ data-jb-trigger='hamburger-vertical' ] .jb-header__toggle-bar::before,
+.jb-header__toggle[ data-jb-trigger='hamburger-vertical' ] .jb-header__toggle-bar::after {
+	width: var( --jb-burger-h, 2px );
+	height: var( --jb-burger-len, 22px );
+}
+
+/*
+ * ## The two ellipses
+ *
+ * A dot is a stroke with no length: square, and round or not according to the same cap setting that
+ * rounds the ends of a line.
+ *
+ * **Twice the thickness, though, and only here.** A mark reads as a dot by its area and as a line by
+ * its length, so the number that makes a confident 4px rule makes a timid 4px speck — the ellipses
+ * were noticeably lighter than every other design at the same setting. One setting still means one
+ * thing, "how heavy is the mark"; this is the conversion from that to a shape with no length.
+ *
+ * The radius doubles with it, through `--jb-burger-r` rather than around it. The header writes that
+ * as half a thickness — a stroke's cap — so twice it is half the dot, which is a circle. A square
+ * cap leaves it at `0`, and `0 × 2` is still square, so one expression covers both without asking
+ * which cap was chosen.
+ */
+.jb-header__toggle[ data-jb-trigger='ellipses' ],
+.jb-header__toggle[ data-jb-trigger='ellipses-vertical' ] {
+	--jb-burger-dot: calc( var( --jb-burger-h, 2px ) * 2 );
+}
+
+.jb-header__toggle[ data-jb-trigger='ellipses' ] .jb-header__toggle-bar,
+.jb-header__toggle[ data-jb-trigger='ellipses' ] .jb-header__toggle-bar::before,
+.jb-header__toggle[ data-jb-trigger='ellipses' ] .jb-header__toggle-bar::after,
+.jb-header__toggle[ data-jb-trigger='ellipses-vertical' ] .jb-header__toggle-bar,
+.jb-header__toggle[ data-jb-trigger='ellipses-vertical' ] .jb-header__toggle-bar::before,
+.jb-header__toggle[ data-jb-trigger='ellipses-vertical' ] .jb-header__toggle-bar::after {
+	width: var( --jb-burger-dot );
+	height: var( --jb-burger-dot );
+	border-radius: calc( var( --jb-burger-r, 0 ) * 2 );
+}
+
+/*
+ * And the spacing goes with the size, on whichever axis the dots run.
+ *
+ * This is why the two ellipses no longer share their offsets with the vertical hamburger: a gap is
+ * measured from the edge of the mark, so a stack of `2h` dots at a stroke's `h + gap` pitch has
+ * almost no gap left in it at four pixels.
+ */
+.jb-header__toggle[ data-jb-trigger='ellipses-vertical' ] .jb-header__toggle-bar::before {
+	top: calc( -1 * ( var( --jb-burger-dot ) + var( --jb-burger-gap, 5px ) ) );
+}
+
+.jb-header__toggle[ data-jb-trigger='ellipses' ] .jb-header__toggle-bar::before {
+	inset-inline-start: calc( -1 * ( var( --jb-burger-dot ) + var( --jb-burger-gap, 5px ) ) );
+}
+
+.jb-header__toggle[ data-jb-trigger='ellipses' ] .jb-header__toggle-bar::after {
+	inset-inline-start: calc( var( --jb-burger-dot ) + var( --jb-burger-gap, 5px ) );
+}
+
+/*
+ * ## Diagonal
+ *
+ * Three parallel strokes at 45°, which is the whole stack turned rather than each line turned
+ * separately — they are parallel either way, and rotating the span carries its pseudo-elements with
+ * it for one declaration instead of three.
+ *
+ * The gap still opens up, because a 45° turn puts the strokes `gap × cos 45°` apart rather than
+ * `gap`, and three lines 3.5px apart read as a smudge. Less than it did, twice over: 7px read as
+ * three separate marks rather than one, and 6px was still loose.
+ *
+ * The middle runs long — this is the one design whose central stroke is not `--jb-burger-len`. A
+ * group that tapers wants a longer spine than the marks either side of it, and lengthening the
+ * middle does that without shortening the outer pair any further.
+ *
+ * Everything stays centered on it for free: the span **is** the middle stroke, its two
+ * pseudo-elements are centered inside it by `margin-inline: auto`, and `transform-origin` defaults
+ * to the middle of the span's own box — so the width below moves the spine, the marks and the pivot
+ * together rather than three things that have to be kept in step.
+ */
+.jb-header__toggle[ data-jb-trigger='diagonal' ] .jb-header__toggle-bar {
+	--jb-burger-gap: 5.4px;
+
+	width: calc( var( --jb-burger-len, 22px ) * 1.1 );
+	transform: rotate( -45deg );
+}
+
+/*
+ * And the outer two are shorter, which is what makes this a shape rather than a hatch.
+ *
+ * Three equal strokes at 45° read as a texture — the eye has nothing to take as the middle. Trimming
+ * the outer pair gives the group an axis, and it is the same device the stepped designs use, at a
+ * gentler ratio and symmetrically rather than flushed to one side.
+ *
+ * A proportion rather than a length, so it holds if the stroke length changes — and taken from
+ * `--jb-burger-len` rather than from the lengthened middle above, so the two numbers stay
+ * independent: one says how long the spine is, the other how far the marks fall short of the length
+ * every other design uses.
+ */
+.jb-header__toggle[ data-jb-trigger='diagonal' ] .jb-header__toggle-bar::before,
+.jb-header__toggle[ data-jb-trigger='diagonal' ] .jb-header__toggle-bar::after {
+	width: calc( var( --jb-burger-len, 22px ) * 0.8 );
+}
+
+/*
+ * ## The two stepped designs
+ *
+ * Each stroke three-quarters and then half the one above it, flushed to one inline side. Proportions
+ * rather than lengths, so they hold when the stroke length changes.
+ *
+ * `margin-inline` with one `auto` is what does the flushing, so it mirrors under RTL — the theme this
+ * came from used `margin: 3px 0 3px auto`, which does not.
+ */
+.jb-header__toggle[ data-jb-trigger='stepped-right' ] .jb-header__toggle-bar,
+.jb-header__toggle[ data-jb-trigger='stepped-right' ] .jb-header__toggle-bar::before,
+.jb-header__toggle[ data-jb-trigger='stepped-right' ] .jb-header__toggle-bar::after {
+	margin-inline: auto 0;
+}
+
+.jb-header__toggle[ data-jb-trigger='stepped-left' ] .jb-header__toggle-bar,
+.jb-header__toggle[ data-jb-trigger='stepped-left' ] .jb-header__toggle-bar::before,
+.jb-header__toggle[ data-jb-trigger='stepped-left' ] .jb-header__toggle-bar::after {
+	margin-inline: 0 auto;
+}
+
+.jb-header__toggle[ data-jb-trigger='stepped-right' ] .jb-header__toggle-bar::before,
+.jb-header__toggle[ data-jb-trigger='stepped-left' ] .jb-header__toggle-bar::before {
+	width: calc( var( --jb-burger-len, 22px ) * 0.75 );
+}
+
+.jb-header__toggle[ data-jb-trigger='stepped-right' ] .jb-header__toggle-bar::after,
+.jb-header__toggle[ data-jb-trigger='stepped-left' ] .jb-header__toggle-bar::after {
+	width: calc( var( --jb-burger-len, 22px ) * 0.5 );
+}
+
+/*
+ * ## Plus
+ *
+ * Two strokes crossed. The span stays where it is, `::before` turns a quarter to become the upright,
+ * and `::after` is not needed — hidden rather than removed, because `display: none` on a
+ * pseudo-element that a close shape then wants back is a fight with specificity for no gain.
+ */
+.jb-header__toggle[ data-jb-trigger='plus' ] .jb-header__toggle-bar::before {
+	position: absolute;
+	top: 0;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	transform: rotate( 90deg );
+}
+
+.jb-header__toggle[ data-jb-trigger='plus' ] .jb-header__toggle-bar {
+	position: relative;
+}
+
+.jb-header__toggle[ data-jb-trigger='plus' ] .jb-header__toggle-bar::after {
+	opacity: 0;
+}
+
+/*
+ * ## Opening evens the strokes out first
+ *
+ * Two rotated circles are not a cross, and a stepped stack makes a lopsided one. So every close shape
+ * is drawn from the same three even strokes whatever the button looks like at rest — which is the
+ * rule the theme this came from arrived at too, growing its dots a height and a radius the moment the
+ * menu opened.
+ *
+ * It also halves the problem: ten designs times six close shapes is one set of six, not sixty.
+ *
+ * The cap survives: `--jb-burger-r` is deliberately **not** reset, because a cap is the designer's
+ * choice about the whole button rather than part of a design the close shape replaces — a rounded
+ * hamburger should close to a rounded cross.
+ *
+ * `border-radius` is restated all the same, and the two are not in tension. The ellipses double the
+ * radius to turn their square into a circle, and that doubling is about *their* shape; once the
+ * strokes have evened out there is no square left to round, and a stroke wants a stroke's cap.
+ */
+.jb-header.is-drawer-open .jb-header__toggle:not( [ data-jb-close='none' ] ) .jb-header__toggle-bar,
+.jb-header.is-drawer-open
+	.jb-header__toggle:not( [ data-jb-close='none' ] )
+	.jb-header__toggle-bar::before,
+.jb-header.is-drawer-open
+	.jb-header__toggle:not( [ data-jb-close='none' ] )
+	.jb-header__toggle-bar::after {
+	position: relative;
+	inset-inline-start: 0;
+	width: var( --jb-burger-len, 22px );
+	height: var( --jb-burger-h, 2px );
+	margin-inline: auto;
+	border-radius: var( --jb-burger-r, 0 );
+	opacity: 1;
+	transform: none;
+}
+
+.jb-header.is-drawer-open
+	.jb-header__toggle:not( [ data-jb-close='none' ] )
+	.jb-header__toggle-bar::before {
+	top: calc( -1 * ( var( --jb-burger-h, 2px ) + var( --jb-burger-gap, 5px ) ) );
+}
+
+.jb-header.is-drawer-open
+	.jb-header__toggle:not( [ data-jb-close='none' ] )
+	.jb-header__toggle-bar::after {
+	top: var( --jb-burger-gap, 5px );
+}
+
+/* The diagonal's wider gap goes with its rotation. */
+.jb-header.is-drawer-open
+	.jb-header__toggle[ data-jb-trigger='diagonal' ]:not( [ data-jb-close='none' ] )
+	.jb-header__toggle-bar {
+	--jb-burger-gap: 5px;
+}
+
+/* --- the close shapes ----------------------------------------------------- */
+
+/*
+ * The button becomes the close button.
+ *
+ * A drawer that covers the header covers the only thing that closes it, and the usual answer is an
+ * × in the corner of the tray. That is a second control for one idea, and it has to be placed, styled
+ * and kept out of the way of whatever the designer put in the drawer. The button is already in the
+ * right place, already the thing that opened it, and already three strokes that can become two
+ * crossed ones — so it morphs rather than being replaced.
+ *
+ * `translate` before `rotate` in each transform, because the order matters: rotating first turns the
+ * axis the translation then moves along, and the arms land somewhere nobody chose.
+ */
+.jb-header__toggle-bar,
+.jb-header__toggle-bar::before,
+.jb-header__toggle-bar::after {
+	transition: transform 240ms ease, opacity 160ms ease, background-color 160ms ease;
+}
+
+/* Whatever the shape, the middle stroke is only painted for `minus` and the arrows, whose shaft it is. */
+.jb-header.is-drawer-open .jb-header__toggle[ data-jb-close='x' ] .jb-header__toggle-bar {
+	background: transparent;
+}
+
+/*
+ * The outer two become the cross, meeting at the group's own middle.
+ *
+ * Equal and opposite travel, because the outer strokes sit the same distance either side of that
+ * middle — so `h + gap` each way puts both *at* it. This shipped as `7px` and `-5px`, from counting
+ * `::after`'s offset without the stroke of flow above it, and every ✕ was 2px out of true.
+ */
+.jb-header.is-drawer-open .jb-header__toggle[ data-jb-close='x' ] .jb-header__toggle-bar::before {
+	transform: translateY( calc( var( --jb-burger-h, 2px ) + var( --jb-burger-gap, 5px ) ) )
+		rotate( 45deg );
+}
+
+.jb-header.is-drawer-open .jb-header__toggle[ data-jb-close='x' ] .jb-header__toggle-bar::after {
+	transform: translateY( calc( -1 * ( var( --jb-burger-h, 2px ) + var( --jb-burger-gap, 5px ) ) ) )
+		rotate( -45deg );
+}
+
+/* One stroke. The quietest of the set, and the one that reads as "collapse" rather than "dismiss". */
+.jb-header.is-drawer-open .jb-header__toggle[ data-jb-close='minus' ] .jb-header__toggle-bar::before,
+.jb-header.is-drawer-open .jb-header__toggle[ data-jb-close='minus' ] .jb-header__toggle-bar::after {
+	opacity: 0;
+}
+
+/*
+ * ## The arrows — two at rest, four more on open
+ *
+ * Written **after** the rule above rather than with the other nine designs, and that is not a filing
+ * choice: `:not( [ data-jb-close='none' ] )` and `[ data-jb-close^='arrow-' ]` weigh exactly the
+ * same, so whichever comes second wins. With this block where it reads better — up among the designs
+ * — every close arrow was flattened back to three even strokes by the evening-out rule, and four of
+ * the seven close shapes silently did nothing.
+ *
+ * One construction, six directions. The span is the **shaft**, the two pseudo-elements are the two
+ * halves of the **head**, and where the arrow points is a single rotation of the whole span.
+ *
+ * The head is built by pinning both pseudo-elements to the span's own top-left corner, so each one's
+ * middle sits at `( head / 2, h / 2 )` whatever the thickness is. Turned ±45° their far ends land at
+ * `head × 0.854` along the shaft and `head × 0.354` either side of it, so moving each by
+ * `len - head × 0.854` brings both ends to the shaft's tip.
+ *
+ * ## Why each arm then goes half a thickness further
+ *
+ * Bringing the two *centerlines* to the same point is not the same as closing the corner. A stroke is
+ * a rectangle, and two rectangles whose middles stop at the tip leave a wedge of bare space outside
+ * the join — invisible at 1px and an obvious notch in the point of the arrow by 4px, which is what
+ * this shipped with.
+ *
+ * The corner a designer expects is a miter, and for two strokes crossing at 90° the miter tip sits
+ * `h × 0.707` beyond the meeting point. Resolving that along each arm's own axis: extending each one
+ * by exactly **half its thickness** puts the tip precisely on the extended rectangle's corner. So
+ * every translate below carries `+ h × 0.354` along the arm — `h / 2` resolved onto the two axes —
+ * and the join closes at any weight without a second rule per thickness.
+ *
+ * **The shaft stays.** An arrowhead alone is a chevron; these are arrows, which was asked for
+ * explicitly and is what the theme this came from drew.
+ */
+.jb-header__toggle[ data-jb-trigger='arrow-down-left' ] .jb-header__toggle-bar,
+.jb-header__toggle[ data-jb-trigger='arrow-down-right' ] .jb-header__toggle-bar,
+.jb-header.is-drawer-open .jb-header__toggle[ data-jb-close^='arrow-' ] .jb-header__toggle-bar {
+	position: relative;
+	transform: rotate( var( --jb-burger-spin, 0deg ) );
+}
+
+.jb-header__toggle[ data-jb-trigger='arrow-down-left' ] .jb-header__toggle-bar::before,
+.jb-header__toggle[ data-jb-trigger='arrow-down-left' ] .jb-header__toggle-bar::after,
+.jb-header__toggle[ data-jb-trigger='arrow-down-right' ] .jb-header__toggle-bar::before,
+.jb-header__toggle[ data-jb-trigger='arrow-down-right' ] .jb-header__toggle-bar::after,
+.jb-header.is-drawer-open .jb-header__toggle[ data-jb-close^='arrow-' ] .jb-header__toggle-bar::before,
+.jb-header.is-drawer-open .jb-header__toggle[ data-jb-close^='arrow-' ] .jb-header__toggle-bar::after {
+	position: absolute;
+	top: 0;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	width: var( --jb-burger-head, 12px );
+	margin-inline: 0;
+	opacity: 1;
+}
+
+.jb-header__toggle[ data-jb-trigger='arrow-down-left' ] .jb-header__toggle-bar::before,
+.jb-header__toggle[ data-jb-trigger='arrow-down-right' ] .jb-header__toggle-bar::before,
+.jb-header.is-drawer-open
+	.jb-header__toggle[ data-jb-close^='arrow-' ]
+	.jb-header__toggle-bar::before {
+	transform: translate(
+			calc(
+				var( --jb-burger-len, 22px ) - var( --jb-burger-head, 12px ) * 0.854 +
+					var( --jb-burger-h, 2px ) * 0.354
+			),
+			calc( var( --jb-burger-head, 12px ) * 0.354 - var( --jb-burger-h, 2px ) * 0.354 )
+		)
+		rotate( -45deg );
+}
+
+.jb-header__toggle[ data-jb-trigger='arrow-down-left' ] .jb-header__toggle-bar::after,
+.jb-header__toggle[ data-jb-trigger='arrow-down-right' ] .jb-header__toggle-bar::after,
+.jb-header.is-drawer-open
+	.jb-header__toggle[ data-jb-close^='arrow-' ]
+	.jb-header__toggle-bar::after {
+	transform: translate(
+			calc(
+				var( --jb-burger-len, 22px ) - var( --jb-burger-head, 12px ) * 0.854 +
+					var( --jb-burger-h, 2px ) * 0.354
+			),
+			calc( var( --jb-burger-h, 2px ) * 0.354 - var( --jb-burger-head, 12px ) * 0.354 )
+		)
+		rotate( 45deg );
+}
+
+/* Where each one points. The only thing that differs between six arrows. */
+.jb-header__toggle[ data-jb-trigger='arrow-down-right' ] { --jb-burger-spin: 45deg; }
+.jb-header__toggle[ data-jb-trigger='arrow-down-left' ] { --jb-burger-spin: 135deg; }
+.jb-header.is-drawer-open .jb-header__toggle[ data-jb-close='arrow-right' ] { --jb-burger-spin: 0deg; }
+.jb-header.is-drawer-open .jb-header__toggle[ data-jb-close='arrow-left' ] { --jb-burger-spin: 180deg; }
+.jb-header.is-drawer-open .jb-header__toggle[ data-jb-close='arrow-up-right' ] { --jb-burger-spin: -45deg; }
+.jb-header.is-drawer-open .jb-header__toggle[ data-jb-close='arrow-up-left' ] { --jb-burger-spin: -135deg; }
+
+/* Motion is a preference; the shape change is not. */
+@media ( prefers-reduced-motion: reduce ) {
+
+	.jb-header__toggle-bar,
+	.jb-header__toggle-bar::before,
+	.jb-header__toggle-bar::after {
+		transition: none;
+	}
+}
+
+
+@media ( prefers-reduced-motion: reduce ) {
+
+	.jb-header__toggle-bar,
+	.jb-header__toggle-bar::before,
+	.jb-header__toggle-bar::after {
+		transition: none;
+	}
+}
+
+/* --- the appearance states ------------------------------------------------ */
+
+/*
+ * Transparent: the header paints nothing and sits *over* what follows.
+ *
+ * The class is applied server-side from `transparentOn`, so the header is transparent on the first
+ * painted frame. Resolving this in script would show an opaque bar for a moment on every load over
+ * a hero — the flash every Kadence site with a transparent header has.
+ *
+ * `position: absolute` rather than `fixed`: the header scrolls away with the hero, and the sticky
+ * rules below take over if the author asked for them.
+ *
+ * **No block-start inset**, so the header sits at its static position: where it would have been in
+ * flow. `inset-block-start: 0` measured from the top of the canvas, which is *under* the admin bar
+ * for a logged-in user and depends on which ancestor happens to be positioned. The static position
+ * is right under any theme and any bar.
+ */
+.jb-header.is-transparent {
+	position: absolute;
+	inset-inline: 0;
+	background: transparent;
+	border-block-end-color: transparent;
+}
+
+/*
+ * The admin bar, measured from core rather than hard-coded (WordPress 7.1.4, `css/admin-bar.css`):
+ * core sets `--wp-admin--admin-bar--height` on `html` only while the bar is showing, 32px, or 46px at
+ * 782px and below. At 600px and below the bar is `position: absolute` and scrolls away, so a stuck
+ * header goes to the very top, exactly as core's own sticky blocks do (`block-library/common.css`).
+ */
+.jb-header {
+	--jb-header-offset: var( --wp-admin--admin-bar--height, 0px );
+}
+
+@media screen and ( max-width: 600px ) {
+	.jb-header {
+		--jb-header-offset: 0px;
+	}
+}
+
+/*
+ * Sticky. `position: sticky` where the header is in normal flow, which needs no placeholder and no
+ * scroll maths — the runtime only adds `.is-stuck` so the *appearance* can change.
+ */
+.jb-header[ data-jb-sticky='on' ],
+.jb-header[ data-jb-sticky='after-scroll' ].is-stuck {
+	position: sticky;
+	inset-block-start: var( --jb-header-offset, 0px );
+}
+
+/*
+ * Transparent over the hero beats sticky until the header sticks (F29, stress test 2026-11-18).
+ *
+ * `sticky: on` tied `.is-transparent` above at (0,2,0) and came later, so a transparent header that
+ * was sticky from the start sat in flow above the hero instead of over it. Once it sticks,
+ * `.is-transparent.is-stuck` below makes it fixed, so "sticky on" over a hero is: over the hero at
+ * the top, fixed once scrolled. `after-scroll` is unaffected: it is only sticky once stuck.
+ */
+.jb-header.is-transparent[ data-jb-sticky ]:not( .is-stuck ) {
+	position: absolute;
+	inset-block-start: auto;
+}
+
+/*
+ * …and the wrapper that holds it sticks instead, when there is one (2026-11-16).
+ *
+ * A sticky element can only travel within its parent, and a block theme always wraps a header in a
+ * template part — `<header class="wp-block-template-part">`, exactly as tall as the header. So the
+ * header above was `position: sticky` and scrolled away with the page anyway (test site: marked
+ * stuck, 2000px above the viewport). Making the wrapper the sticky box lets it travel the whole
+ * page. `:where()` keeps it at one class; the transparent mode is `position: fixed` and never had
+ * the problem, so it is left out.
+ */
+:where( .wp-block-template-part ):has( > .jb-header[ data-jb-sticky='on' ]:not( .is-transparent ) ),
+:where( .wp-block-template-part ):has( > .jb-header[ data-jb-sticky='after-scroll' ].is-stuck:not( .is-transparent ) ) {
+	position: sticky;
+	inset-block-start: var( --wp-admin--admin-bar--height, 0px );
+	z-index: 30;
+}
+
+@media screen and ( max-width: 600px ) {
+
+	:where( .wp-block-template-part ):has( > .jb-header[ data-jb-sticky ] ) {
+		inset-block-start: 0;
+	}
+}
+
+/*
+ * What the header changes about the page, undone where it should not show (2026-11-18, client site).
+ *
+ * 1. The runtime inserts its sentinel just before the header's wrapper. In a block theme the wrapper
+ *    was the first child of `.wp-site-blocks`; after the sentinel it is a `* + *` and takes the
+ *    theme's block gap as a top margin it never had. The sentinel is not content, so the wrapper
+ *    keeps the margin it had without it.
+ * 2. A transparent header is out of flow over the hero. What follows it still took the block gap,
+ *    so the hero started a gap's height down the page instead of at the top under the header,
+ *    which is the whole point of a transparent header. Measured: 30.85px on Jumpstarter.
+ */
+.jb-header__sentinel + * {
+	margin-block-start: 0;
+}
+
+:where( .wp-block-template-part ):has( > .jb-header.is-transparent ) + * {
+	margin-block-start: 0;
+}
+
+/*
+ * **Pad the first section** (`transparentPad`, disco feedback 3, site-06).
+ *
+ * A transparent header lies over the first section, so that section's own top text sat under the
+ * logo. With the switch on, the page's first block moves its content down by the header's height:
+ * a Row+ adds it to its own top padding, so its background still runs up under the header (the point
+ * of a transparent header); with any other first block `main` takes it as top padding, because that
+ * block's own padding cannot be summed from here. The height is `--jb-header-overlap`, published by render.php's
+ * inline script before the section is parsed. "First block" means the first in `main`, or the first
+ * in the post content when that opens `main`; a page title above it is first, and is what moves. A
+ * header placed in the page's own content pads the Row+ right after it.
+ */
+body:has( .jb-header.is-transparent[ data-jb-pad-first ]:not( main .jb-header ) ) :is( main > .jb-row-block:first-child, main > .wp-block-post-content:first-child > .jb-row-block:first-child ),
+:is( .jb-header.is-transparent[ data-jb-pad-first ], .jb-header.is-transparent[ data-jb-pad-first ] + script ) + .jb-row-block {
+	padding-block-start: calc( var( --jb-row-pad-bs, var( --jb--section-padding, 0px ) ) + var( --jb-header-overlap, 0px ) );
+}
+
+/*
+ * Anything else first (a page title, a core Cover): `main` takes the height as top padding. Not a
+ * margin on that block: with nothing between, it collapses through `main` and the empty header
+ * wrapper, and the header moves down with it (measured: page title and header both at 122px).
+ */
+body:has( .jb-header.is-transparent[ data-jb-pad-first ]:not( main .jb-header ) ) main:not( :has( > .jb-row-block:first-child, > .wp-block-post-content:first-child > .jb-row-block:first-child ) ) {
+	padding-block-start: var( --jb-header-overlap, 0px );
+}
+
+/*
+ * The logo is core's site title, a `<p>`: a classic theme's content rules give it a paragraph's
+ * margin when the header sits in a page (Kadence's `.single-content p`, 32px under it).
+ */
+.jb-header__bar :is( .wp-block-site-title, .wp-block-site-logo ) {
+	margin-block: 0;
+}
+
+/*
+ * A transparent header that has stuck is no longer over a hero, so it stops being absolute. This
+ * pairing is the one interaction between the two states, and it is why they are states on one
+ * element rather than two separate features.
+ */
+.jb-header.is-transparent.is-stuck {
+	position: fixed;
+	inset-block-start: var( --jb-header-offset, 0px );
+
+	/*
+	 * Back to the header's own paint. The rule above sets a literal `transparent`; once stuck the
+	 * header draws `--jb-header-bg`, which is the sticky value when one is set (the state is emitted
+	 * last, see `Renderer::CONTEXT_STATE_SELECTORS`) and otherwise the header's ordinary background.
+	 * A transparent header with neither stays transparent, which is what its author set.
+	 */
+	background: var( --jb-header-bg, transparent );
+	border-block-end-color: var( --jb-header-border-color, transparent );
+}
+
+.jb-header.is-stuck .jb-header__bar {
+	min-height: var( --jb-header-stuck-min-height, var( --jb-header-min-height, auto ) );
+	transition: min-height 200ms ease;
+}
+
+/*
+ * Reveal-on-scroll-up: the header hides itself going down and comes back going up. The runtime
+ * owns `.is-hidden`; this owns what that looks like.
+ *
+ * ## And why it clips while it does (F38, stress test 2026-11-18)
+ *
+ * A transformed element is the containing block for its `position: fixed` descendants. Hidden,
+ * the header is transformed, so the closed drawer, parked off-canvas to the right, was positioned
+ * against the header instead of the viewport and counted toward the page's width: 1,120px on a
+ * 768px tablet, the whole site scrolling sideways once someone scrolled down. Measured on Playful.
+ *
+ * So the header clips its inline overflow while hidden, and keeps clipping until the 240ms reveal
+ * has finished (a discrete `overflow` transition, delayed), because the transform is still there
+ * for the whole slide back. The drawer is never open while the header is hidden (the runtime will
+ * not hide a header whose drawer is open), so nothing visible is clipped. Block axis untouched.
+ */
+.jb-header[ data-jb-reveal='up' ] {
+	transition:
+		transform 240ms ease,
+		overflow 0s linear 240ms;
+	transition-behavior: allow-discrete;
+}
+
+.jb-header[ data-jb-reveal='up' ].is-hidden {
+	transform: translateY( -100% );
+	overflow-x: clip;
+	transition: transform 240ms ease;
+}
+
+/* --- collapsed ------------------------------------------------------------ */
+
+/*
+ * `always`: the drawer at every width (ADR-120, Pattern A). Logo and button only, the whole menu
+ * in the tray, on a desktop as well as a phone. No media query, so it is the gate the three below
+ * set at their widths, set everywhere.
+ */
+.jb-header[ data-jb-collapse='always' ] { --jb-header-collapsed: 1; }
+
+@media ( max-width: 1024px ) {
+
+	.jb-header[ data-jb-collapse='tablet' ] { --jb-header-collapsed: 1; }
+}
+
+/*
+ * Auto Detect folds on phones whatever fits (decided 2026-11-23): a phone header with a link or two
+ * that happen to fit still needs the menu button, because the menu panel is where everything else
+ * on a phone lives (the button moved there, contact details, social icons). Above phones it folds
+ * only when the bar runs out of room, measured by the runtime (`runtime/header.js`).
+ */
+@media ( max-width: 767px ) {
+
+	.jb-header[ data-jb-collapse='mobile' ],
+	.jb-header[ data-jb-collapse='fit' ] { --jb-header-collapsed: 1; }
+}
+
+@container style( --jb-header-collapsed: 1 ) {
+
+	.jb-header__toggle {
+		display: block;
+	}
+
+	/*
+	 * The drawer becomes a box again, and a panel.
+	 *
+	 * `visibility` with a *delayed* transition, not `transform` alone: a drawer moved off-screen by
+	 * transform keeps every link in the tab order and in the accessibility tree. `visibility` is a
+	 * discrete property, so a plain `transition: visibility 240ms` would flip it at the halfway
+	 * mark and the drawer could not take focus when asked — the exact bug the navigation shipped
+	 * and its guard caught. The delay is what makes hiding wait for the slide and showing immediate.
+	 */
+	/* In a drawer the auto margin would push the first item down the page. */
+	.jb-header[ data-jb-justify='end' ] .jb-header__drawer > :first-child {
+		margin-inline-start: 0;
+	}
+
+	.jb-header__drawer {
+		display: flex;
+		position: fixed;
+		z-index: 100;
+		inset-block: 0;
+		flex-direction: column;
+		align-items: stretch;
+
+		/*
+		 * The Drawer block's Alignment, which was written and read by nothing.
+		 *
+		 * `render.php` has emitted `--jb-drawer-justify` since the block shipped and this rule said
+		 * `flex-start` outright, so Top, Middle and Bottom all produced Top. `--jb-drawer-gap` sat
+		 * one line below it being read correctly, which is why the gap worked and the alignment did
+		 * not — the two look identical in the inspector and only one of them was wired.
+		 *
+		 * `flex-start` is now the *fallback* rather than the value, so an unset drawer is unchanged.
+		 */
+		justify-content: var( --jb-drawer-justify, flex-start );
+		gap: var( --jb-drawer-gap, 1rem );
+		/*
+		 * The tray's own size and paint, with the header's as the layer behind it.
+		 *
+		 * These settings moved from the Header block to the Drawer — the header decides *when* the
+		 * bar collapses, the drawer decides what the tray is. A page saved before that move still has
+		 * the values on the header, and PHP migrates one block at a time, so it cannot carry a parent's
+		 * value down to a child at render.
+		 *
+		 * It does not have to. Custom properties inherit, so the header's `--jb-header-drawer-*` is
+		 * already in scope here and slots in as the fallback: the drawer's own value, then the
+		 * header's, then the default. Unmigrated content renders identically with no migration at all,
+		 * and `side` and `scrim` — which are gates rather than properties — go through block context
+		 * in `header-drawer/render.php` for the same reason.
+		 */
+		width: var( --jb-drawer-width, var( --jb-header-drawer-width, min( 88vw, 22rem ) ) );
+		max-width: var( --jb-drawer-max-width, 100% );
+		padding: 5rem 1.5rem 1.5rem;
+		/* At least clear of the close button, which the runtime measures on open (F21). */
+		padding-block-start: max( 5rem, var( --jb-drawer-clear, 0px ) );
+		background-color: var( --jb-drawer-bg, var( --jb-header-drawer-bg, #fff ) );
+
+		/*
+		 * The image and gradient layers, in the Row's vocabulary and for the Row's reasons.
+		 *
+		 * The color stays underneath rather than being replaced: it is what shows while a large image
+		 * loads, and what shows if the attachment is ever deleted.
+		 *
+		 * `background-color` rather than the `background` shorthand — which would work here, and is
+		 * still the wrong thing to write. The shorthand resets `image`, `size`, `repeat`, `position`
+		 * and three more it says nothing about, so whether this rule keeps working depends on it
+		 * staying above the four longhands below it. Naming the one property being set is what makes
+		 * the declaration order stop mattering.
+		 */
+		background-position: var( --jb-drawer-bg-x, 50% ) var( --jb-drawer-bg-y, 50% );
+		background-repeat: var( --jb-drawer-bg-repeat, no-repeat );
+		background-size: var( --jb-drawer-bg-size, cover );
+		color: var( --jb-drawer-text, initial );
+		overflow-y: auto;
+		visibility: hidden;
+		transition:
+			transform var( --jb-drawer-speed, 240ms ) var( --jb-drawer-ease, ease ),
+			opacity var( --jb-drawer-speed, 240ms ) var( --jb-drawer-ease, ease ),
+			visibility 0s linear var( --jb-drawer-speed, 240ms );
+
+		border-block-start-style: var( --jb-drawer-border-bs-style, var( --jb-drawer-border-style, solid ) );
+		border-inline-end-style: var( --jb-drawer-border-ie-style, var( --jb-drawer-border-style, solid ) );
+		border-block-end-style: var( --jb-drawer-border-be-style, var( --jb-drawer-border-style, solid ) );
+		border-inline-start-style: var( --jb-drawer-border-is-style, var( --jb-drawer-border-style, solid ) );
+		border-block-start-color: var( --jb-drawer-border-bs-color, var( --jb-drawer-border-color, transparent ) );
+		border-inline-end-color: var( --jb-drawer-border-ie-color, var( --jb-drawer-border-color, transparent ) );
+		border-block-end-color: var( --jb-drawer-border-be-color, var( --jb-drawer-border-color, transparent ) );
+		border-inline-start-color: var( --jb-drawer-border-is-color, var( --jb-drawer-border-color, transparent ) );
+		border-block-start-width: var( --jb-drawer-border-bs, 0 );
+		border-inline-end-width: var( --jb-drawer-border-ie, 0 );
+		border-block-end-width: var( --jb-drawer-border-be, 0 );
+		border-inline-start-width: var( --jb-drawer-border-is, 0 );
+
+		box-shadow:
+			var( --jb-drawer-shadow-x, 0 ) var( --jb-drawer-shadow-y, 0 )
+			var( --jb-drawer-shadow-blur, 0 ) var( --jb-drawer-shadow-spread, 0 )
+			var( --jb-drawer-shadow-color, transparent );
+
+		border-start-start-radius: var( --jb-drawer-radius-ss, 0 );
+		border-start-end-radius: var( --jb-drawer-radius-se, 0 );
+		border-end-end-radius: var( --jb-drawer-radius-ee, 0 );
+		border-end-start-radius: var( --jb-drawer-radius-es, 0 );
+	}
+
+	/*
+	 * Which edge it comes from, read off the drawer rather than the header.
+	 *
+	 * `inset-block` is `0` above, so the offset only has to move the three edges it touches — and it
+	 * is added to the translate, or a tray inset from the edge would leave a strip of itself showing
+	 * while closed.
+	 */
+	.jb-header__drawer[ data-jb-side='right' ] {
+		inset-block: var( --jb-drawer-offset, 0 );
+		inset-inline-end: var( --jb-drawer-offset, 0 );
+		transform: translateX( calc( 100% + var( --jb-drawer-offset, 0px ) ) );
+	}
+
+	.jb-header__drawer[ data-jb-side='left' ] {
+		inset-block: var( --jb-drawer-offset, 0 );
+		inset-inline-start: var( --jb-drawer-offset, 0 );
+		transform: translateX( calc( -100% - var( --jb-drawer-offset, 0px ) ) );
+	}
+
+	/*
+	 * ## The three kinds of background
+	 *
+	 * Gates rather than values, because they are different rules and not different settings — and
+	 * because `color`, the default and what every drawer saved before this is, emits nothing at all.
+	 */
+	.jb-header__drawer[ data-jb-bg='image' ] {
+		background-image: var( --jb-drawer-image, none );
+	}
+
+	.jb-header__drawer[ data-jb-bg='gradient' ] {
+		background-image: linear-gradient(
+			var( --jb-drawer-gradient-angle, 180deg ),
+			var( --jb-drawer-gradient-from, transparent ),
+			var( --jb-drawer-gradient-to, transparent )
+		);
+	}
+
+	/* Radial, which the gradient picker offers and the tray used to paint as linear (disco drawer-01). */
+	.jb-header__drawer[ data-jb-bg='gradient' ][ data-jb-gradient='radial' ] {
+		background-image: radial-gradient(
+			circle at center,
+			var( --jb-drawer-gradient-from, transparent ),
+			var( --jb-drawer-gradient-to, transparent )
+		);
+	}
+
+	/*
+	 * ## The overlay — a tint over the background and under the content
+	 *
+	 * A pseudo-element rather than a third background layer, for the reason the Row records: layers
+	 * paint below the element's own content, which is what an overlay wants, but they cannot carry
+	 * their own opacity or blend mode and both are the point of one.
+	 *
+	 * `::before` is free here. The *scrim* — which dims the page behind the whole tray — is `::after`
+	 * on the **header**, a different element for a different job, and the two are worth not confusing:
+	 * one separates the tray from the page, this one separates the tray's text from its own photo.
+	 */
+	.jb-header__drawer[ data-jb-overlay ]::before {
+		content: '';
+		position: absolute;
+		z-index: 0;
+		inset: 0;
+		border-radius: inherit;
+		background-color: var( --jb-drawer-overlay-color, transparent );
+		mix-blend-mode: var( --jb-drawer-overlay-blend, normal );
+		opacity: var( --jb-drawer-overlay-opacity, 1 );
+		pointer-events: none;
+	}
+
+	.jb-header__drawer[ data-jb-overlay='gradient' ]::before {
+		background-color: transparent;
+		background-image: linear-gradient(
+			var( --jb-drawer-overlay-angle, 180deg ),
+			var( --jb-drawer-overlay-from, transparent ),
+			var( --jb-drawer-overlay-to, transparent )
+		);
+	}
+
+	/*
+	 * And the tray's contents sit above it.
+	 *
+	 * The Row learned this one painfully: a child left at `z-index: auto` ends up *under* the
+	 * overlay, and a hero's headline, buttons and image were all veiled by a tint meant to sit behind
+	 * them. Every direct child is lifted rather than the ones we happen to think of.
+	 */
+	.jb-header__drawer[ data-jb-overlay ] > * {
+		position: relative;
+		z-index: 1;
+	}
+
+	/*
+	 * And a third edge: down from the top.
+	 *
+	 * Not a copy of the two above. A side tray is full-height and sized on the inline axis; a top tray
+	 * is the other way round — it takes its height from what is in it and is capped at the viewport,
+	 * so `inset-block-end` has to be released and a `max-block-size` put in its place.
+	 *
+	 * `margin-inline: auto` centers it. With both inline insets set *and* a width the box is
+	 * over-constrained, and CSS resolves that by ignoring one edge — which would silently left-align
+	 * every top drawer that is not full width.
+	 */
+	.jb-header__drawer[ data-jb-side='top' ] {
+		inset-block-start: var( --jb-drawer-offset, 0 );
+		inset-block-end: auto;
+		inset-inline: var( --jb-drawer-offset, 0 );
+		max-block-size: calc( 100dvh - var( --jb-drawer-offset, 0px ) * 2 );
+		margin-inline: auto;
+		transform: translateY( calc( -100% - var( --jb-drawer-offset, 0px ) ) );
+	}
+
+	/*
+	 * ## How wide, which is a question a length could not answer
+	 *
+	 * "Unset" and "as wide as the screen" are different intentions that one length field expresses
+	 * identically: a designer who wanted a full-width tray typed `100vw` and hoped, and one who left
+	 * it blank got a default they could not see named anywhere.
+	 *
+	 * **Full** spans the screen's width on every side — including `top`, where "full" plainly means
+	 * wide rather than tall. The offset then insets all the edges it touches, which is what makes a
+	 * floating full-bleed tray possible.
+	 *
+	 * **Auto** takes the width of what is in it, capped so a long menu item cannot push it off screen.
+	 *
+	 * **Custom** is the width and max-width above, and is what an absent `widthMode` means — so every
+	 * drawer saved before this renders exactly as it did.
+	 */
+	.jb-header__drawer[ data-jb-width='full' ] {
+		inset-inline: var( --jb-drawer-offset, 0 );
+		width: auto;
+		max-width: none;
+	}
+
+	.jb-header__drawer[ data-jb-width='auto' ] {
+		width: max-content;
+		max-width: var( --jb-drawer-max-width, min( 88vw, 100% ) );
+	}
+
+	/*
+	 * ## How it arrives
+	 *
+	 * Written after the edges above, and at the same weight as them, so it can cancel their transform
+	 * on source order. A faded tray must not also slide, and the slide is declared per edge because
+	 * which way it slides *is* the edge.
+	 *
+	 * `opacity` alone is enough for the fade because `visibility` already handles the part that
+	 * matters for a keyboard user: a tray at zero opacity is still in the tab order, and the delayed
+	 * `visibility` transition is what takes it out. That is the guard the navigation shipped without
+	 * and had to add back.
+	 */
+	.jb-header__drawer[ data-jb-transition='fade' ] {
+		transform: none;
+		opacity: 0;
+	}
+
+	.jb-header__drawer[ data-jb-transition='slide-fade' ] {
+		opacity: 0;
+	}
+
+	/*
+	 * A tray that does not cover the bar starts below it instead.
+	 *
+	 * Below the header's bottom edge, `--jb-header-bottom`, which the runtime measures while the tray
+	 * is open. It used to be `--jb-header-min-height` alone, which is right only when nothing sits
+	 * above the header: Corporate's 42px top strip put the tray 43px over the bar, and on a phone over
+	 * the logo (2026-11-21). The height is still the fallback until the first measurement. Covering
+	 * is the default, because it is what a drawer does and what this header has always done — this
+	 * exists so a design can say otherwise.
+	 *
+	 * Its top padding drops from 5rem to 1.5rem: the 5rem was room for the close button, which here
+	 * is up in the bar. `--jb-drawer-clear` still wins if the button does overlap the tray.
+	 */
+	.jb-header__drawer[ data-jb-covers='no' ] {
+		inset-block-start: calc( var( --jb-header-bottom, var( --jb-header-min-height, 4rem ) ) + var( --jb-drawer-offset, 0px ) );
+		padding-block-start: max( 1.5rem, var( --jb-drawer-clear, 0px ) );
+	}
+
+	.jb-header.is-drawer-open .jb-header__drawer {
+		transform: none;
+		opacity: 1;
+		visibility: visible;
+		transition:
+			transform var( --jb-drawer-speed, 240ms ) var( --jb-drawer-ease, ease ),
+			opacity var( --jb-drawer-speed, 240ms ) var( --jb-drawer-ease, ease ),
+			visibility 0s linear 0s;
+	}
+
+	/*
+	 * The scrim. A `<div>` the runtime inserts would be markup standing in for a state, so it is a
+	 * pseudo-element instead — nothing to clean up, and it cannot be left behind.
+	 *
+	 * It stays on the *header* even though `data-jb-scrim` moved to the drawer, and `:has()` is what
+	 * lets it: the drawer is transformed while closed, and a fixed pseudo-element inside a
+	 * transformed ancestor positions against that ancestor rather than the viewport — so a scrim on
+	 * the drawer would slide off the screen with it.
+	 */
+	.jb-header:has( .jb-header__drawer[ data-jb-scrim='1' ] ).is-drawer-open::after,
+	.jb-header:has( .jb-header__drawer[ data-jb-blur='1' ] ).is-drawer-open::after {
+		content: '';
+		position: fixed;
+		z-index: 99;
+		inset: 0;
+		background: transparent;
+		backdrop-filter: blur( var( --jb-drawer-blur, 0 ) );
+	}
+
+	/*
+	 * The dim, which is a separate reason for the same element.
+	 *
+	 * Two selectors above and one here, because a designer can want the blur without the dim — a
+	 * frosted page rather than a darkened one — and the element has to exist for either. So the box
+	 * is drawn for both and only this one paints it.
+	 *
+	 * `--jb-drawer-scrim` is written by the **header** rather than by the drawer. It was the other way
+	 * round until 2026-09-25, which meant it was read here and set on a descendant, and a custom
+	 * property does not travel upward: the color control did nothing at all.
+	 */
+	.jb-header:has( .jb-header__drawer[ data-jb-scrim='1' ] ).is-drawer-open::after {
+		background: var( --jb-drawer-scrim, rgb( 20 22 26 / 45% ) );
+	}
+}
+
+/* The runtime folding or unfolding the bar to fit (runtime/header.js) is not an animation. */
+.jb-header[ data-jb-refitting ],
+.jb-header[ data-jb-refitting ] * {
+	transition: none !important;
+}
+
+/* A transition is a preference. */
+/* --- drawer extras (ADR-120) ---------------------------------------------- */
+
+/*
+ * Drawer extras: the last child of the Drawer, always in the tray (F44's Pattern B, opt-in).
+ *
+ * Where it is decides what it is. **Collapsed**, the drawer is the tray and this is a plain group at
+ * its end, after whatever the drawer moved in, which is the reading order the page has. **Not
+ * collapsed**, the drawer is `display: contents` in the bar, so this box becomes the tray on its
+ * own and the header's one button opens it.
+ *
+ * `--jb-header-collapsed: 1` on the box itself, so everything inside reads as being in a tray at
+ * every width: a Navigation set to `inherit` lays itself out as a list, never as a second bar.
+ */
+.jb-header__extras {
+	--jb-header-collapsed: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: var( --jb-drawer-gap, 1rem );
+}
+
+@container style( --jb-header-collapsed: 0 ) {
+
+	/* One button rule: the button shows whenever the tray has something in it at this width. */
+	.jb-header:has( .jb-header__extras ) .jb-header__toggle {
+		display: block;
+		position: relative;
+		z-index: 101;
+	}
+
+	/*
+	 * The tray, on a wide screen. The same declarations as the collapsed drawer above, read from the
+	 * same `--jb-drawer-*` properties (which this box inherits from the Drawer) and gated by the
+	 * Drawer's own `data-jb-*` attributes, so a designed tray looks the same at either width.
+	 * Overlays are the one thing not repeated here.
+	 */
+	.jb-header__drawer > .jb-header__extras {
+		position: fixed;
+		z-index: 100;
+		inset-block: var( --jb-drawer-offset, 0 );
+		justify-content: var( --jb-drawer-justify, flex-start );
+		width: var( --jb-drawer-width, var( --jb-header-drawer-width, min( 88vw, 22rem ) ) );
+		max-width: var( --jb-drawer-max-width, 100% );
+		padding: 5rem 1.5rem 1.5rem;
+		/* At least clear of the close button, which the runtime measures on open (F21). */
+		padding-block-start: max( 5rem, var( --jb-drawer-clear, 0px ) );
+		background-color: var( --jb-drawer-bg, var( --jb-header-drawer-bg, #fff ) );
+		background-position: var( --jb-drawer-bg-x, 50% ) var( --jb-drawer-bg-y, 50% );
+		background-repeat: var( --jb-drawer-bg-repeat, no-repeat );
+		background-size: var( --jb-drawer-bg-size, cover );
+		color: var( --jb-drawer-text, initial );
+		overflow-y: auto;
+		visibility: hidden;
+		transition:
+			transform var( --jb-drawer-speed, 240ms ) var( --jb-drawer-ease, ease ),
+			opacity var( --jb-drawer-speed, 240ms ) var( --jb-drawer-ease, ease ),
+			visibility 0s linear var( --jb-drawer-speed, 240ms );
+		border-block-start: var( --jb-drawer-border-bs, 0 ) var( --jb-drawer-border-bs-style, var( --jb-drawer-border-style, solid ) ) var( --jb-drawer-border-bs-color, var( --jb-drawer-border-color, transparent ) );
+		border-inline-end: var( --jb-drawer-border-ie, 0 ) var( --jb-drawer-border-ie-style, var( --jb-drawer-border-style, solid ) ) var( --jb-drawer-border-ie-color, var( --jb-drawer-border-color, transparent ) );
+		border-block-end: var( --jb-drawer-border-be, 0 ) var( --jb-drawer-border-be-style, var( --jb-drawer-border-style, solid ) ) var( --jb-drawer-border-be-color, var( --jb-drawer-border-color, transparent ) );
+		border-inline-start: var( --jb-drawer-border-is, 0 ) var( --jb-drawer-border-is-style, var( --jb-drawer-border-style, solid ) ) var( --jb-drawer-border-is-color, var( --jb-drawer-border-color, transparent ) );
+		box-shadow:
+			var( --jb-drawer-shadow-x, 0 ) var( --jb-drawer-shadow-y, 0 )
+			var( --jb-drawer-shadow-blur, 0 ) var( --jb-drawer-shadow-spread, 0 )
+			var( --jb-drawer-shadow-color, transparent );
+		border-start-start-radius: var( --jb-drawer-radius-ss, 0 );
+		border-start-end-radius: var( --jb-drawer-radius-se, 0 );
+		border-end-end-radius: var( --jb-drawer-radius-ee, 0 );
+		border-end-start-radius: var( --jb-drawer-radius-es, 0 );
+	}
+
+	.jb-header__drawer[ data-jb-side='right' ] > .jb-header__extras {
+		inset-inline-end: var( --jb-drawer-offset, 0 );
+		transform: translateX( calc( 100% + var( --jb-drawer-offset, 0px ) ) );
+	}
+
+	.jb-header__drawer[ data-jb-side='left' ] > .jb-header__extras {
+		inset-inline-start: var( --jb-drawer-offset, 0 );
+		transform: translateX( calc( -100% - var( --jb-drawer-offset, 0px ) ) );
+	}
+
+	.jb-header__drawer[ data-jb-side='top' ] > .jb-header__extras {
+		inset-block-start: var( --jb-drawer-offset, 0 );
+		inset-block-end: auto;
+		inset-inline: var( --jb-drawer-offset, 0 );
+		max-block-size: calc( 100dvh - var( --jb-drawer-offset, 0px ) * 2 );
+		margin-inline: auto;
+		transform: translateY( calc( -100% - var( --jb-drawer-offset, 0px ) ) );
+	}
+
+	.jb-header__drawer[ data-jb-bg='image' ] > .jb-header__extras {
+		background-image: var( --jb-drawer-image, none );
+	}
+
+	.jb-header__drawer[ data-jb-bg='gradient' ] > .jb-header__extras {
+		background-image: linear-gradient(
+			var( --jb-drawer-gradient-angle, 180deg ),
+			var( --jb-drawer-gradient-from, transparent ),
+			var( --jb-drawer-gradient-to, transparent )
+		);
+	}
+
+	.jb-header__drawer[ data-jb-width='full' ] > .jb-header__extras {
+		inset-inline: var( --jb-drawer-offset, 0 );
+		width: auto;
+		max-width: none;
+	}
+
+	.jb-header__drawer[ data-jb-width='auto' ] > .jb-header__extras {
+		width: max-content;
+		max-width: var( --jb-drawer-max-width, min( 88vw, 100% ) );
+	}
+
+	.jb-header__drawer[ data-jb-transition='fade' ] > .jb-header__extras {
+		transform: none;
+		opacity: 0;
+	}
+
+	.jb-header__drawer[ data-jb-transition='slide-fade' ] > .jb-header__extras {
+		opacity: 0;
+	}
+
+	.jb-header__drawer[ data-jb-covers='no' ] > .jb-header__extras {
+		inset-block-start: calc( var( --jb-header-bottom, var( --jb-header-min-height, 4rem ) ) + var( --jb-drawer-offset, 0px ) );
+		padding-block-start: max( 1.5rem, var( --jb-drawer-clear, 0px ) );
+	}
+
+	.jb-header.is-drawer-open .jb-header__drawer > .jb-header__extras {
+		transform: none;
+		opacity: 1;
+		visibility: visible;
+		transition:
+			transform var( --jb-drawer-speed, 240ms ) var( --jb-drawer-ease, ease ),
+			opacity var( --jb-drawer-speed, 240ms ) var( --jb-drawer-ease, ease ),
+			visibility 0s linear 0s;
+	}
+
+	.jb-header:has( .jb-header__drawer[ data-jb-scrim='1' ] > .jb-header__extras ).is-drawer-open::after,
+	.jb-header:has( .jb-header__drawer[ data-jb-blur='1' ] > .jb-header__extras ).is-drawer-open::after {
+		content: '';
+		position: fixed;
+		z-index: 99;
+		inset: 0;
+		background: transparent;
+		backdrop-filter: blur( var( --jb-drawer-blur, 0 ) );
+	}
+
+	.jb-header:has( .jb-header__drawer[ data-jb-scrim='1' ] > .jb-header__extras ).is-drawer-open::after {
+		background: var( --jb-drawer-scrim, rgb( 20 22 26 / 45% ) );
+	}
+
+	/* The canvas draws blocks `position: relative`; the tray has to stay fixed there too. */
+	.jb-header.is-editing .jb-header__extras.block-editor-block-list__block {
+		position: fixed;
+	}
+}
+
+/*
+ * Push to end (2026-11-21) is a no-op since Menu position (Michael 2026-12-10): everything after the
+ * menu sits at the bar's end by itself. `pushToEnd` stays declared so saved markup keeps validating.
+ */
+
+/*
+ * The open drawer is a container its contents can measure (2026-11-21, Corporate).
+ *
+ * A Row inside a header repeats its breakpoint rules as `@container jb-tray` queries
+ * (`Styles\Layout::css()`), so a Row in a 400px drawer takes its mobile layout on any screen and
+ * one in a full-screen drawer keeps its desktop columns. The name is given only while the box *is*
+ * a drawer: the collapsed drawer, and the extras box while it is a tray of its own. In the bar the
+ * drawer is `display: contents`, draws no box, and is no container, so a mega panel in the bar is
+ * untouched.
+ *
+ * Not on an Auto-width drawer. `inline-size` containment means the box's width can no longer come
+ * from its contents, and Auto is exactly a width that does: it would size to nothing.
+ */
+@container style( --jb-header-collapsed: 1 ) {
+
+	.jb-header__drawer:not( [ data-jb-width='auto' ] ) {
+		container: jb-tray / inline-size;
+	}
+}
+
+@container style( --jb-header-collapsed: 0 ) {
+
+	.jb-header__drawer:not( [ data-jb-width='auto' ] ) > .jb-header__extras {
+		container: jb-tray / inline-size;
+	}
+}
+
+/*
+ * A tray that leaves the header uncovered leaves it undimmed too (2026-11-21, Corporate).
+ *
+ * The scrim was `inset: 0` whatever the tray did, so a tray opening below the bar still greyed the
+ * bar out, close button included. It starts where the tray starts. `--jb-header-bottom` is the
+ * header's bottom edge, measured by the runtime while the tray is open (a strip above the header,
+ * or the admin bar, puts it lower than the header's own height); before the first measurement
+ * the header's height stands in, which is the old answer.
+ */
+/*
+ * Listed twice to match the weight of the wide-screen extras scrim above, which names the extras box
+ * inside its `:has()` and would otherwise win.
+ */
+.jb-header:has( .jb-header__drawer[ data-jb-covers='no' ] ).is-drawer-open::after,
+.jb-header:has( .jb-header__drawer[ data-jb-covers='no' ] > .jb-header__extras ).is-drawer-open::after {
+	inset-block-start: var( --jb-header-bottom, var( --jb-header-min-height, 4rem ) );
+}
+
+/*
+ * The Drawer's "Last block: Pinned to bottom" (`pinLast`, 2026-11-21, the Paige header).
+ *
+ * The open tray's last block sits at the bottom, and stays there while what is above it scrolls: the
+ * phone menu's call to action, the desktop tray's contact block. `margin-block-start: auto` puts it
+ * at the bottom when the tray has room; `sticky` keeps it there when the tray scrolls. The tray's own
+ * background goes behind it, or the menus would show through as they pass. Its z-index clears an
+ * open navigation panel (40), which otherwise slid over the pinned button when Services was
+ * expanded on a phone; it stays inside the tray's own stacking context.
+ *
+ * Two trays, so two rules. Collapsed, the drawer is the tray and its last child is pinned (gated on
+ * the drawer's `--jb-header-collapsed`, so the same block in the bar on a wide screen is left alone).
+ * The extras' last child is pinned at every width: on a wide screen the extras box is the tray, and
+ * collapsed it is the end of the tray, so it holds the bottom while the extras are in view.
+ */
+.jb-header__drawer[ data-jb-pin-last='1' ] > .jb-header__extras > :last-child {
+	position: sticky;
+	z-index: 50;
+	inset-block-end: 0;
+	margin-block-start: auto;
+	background-color: var( --jb-drawer-bg, var( --jb-header-drawer-bg, #fff ) );
+}
+
+@container style( --jb-header-collapsed: 1 ) {
+
+	/* Not the extras box itself: pinning a whole group taller than the screen pulls it up over the
+	 * main menu. When the extras come last, their own last block is the one pinned (rule above). */
+	.jb-header__drawer[ data-jb-pin-last='1' ] > :last-child:not( .jb-header__extras ) {
+		position: sticky;
+		z-index: 50;
+		inset-block-end: 0;
+		margin-block-start: auto;
+		background-color: var( --jb-drawer-bg, var( --jb-header-drawer-bg, #fff ) );
+	}
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+
+	.jb-header,
+	.jb-header__bar,
+	.jb-header__drawer,
+	.jb-header__extras {
+		transition: none;
+	}
+}
+
+/*
+ * The editor.
+ *
+ * ## Why these are inside a style query now
+ *
+ * They used to be unconditional, and they cancelled the drawer at every width: `display: contents`
+ * on the tray, no burger, sticky defused. The reason was good — a canvas that hid half the header
+ * behind a burger is a canvas nobody can edit — but the effect was that the editor showed, below
+ * desktop, a layout the page never produces. Six items on a 360px bar, carets wrapping onto their
+ * own lines, and the mega panel thrown out underneath.
+ *
+ * The canvas now sets `--jb-header-collapsed: 1` from the *selected viewport* and draws a working
+ * burger, so the original worry is answered by the tray opening rather than by it never existing.
+ * These rules keep the expanded canvas exactly as it was, and stand aside once it collapses.
+ *
+ * `position: relative` stays outside the query, because a sticky header may not escape the canvas at
+ * any width — that one was never about the drawer.
+ */
+.jb-header.is-editing {
+	position: relative;
+}
+
+@container style( --jb-header-collapsed: 0 ) {
+
+	.jb-header.is-editing .jb-header__drawer {
+		display: contents;
+	}
+
+	/*
+	 * Not with Drawer extras (ADR-120): their tray opens from the bar at every width, so the button
+	 * is how the canvas opens and shuts it, as on the page. Without this exception the canvas had no
+	 * way to shut Corporate's desktop tray, which covered the menu's dropdowns (2026-11-22).
+	 */
+	.jb-header.is-editing:not( :has( .jb-header__extras ) ) .jb-header__toggle {
+		display: none;
+	}
+}
+
+/*
+ * In the canvas the tray is the tray: it slides in from its side and covers the header.
+ *
+ * ## This hung below the bar, and the reason for it expired
+ *
+ * It was `position: absolute; inset-block: 100% auto`, on the argument that `fixed` is measured from
+ * the iframe's viewport and an editor canvas is scrolled, zoomed and scaled — so a fixed panel would
+ * detach from the header it belongs to. That was true while the canvas was whatever size the editor
+ * window left it.
+ *
+ * The device frame changed it. The canvas is pinned to a device width with the document top-aligned
+ * inside it, so the iframe's viewport *is* the device's screen and `fixed` means what it means on a
+ * phone. Covering the header is then correct rather than a bug — it is what the page does, and a
+ * tray that stops short of the bar is a layout nobody ships. It also gives the tray a full-height
+ * box, which is what `justify-content` needs before Top, Middle and Bottom can differ at all.
+ *
+ * So the page's own rules do this now, and only three things are said here.
+ */
+@container style( --jb-header-collapsed: 1 ) {
+
+	/*
+	 * 1. The toggle stays reachable.
+	 *
+	 * The drawer is `z-index: 100` and the toggle had none, so it sat in the header's stacking
+	 * context at 30 and the tray covered the one control that closes it. Reported as "no exit button
+	 * from the drawer, or it gets covered" — it was the second of those.
+	 *
+	 * Above the tray rather than beside it, because the burger *becomes* the close button: one
+	 * control in one place, which is the same argument the rest of this block is built on.
+	 */
+	.jb-header__toggle {
+		position: relative;
+		z-index: 101;
+	}
+
+	/* 2. No scrim in the canvas. It tells a visitor the page behind is inert; the canvas is not. */
+	.jb-header.is-editing[ data-jb-scrim='1' ].is-drawer-open::after {
+		content: none;
+	}
+
+	/*
+	 * 3. An edge, because a tray with the page's own background is invisible against it.
+	 *
+	 * Measured on a white canvas with the default white drawer: the menu appeared to be sitting
+	 * loose in the page, and the one question the mobile canvas exists to answer — where the tray
+	 * begins and ends — could not be read off it. Canvas chrome, deliberately neutral: it marks the
+	 * boundary without standing in for a border the designer did not set.
+	 */
+	.jb-header.is-editing .jb-header__drawer {
+		box-shadow: 0 0 0 1px rgb( 20 22 26 / 12% ), -12px 0 32px rgb( 20 22 26 / 18% );
+	}
+
+	/*
+	 * 4. And the editor's own `position` has to be out-specified, or none of the above happens.
+	 *
+	 * `.block-editor-block-list__layout .block-editor-block-list__block { position: relative }` lands
+	 * on every block wrapper, ours included, at (0,2,0) — so the drawer's own `position: fixed` at
+	 * (0,1,0) lost and the tray laid itself out in the flow. Measured as `relative` while every other
+	 * rule here was applying correctly, which is the confusing version of this bug.
+	 *
+	 * At (0,3,0) rather than with `!important`, which is the same fix `navigation/style.css` makes to
+	 * the same editor rule for the same reason.
+	 */
+	.jb-header.is-editing .jb-header__drawer.block-editor-block-list__block {
+		position: fixed;
+	}
+}
+
+/*
+ * ## A text trigger (2026-11-14)
+ *
+ * `triggerLabel` on the drawer: the button shows its label, with the drawn icon before it, after it,
+ * or not at all (`data-jb-trigger-label`). The button sizes to its contents instead of the square
+ * `--jb-burger-size`, which stays as its minimum so a short label is still a 44px target. Shown by
+ * the same collapse rule as the icon trigger, in the canvas and on the page alike (ADR-071).
+ */
+@container style( --jb-header-collapsed: 1 ) {
+
+	.jb-header__toggle[ data-jb-trigger-label ] {
+		display: inline-flex;
+		gap: var( --jb-burger-label-gap, 0.5em );
+		align-items: center;
+		justify-content: center;
+		width: auto;
+		min-width: var( --jb-burger-size, 44px );
+	}
+}
+
+.jb-header__toggle[ data-jb-trigger-label ] .jb-header__toggle-bar {
+	flex: none;
+	margin-inline: 0;
+}
+
+.jb-header__toggle[ data-jb-trigger-label='after' ] .jb-header__toggle-bar {
+	order: 1;
+}
+
+.jb-header__toggle[ data-jb-trigger-label='none' ] .jb-header__toggle-bar {
+	display: none;
+}
+
+.jb-header__toggle-label {
+	font: inherit;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+/*
+ * ## Reveal: the drawer uncovers itself in the direction it travels (2026-11-14, ADR-102)
+ *
+ * `transitionType: "reveal"`. No movement: the drawer sits in place and a clip-path opens from the
+ * edge it comes from, .32s with the design's ease. Closing is instant, as the design asks: a menu that
+ * is dismissed should be gone. Reduced motion: it simply appears (the rule below is the only motion).
+ */
+@container style( --jb-header-collapsed: 1 ) {
+
+	.jb-header__drawer[ data-jb-transition='reveal' ] {
+		transform: none;
+		opacity: 1;
+		transition: visibility 0s linear 0s;
+	}
+}
+
+@media ( prefers-reduced-motion: no-preference ) {
+
+	@container style( --jb-header-collapsed: 1 ) {
+
+		.jb-header.is-drawer-open .jb-header__drawer[ data-jb-transition='reveal' ] {
+			transition: visibility 0s linear 0s;
+			animation: jb-drawer-reveal var( --jb-drawer-speed, 320ms ) cubic-bezier( 0.2, 0.7, 0.2, 1 ) both;
+		}
+
+		.jb-header.is-drawer-open .jb-header__drawer[ data-jb-transition='reveal' ][ data-jb-side='right' ] {
+			animation-name: jb-drawer-reveal-left;
+		}
+
+		.jb-header.is-drawer-open .jb-header__drawer[ data-jb-transition='reveal' ][ data-jb-side='left' ] {
+			animation-name: jb-drawer-reveal-right;
+		}
+	}
+}
+
+/* From the top: uncovers downward. From the right: leftward. From the left: rightward. */
+@keyframes jb-drawer-reveal {
+	from {
+		clip-path: inset( 0 0 100% 0 );
+	}
+
+	to {
+		clip-path: inset( 0 );
+	}
+}
+
+@keyframes jb-drawer-reveal-left {
+	from {
+		clip-path: inset( 0 0 0 100% );
+	}
+
+	to {
+		clip-path: inset( 0 );
+	}
+}
+
+@keyframes jb-drawer-reveal-right {
+	from {
+		clip-path: inset( 0 100% 0 0 );
+	}
+
+	to {
+		clip-path: inset( 0 );
+	}
+}
+
+
+/*
+ * **Header search** (Header Setup, Michael, 2026-12-05): core's Search block, in the header's looks.
+ *
+ * The search is core's, and so is the script that opens and closes the "button only" field, with
+ * Escape and clicking away. Everything here is looks, keyed on the class Header Setup gives the
+ * block (`jb-search--<look>`). Colors come from the bar, so a dark or brand header needs no answer
+ * of its own; the panels that float (dropdown, full screen) draw on the site's light color.
+ */
+.jb-search {
+	--jb-search-line: color-mix( in srgb, currentColor 28%, transparent );
+}
+
+/* Doubled class: a classic theme's content rules (Kadence's `.single-content form`) outrank one. */
+.jb-search.wp-block-search {
+	margin: 0;
+	color: inherit;
+}
+
+.wp-block-search.jb-search .wp-block-search__input {
+	min-height: 40px;
+	/* Kadence caps search inputs at 100%; the icon and dropdown fields sit outside a 40px box. */
+	max-width: none;
+	border: 1px solid var( --jb-search-line );
+	border-radius: 6px;
+	background: transparent;
+	color: inherit;
+	font-family: inherit;
+	font-size: 15px;
+	/* Core animates everything on a "button only" field; only the opening should move, not its colors. */
+	transition-property: width, padding;
+}
+
+.wp-block-search.jb-search .wp-block-search__input::placeholder {
+	color: inherit;
+	opacity: 0.65;
+}
+
+/* The magnifier: a quiet icon in the bar's text color, except the shop row's solid button. */
+.jb-search.wp-block-search:not( .jb-search--shop-row ) .wp-block-search__button {
+	align-items: center;
+	justify-content: center;
+	min-width: 40px;
+	min-height: 40px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: transparent;
+	color: inherit;
+	box-shadow: none;
+}
+
+/* Core floors the icon at 24px, which outweighs the 20px asked for here. */
+.wp-block-search.jb-search .wp-block-search__button svg {
+	width: 20px;
+	height: 20px;
+	min-width: 0;
+	min-height: 0;
+	fill: currentColor;
+}
+
+/* Box, row above and the menu panel: the line round the field and the icon together. */
+.wp-block-search.jb-search.wp-block-search__button-inside .wp-block-search__inside-wrapper {
+	padding: 0 0 0 4px;
+	border: 1px solid var( --jb-search-line );
+	border-radius: 6px;
+	background: transparent;
+}
+
+.wp-block-search.jb-search.wp-block-search__button-inside .wp-block-search__input {
+	border: 0;
+	padding-inline: 10px 0;
+}
+
+.wp-block-search.jb-search--top-row .wp-block-search__input,
+.wp-block-search.jb-search--top-row .wp-block-search__button {
+	min-height: 30px;
+	min-width: 30px;
+	font-size: 13px;
+}
+
+.wp-block-search.jb-search--top-row .wp-block-search__button svg {
+	width: 16px;
+	height: 16px;
+}
+
+/* The row above: the search sits beside the login or the social icons, not on a line of its own. */
+.jb-header-top .wp-block-jumpblocks-column:has( > .jb-search ) {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 16px;
+}
+
+.wp-block-search.jb-search--panel {
+	width: 100%;
+}
+
+/*
+ * Icon: the field slides open beside the magnifier, over the menu rather than in the row. In the row,
+ * opening it widened the bar, which folded a long menu, which hid the field and closed it.
+ */
+/*
+ * Open, the field is as tall as the row it opens in: beside a Button+ it took its own 40px against
+ * the button's 44 and sat off the row's line (disco feedback 4, JB-9 note). In a Buttons+ the search
+ * spans the group's height; alone it keeps its 40px.
+ */
+.wp-block-jumpblocks-buttons > .wp-block-search.jb-search--icon {
+	align-self: stretch;
+}
+
+.wp-block-search.jb-search--icon .wp-block-search__inside-wrapper {
+	position: relative;
+	height: 100%;
+}
+
+.wp-block-search.jb-search--icon .wp-block-search__input {
+	position: absolute;
+	z-index: 30;
+	inset-block: 0;
+	inset-inline-end: 100%;
+	background: var( --jb-header-bg, var( --wp--preset--color--base, #fff ) );
+}
+
+.wp-block-search.jb-search--icon:not( .wp-block-search__searchfield-hidden ) .wp-block-search__input {
+	width: 200px;
+	padding-inline: 12px;
+}
+
+/* Folded, the bar's search steps aside: the menu panel has its own, first. */
+@container style( --jb-header-collapsed: 1 ) {
+
+	/* Not the panel's own: the drawer is inside the bar. */
+	.jb-header__bar .jb-search:not( .jb-search--panel ) {
+		display: none;
+	}
+
+	/* A group that only held the search goes with it. */
+	.jb-header__bar > .wp-block-jumpblocks-buttons:has( > .jb-search ):not( :has( .wp-block-jumpblocks-button ) ) {
+		display: none;
+	}
+}
+
+/*
+ * The shop row: a wide search after the logo and the menu on a row of its own below, while the bar
+ * is open. The search grows to 640px; what is left goes to the auto margins either side of it.
+ */
+.jb-header__bar > .jb-search--shop-row {
+	flex: 1 1 280px;
+	max-width: 640px;
+	margin-inline: auto;
+}
+
+.wp-block-search.jb-search--shop-row .wp-block-search__input {
+	border-start-end-radius: 0;
+	border-end-end-radius: 0;
+}
+
+/* The site's default button, not the theme's: Kadence draws core's search button white on white. */
+.wp-block-search.jb-search.jb-search--shop-row .wp-block-search__button {
+	margin: 0;
+	border: 0;
+	background: var( --jb--button-preset-default-bg, var( --jb--color--primary, #1f4ed8 ) );
+	color: var( --jb--button-preset-default-color, #fff );
+	padding: 0 20px;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1;
+	border-radius: 0;
+	border-start-end-radius: 6px;
+	border-end-end-radius: 6px;
+}
+
+@container style( --jb-header-collapsed: 0 ) {
+
+	.jb-header:has( .jb-search--shop-row ) .jb-header__bar {
+		flex-wrap: wrap;
+		row-gap: 0.75rem;
+	}
+
+	.jb-header:has( .jb-search--shop-row ) .jb-header__drawer > .jb-nav {
+		flex-basis: 100%;
+		order: 99;
+	}
+}
+
+/*
+ * Takeover: open, the field covers the whole bar, as the old Jumpstarter theme's "replace" did. The
+ * header is its box; the groups between are not.
+ */
+:where( .jb-header:has( .jb-search--takeover ) ) {
+	position: relative;
+}
+
+.jb-header :is( .wp-block-jumpblocks-buttons, .jb-header__bar ):has( .jb-search--takeover ) {
+	position: static;
+}
+
+.wp-block-search.jb-search--takeover:not( .wp-block-search__searchfield-hidden ) .wp-block-search__inside-wrapper {
+	position: absolute;
+	z-index: 30;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	/* The bar's own side padding; `--jb-header-side-*` do not inherit. */
+	padding-inline: var( --jb-header-pad-is, var( --jb--widths--side-padding, 30px ) ) var( --jb-header-pad-ie, var( --jb--widths--side-padding, 30px ) );
+	background: var( --jb-header-bg, var( --wp--preset--color--base, #fff ) );
+}
+
+.wp-block-search.jb-search--takeover:not( .wp-block-search__searchfield-hidden ) .wp-block-search__input {
+	flex: 1;
+	min-height: 0;
+	padding: 0.25em 0;
+	border: 0;
+	border-bottom: 2px solid currentColor;
+	border-radius: 0;
+	font-size: 1.5em;
+}
+
+/* The underline is the focus mark in the two big fields; the box outline round them was noise. */
+.wp-block-search.jb-search:is( .jb-search--takeover, .jb-search--full ) .wp-block-search__input:focus {
+	outline: none;
+}
+
+/* Full screen: the old theme's "full", one big underlined field in the middle of the screen. */
+.wp-block-search.jb-search--full:not( .wp-block-search__searchfield-hidden ) .wp-block-search__inside-wrapper {
+	position: fixed;
+	z-index: 100000;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	padding: 0 max( 24px, 18vw );
+	background: var( --wp--preset--color--base, #fff );
+	color: var( --wp--preset--color--contrast, #1e1e1e );
+}
+
+.wp-block-search.jb-search--full:not( .wp-block-search__searchfield-hidden ) .wp-block-search__input {
+	flex: 1;
+	min-height: 0;
+	padding: 0.3em 0;
+	border: 0;
+	border-bottom: 2px solid currentColor;
+	border-radius: 0;
+	/* Its own, not the bar's: a dark header's light text would vanish on the light screen. */
+	color: var( --wp--preset--color--contrast, #1e1e1e );
+	font-size: clamp( 1.5rem, 4vw, 2.75rem );
+}
+
+.wp-block-search.jb-search--full:not( .wp-block-search__searchfield-hidden ) .wp-block-search__button svg {
+	width: 32px;
+	height: 32px;
+}
+
+/*
+ * Dropdown: a panel under the magnifier holding the field, in the menu's dropdown look. The
+ * magnifier stays in the bar; the panel is the form's own `::before`, so clicking it is not
+ * clicking away.
+ */
+.wp-block-search.jb-search--dropdown {
+	position: relative;
+}
+
+.wp-block-search.jb-search--dropdown:not( .wp-block-search__searchfield-hidden )::before {
+	content: '';
+	position: absolute;
+	z-index: 29;
+	top: calc( 100% + 10px );
+	inset-inline-end: -8px;
+	width: 320px;
+	height: 68px;
+	border: 1px solid var( --wp--preset--color--neutral-300, #dce3ea );
+	border-radius: 8px;
+	background: var( --wp--preset--color--base, #fff );
+	box-shadow: 0 18px 32px rgba( 15, 25, 40, 0.14 );
+}
+
+.wp-block-search.jb-search--dropdown:not( .wp-block-search__searchfield-hidden ) .wp-block-search__input {
+	position: absolute;
+	z-index: 30;
+	top: calc( 100% + 22px );
+	inset-inline-end: 4px;
+	width: 296px !important;
+	padding-inline: 12px;
+	border-color: var( --wp--preset--color--neutral-300, #c3ccd6 );
+	background: var( --wp--preset--color--base, #fff );
+	color: var( --wp--preset--color--contrast, #1e1e1e );
+}

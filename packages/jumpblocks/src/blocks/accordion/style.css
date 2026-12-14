@@ -1,0 +1,480 @@
+/*
+ * Accordion+. ADR-031.
+ *
+ * Loaded via block.json's `style` field, so it reaches a page only when an accordion renders
+ * (Locked Decision 7).
+ *
+ * ## The block is the browser's, not ours
+ *
+ * `<details>` supplies open and close, the keyboard, the ARIA, and — through `name` — the exclusive
+ * group. This file styles that; it does not implement it. There is no accompanying JavaScript,
+ * which is the finding ADR-031 records rather than the plan it started with.
+ *
+ * ## Everything degrades to plain, never to hidden
+ *
+ * A `<button aria-expanded>` accordion hides its panes in CSS and needs script to show them, so a
+ * stylesheet that fails to load takes the content with it. Nothing here hides content: strip this
+ * file and the result is an unstyled but complete list of open-able panes.
+ */
+
+/* A nested accordion must not take its parent's margins: block margins do not inherit (2026-11-14). */
+@property --jb-acc-margin-block-start { syntax: '*'; inherits: false; }
+@property --jb-acc-margin-block-end { syntax: '*'; inherits: false; }
+
+.jb-accordion {
+	display: grid;
+	gap: var( --jb-acc-pane-gap, 0.5rem );
+
+	/*
+	 * The block's own margin, owned rather than left to the theme (ADR-030).
+	 *
+	 * Third parent block to need this and the reason it is now a rule rather than a fix: a theme
+	 * rule that beats a single class either discards a set margin or supplies one nobody asked for,
+	 * and both have shipped. The value arrives as a property no stylesheet can assign.
+	 */
+	margin-block-start: var( --jb-acc-margin-block-start, 0 ) !important;
+	margin-block-end: var( --jb-acc-margin-block-end, 0 ) !important;
+	margin-inline-start: var( --jb-acc-margin-inline-start, 0 ) !important;
+	margin-inline-end: var( --jb-acc-margin-inline-end, 0 ) !important;
+
+	/*
+	 * Straight on the page, a structural block takes the Layout width (the columns' width, ADR-127), so
+	 * it lines up with a Row's columns (ADR-123; QA 2026-11-20). Inside a column it is narrower than
+	 * that anyway. `!important` for the same reason as the Row's (ADR-029): a theme's content rule.
+	 *
+	 * Centered on the page by the layout it sits in (core's constrained layout), never by auto side
+	 * margins here: in a Column, which is a flex container, those shrink the block to its content.
+	 */
+	max-width: var( --jb-acc-max-width, var( --jb--widths--medium, 64rem ) ) !important;
+}
+
+/* A page does not begin or end with a gap. See the note in the list's stylesheet (ADR-030). */
+.jb-accordion:first-child {
+	margin-block-start: min( var( --jb-acc-margin-block-start, 0px ), 0px ) !important;
+}
+
+.jb-accordion:last-child {
+	margin-block-end: min( var( --jb-acc-margin-block-end, 0px ), 0px ) !important;
+}
+
+/*
+ * Across then down.
+ *
+ * `column-count` would be shorter and would put pane 2 below pane 1 while a screen reader read it
+ * second — visual order and DOM order disagreeing is the bug, not the column count.
+ */
+.jb-accordion[ data-columns='2' ] {
+	grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
+	column-gap: var( --jb-acc-column-gap, 1rem );
+}
+
+.jb-accordion[ data-columns='3' ] {
+	grid-template-columns: repeat( 3, minmax( 0, 1fr ) );
+	column-gap: var( --jb-acc-column-gap, 1rem );
+}
+
+/*
+ * Each pane keeps its own height (QA 2026-11-20). A grid row is shared, so a closed pane beside an
+ * open one stretched to the open one's height, its background and border with it, and read as
+ * open too. Opening one pane opens only that pane, in either flow.
+ */
+.jb-accordion[ data-columns ] {
+	align-items: start;
+}
+
+/*
+ * Down, then across (F67). On the page each column is its own wrapper (`render.php`), so a pane
+ * that opens grows its own column. The canvas cannot regroup its blocks, so it places them with a
+ * column-flowing grid: the same positions, though a pane opened there can leave a gap beside it.
+ */
+.jb-accordion[ data-flow='down' ] {
+	align-items: start;
+}
+
+.jb-accordion__column {
+	display: grid;
+	gap: var( --jb-acc-pane-gap, 0.5rem );
+	align-content: start;
+}
+
+.jb-accordion.block-editor-block-list__block[ data-flow='down' ] {
+	grid-auto-flow: column;
+	grid-template-rows: repeat( var( --jb-acc-rows, 1 ), auto );
+}
+
+/*
+ * A rule above each column's first item (F67), drawn as the title's own bottom rule, which is what
+ * separates the items in a list like this. The first column always; the others only while they
+ * are columns.
+ */
+.jb-accordion[ data-column-rule ] .jb-accordion__column:first-child > .jb-accordion__pane:first-child > .jb-accordion__trigger,
+.jb-accordion[ data-column-rule ]:not( [ data-flow='down' ] ) > .jb-accordion__pane:first-child > .jb-accordion__trigger {
+	border-block-start: var( --jb-acc-title-border-be, 0 ) var( --jb-acc-title-border-be-style, var( --jb-acc-title-border-style, none ) ) var( --jb-acc-title-border-be-color, var( --jb-acc-title-border-color, currentColor ) );
+}
+
+@media ( min-width: 768px ) {
+
+	.jb-accordion[ data-column-rule ] .jb-accordion__column > .jb-accordion__pane:first-child > .jb-accordion__trigger,
+	.jb-accordion[ data-column-rule ][ data-columns='2' ]:not( [ data-flow='down' ] ) > .jb-accordion__pane:nth-child( -n + 2 ) > .jb-accordion__trigger,
+	.jb-accordion[ data-column-rule ][ data-columns='3' ]:not( [ data-flow='down' ] ) > .jb-accordion__pane:nth-child( -n + 3 ) > .jb-accordion__trigger {
+		border-block-start: var( --jb-acc-title-border-be, 0 ) var( --jb-acc-title-border-be-style, var( --jb-acc-title-border-style, none ) ) var( --jb-acc-title-border-be-color, var( --jb-acc-title-border-color, currentColor ) );
+	}
+
+	.jb-accordion.block-editor-block-list__block[ data-column-rule ][ data-rows='1' ] > .jb-accordion__pane:nth-child( 1n + 1 ) > .jb-accordion__trigger,
+	.jb-accordion.block-editor-block-list__block[ data-column-rule ][ data-rows='2' ] > .jb-accordion__pane:nth-child( 2n + 1 ) > .jb-accordion__trigger,
+	.jb-accordion.block-editor-block-list__block[ data-column-rule ][ data-rows='3' ] > .jb-accordion__pane:nth-child( 3n + 1 ) > .jb-accordion__trigger,
+	.jb-accordion.block-editor-block-list__block[ data-column-rule ][ data-rows='4' ] > .jb-accordion__pane:nth-child( 4n + 1 ) > .jb-accordion__trigger,
+	.jb-accordion.block-editor-block-list__block[ data-column-rule ][ data-rows='5' ] > .jb-accordion__pane:nth-child( 5n + 1 ) > .jb-accordion__trigger,
+	.jb-accordion.block-editor-block-list__block[ data-column-rule ][ data-rows='6' ] > .jb-accordion__pane:nth-child( 6n + 1 ) > .jb-accordion__trigger,
+	.jb-accordion.block-editor-block-list__block[ data-column-rule ][ data-rows='7' ] > .jb-accordion__pane:nth-child( 7n + 1 ) > .jb-accordion__trigger,
+	.jb-accordion.block-editor-block-list__block[ data-column-rule ][ data-rows='8' ] > .jb-accordion__pane:nth-child( 8n + 1 ) > .jb-accordion__trigger {
+		/* The canvas's down grid: each column starts every `rows` panes. */
+		border-block-start: var( --jb-acc-title-border-be, 0 ) var( --jb-acc-title-border-be-style, var( --jb-acc-title-border-style, none ) ) var( --jb-acc-title-border-be-color, var( --jb-acc-title-border-color, currentColor ) );
+	}
+}
+
+/* One column below the tablet step: three accordions side by side on a phone is three unreadable
+   columns, and the pane titles are the part that suffers first. */
+@media ( max-width: 767px ) {
+	.jb-accordion[ data-columns ] {
+		grid-template-columns: minmax( 0, 1fr );
+	}
+
+	.jb-accordion__column {
+		display: contents;
+	}
+
+	.jb-accordion.block-editor-block-list__block[ data-flow='down' ] {
+		grid-auto-flow: row;
+		grid-template-rows: none;
+	}
+}
+
+/* --- the pane ------------------------------------------------------------- */
+
+.jb-accordion__pane {
+
+	/*
+	 * `interpolate-size` is what lets `height: auto` animate, and it is set here rather than on
+	 * `:root` so the block cannot change how anything else on the page transitions. A browser
+	 * without it opens instantly — correct, not broken, and invisible unless compared side by side.
+	 */
+	interpolate-size: allow-keywords;
+}
+
+/* --- the trigger ---------------------------------------------------------- */
+
+.jb-accordion__trigger {
+	display: flex;
+	align-items: center;
+	gap: var( --jb-acc-icon-gap, 0.75rem );
+	cursor: pointer;
+
+	padding-block-start: var( --jb-acc-title-pad-bs, 0.75rem );
+	padding-block-end: var( --jb-acc-title-pad-be, 0.75rem );
+	padding-inline-start: var( --jb-acc-title-pad-is, 1rem );
+	padding-inline-end: var( --jb-acc-title-pad-ie, 1rem );
+
+	background: var( --jb-acc-title-bg, transparent );
+	color: var( --jb-acc-title-color, inherit );
+
+	border-block-start-color: var( --jb-acc-title-border-bs-color, var( --jb-acc-title-border-color, currentColor ) );
+	border-inline-end-color: var( --jb-acc-title-border-ie-color, var( --jb-acc-title-border-color, currentColor ) );
+	border-block-end-color: var( --jb-acc-title-border-be-color, var( --jb-acc-title-border-color, currentColor ) );
+	border-inline-start-color: var( --jb-acc-title-border-is-color, var( --jb-acc-title-border-color, currentColor ) );
+	border-block-start-style: var( --jb-acc-title-border-bs-style, var( --jb-acc-title-border-style, none ) );
+	border-inline-end-style: var( --jb-acc-title-border-ie-style, var( --jb-acc-title-border-style, none ) );
+	border-block-end-style: var( --jb-acc-title-border-be-style, var( --jb-acc-title-border-style, none ) );
+	border-inline-start-style: var( --jb-acc-title-border-is-style, var( --jb-acc-title-border-style, none ) );
+	border-block-start-width: var( --jb-acc-title-border-bs, 0 );
+	border-inline-end-width: var( --jb-acc-title-border-ie, 0 );
+	border-block-end-width: var( --jb-acc-title-border-be, 0 );
+	border-inline-start-width: var( --jb-acc-title-border-is, 0 );
+	border-start-start-radius: var( --jb-acc-title-radius-ss, 0 );
+	border-start-end-radius: var( --jb-acc-title-radius-se, 0 );
+	border-end-start-radius: var( --jb-acc-title-radius-es, 0 );
+	border-end-end-radius: var( --jb-acc-title-radius-ee, 0 );
+
+	/*
+	 * The UA's disclosure triangle, removed — `list-style` is how a `<summary>` draws it in Firefox
+	 * and Chrome, `::-webkit-details-marker` in older WebKit. Both, because one alone leaves a
+	 * stray triangle on the other engine and it looks like a second icon.
+	 */
+	list-style: none;
+}
+
+.jb-accordion__trigger::-webkit-details-marker {
+	display: none;
+}
+
+/*
+ * The focus ring is on the summary and is never removed.
+ *
+ * `<summary>` is the focusable element here, so this is the whole keyboard affordance for the block.
+ * A design that wants a different ring should restyle it; there is no setting that turns it off,
+ * for the same reason ADR-026 gave the button a real one.
+ */
+.jb-accordion__trigger:focus-visible {
+	outline: 2px solid var( --jb--color--contrast, currentColor );
+	outline-offset: 2px;
+}
+
+.jb-accordion__title {
+	flex: 1;
+	margin: 0;
+	font-family: var( --jb-acc-title-font-family, inherit );
+	font-size: var( --jb-acc-title-font-size, inherit );
+	font-weight: var( --jb-acc-title-font-weight, inherit );
+	line-height: var( --jb-acc-title-line-height, inherit );
+	letter-spacing: var( --jb-acc-title-letter-spacing, normal );
+	text-transform: var( --jb-acc-title-text-transform, none );
+}
+
+/* Icon before the title rather than after it. `order` rather than `row-reverse`, so the title keeps
+   its `flex: 1` and the icon stays its own size at either side. */
+.jb-accordion[ data-icon-side='start' ] .jb-accordion__icon {
+	order: -1;
+}
+
+/* --- the icon, drawn rather than rendered --------------------------------- */
+
+/*
+ * Two pseudo-elements and a transform, not an SVG per pane.
+ *
+ * All four glyphs are a bar, a pair of bars, or a rotation of one, and each has to *animate* between
+ * closed and open — a plus closing into a minus, a chevron turning over. Drawing them means one rule
+ * per style and no markup repeated twelve times down a FAQ; it is also the only way the plus/minus
+ * morph is a transition rather than a swap of two elements.
+ */
+.jb-accordion__icon {
+	position: relative;
+	flex: none;
+	width: var( --jb-acc-icon-size, 0.75em );
+	height: var( --jb-acc-icon-size, 0.75em );
+	color: var( --jb-acc-icon-color, currentColor );
+}
+
+.jb-accordion__icon::before,
+.jb-accordion__icon::after {
+	content: '';
+	position: absolute;
+	transition: transform 200ms ease, opacity 200ms ease;
+}
+
+/* Plus → minus: two bars crossed, the upright one collapsing on open. */
+.jb-accordion[ data-icon='plus' ] .jb-accordion__icon::before,
+.jb-accordion[ data-icon='plus' ] .jb-accordion__icon::after {
+	background: currentColor;
+	inset-block-start: 50%;
+	inset-inline-start: 0;
+	width: 100%;
+	height: 2px;
+	margin-block-start: -1px;
+}
+
+.jb-accordion[ data-icon='plus' ] .jb-accordion__icon::after {
+	transform: rotate( 90deg );
+}
+
+.jb-accordion[ data-icon='plus' ][ data-icon ] .jb-accordion__pane[ open ] .jb-accordion__icon::after {
+	transform: rotate( 90deg ) scaleX( 0 );
+}
+
+/* Chevron and arrow: one glyph, rotated. The chevron turns over; the arrow quarter-turns. */
+.jb-accordion[ data-icon='chevron' ] .jb-accordion__icon::before,
+.jb-accordion[ data-icon='arrow' ] .jb-accordion__icon::before {
+	inset-block-start: 50%;
+	inset-inline-start: 50%;
+	width: 60%;
+	height: 60%;
+	border-block-end: 2px solid currentColor;
+	border-inline-end: 2px solid currentColor;
+	transform: translate( -50%, -70% ) rotate( 45deg );
+}
+
+.jb-accordion[ data-icon='chevron' ] .jb-accordion__pane[ open ] .jb-accordion__icon::before {
+	transform: translate( -50%, -30% ) rotate( 225deg );
+}
+
+.jb-accordion[ data-icon='arrow' ] .jb-accordion__icon::before {
+	transform: translate( -50%, -50% ) rotate( -45deg );
+}
+
+.jb-accordion[ data-icon='arrow' ] .jb-accordion__pane[ open ] .jb-accordion__icon::before {
+	transform: translate( -50%, -50% ) rotate( 45deg );
+}
+
+/* --- the content ---------------------------------------------------------- */
+
+/*
+ * Inner content's background, border and corners belong to the content, not the pane (QA
+ * 2026-11-20): on the pane they drew round the title too, and a rounded content box left the
+ * title's square corners standing out of it. The title has its own.
+ */
+.jb-accordion__content {
+	background: var( --jb-acc-content-bg, transparent );
+	border-block-start-color: var( --jb-acc-content-border-bs-color, var( --jb-acc-content-border-color, currentColor ) );
+	border-inline-end-color: var( --jb-acc-content-border-ie-color, var( --jb-acc-content-border-color, currentColor ) );
+	border-block-end-color: var( --jb-acc-content-border-be-color, var( --jb-acc-content-border-color, currentColor ) );
+	border-inline-start-color: var( --jb-acc-content-border-is-color, var( --jb-acc-content-border-color, currentColor ) );
+	border-block-start-style: var( --jb-acc-content-border-bs-style, var( --jb-acc-content-border-style, none ) );
+	border-inline-end-style: var( --jb-acc-content-border-ie-style, var( --jb-acc-content-border-style, none ) );
+	border-block-end-style: var( --jb-acc-content-border-be-style, var( --jb-acc-content-border-style, none ) );
+	border-inline-start-style: var( --jb-acc-content-border-is-style, var( --jb-acc-content-border-style, none ) );
+	border-block-start-width: var( --jb-acc-content-border-bs, 0 );
+	border-inline-end-width: var( --jb-acc-content-border-ie, 0 );
+	border-block-end-width: var( --jb-acc-content-border-be, 0 );
+	border-inline-start-width: var( --jb-acc-content-border-is, 0 );
+	border-start-start-radius: var( --jb-acc-content-radius-ss, 0 );
+	border-start-end-radius: var( --jb-acc-content-radius-se, 0 );
+	border-end-start-radius: var( --jb-acc-content-radius-es, 0 );
+	border-end-end-radius: var( --jb-acc-content-radius-ee, 0 );
+	min-height: var( --jb-acc-content-min-height, 0 );
+	padding-block-start: var( --jb-acc-content-pad-bs, 0.75rem );
+	padding-block-end: var( --jb-acc-content-pad-be, 1rem );
+	padding-inline-start: var( --jb-acc-content-pad-is, 1rem );
+	padding-inline-end: var( --jb-acc-content-pad-ie, 1rem );
+	color: var( --jb-acc-content-color, inherit );
+}
+
+/*
+ * Links inside a pane, but not Buttons (F24, stress test 2026-11-18). This rule was
+ * `.jb-accordion__content a` at (0,1,1), which outranked the Button's own one-class color rule
+ * wherever it loaded, so every Button in an open pane took the link color. It also tied a Text
+ * block's link rule and won by load order, over a link color set on that Text block.
+ *
+ * Now the same shape as Tabs: plain anchors at (0,1,0), and Text blocks handed the color through
+ * the property they read first, at zero specificity, so a Text block's own link color wins.
+ */
+.jb-accordion__content :where( a:not( .wp-block-jumpblocks-button, .wp-element-button ) ) {
+	color: var( --jb-acc-content-link-color, inherit );
+}
+
+:where( .jb-accordion__content .wp-block-jumpblocks-text ) {
+	--jb-link-color: var( --jb-acc-content-link-color );
+}
+
+/*
+ * The open transition.
+ *
+ * `::details-content` is the box the browser makes for everything after the summary, and animating
+ * its `block-size` from `0` to `auto` is what `interpolate-size` above makes possible. Guarded by
+ * `@supports` so a browser without it gets no transition rather than a rule that half-applies and
+ * leaves content clipped at zero height — which is the failure mode worth being careful about here.
+ */
+@supports selector( ::details-content ) {
+	.jb-accordion__pane::details-content {
+		overflow: hidden;
+		block-size: 0;
+		transition: block-size 250ms ease, content-visibility 250ms allow-discrete;
+		transition-behavior: allow-discrete;
+	}
+
+	.jb-accordion__pane[ open ]::details-content {
+		block-size: auto;
+	}
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.jb-accordion__icon::before,
+	.jb-accordion__icon::after,
+	.jb-accordion__pane::details-content {
+		transition-duration: 1ms;
+	}
+}
+
+/* --- editor chrome -------------------------------------------------------- */
+
+/*
+ * These describe markup that only the canvas emits, so they cost a page nothing — the selectors
+ * simply match nothing on the front end.
+ *
+ * The badge exists because the editor holds every pane open, so a pane set to open on load looks
+ * exactly like one that is not. The page says it by being open; the canvas has to say it in words.
+ */
+.jb-accordion__initial {
+	flex: none;
+	padding: 2px 6px;
+	border-radius: 3px;
+	background: var( --jb--color--neutral-100, rgba( 20, 22, 26, 0.06 ) );
+	color: var( --jb--color--neutral-700, inherit );
+	font-size: 10px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+/* The initially-open checklist in the inspector. */
+.jb-accordion__initial-list {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.jb-accordion__initial-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 32px;
+	padding-inline: 8px;
+	border: 1px solid var( --jb--color--neutral-300, #e3e6eb );
+	border-radius: 4px;
+}
+
+.jb-accordion__initial-row.is-open {
+	background: var( --jb--color--neutral-100, #f6f7f9 );
+}
+
+/* Titles truncate rather than wrapping the row taller, so ten panes stay a scannable list. */
+.jb-accordion__initial-row .components-checkbox-control__label {
+	display: block;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.jb-accordion__initial-row .components-base-control {
+	flex: 1;
+	min-width: 0;
+}
+
+.jb-accordion__initial-dot {
+	flex: none;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var( --jb--color--primary, currentColor );
+}
+
+.jb-accordion__empty-note {
+	margin: 0;
+	color: var( --jb--color--neutral-700, inherit );
+	font-size: 12px;
+}
+
+/* --- a pane's own title icon (QA 2026-11-20) -------------------------------- */
+
+/* At the title's size, in its color (the trigger's `currentColor`), so it follows Hover and Active. */
+.jb-accordion__trigger .jb-pane-icon {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	font-size: var( --jb-acc-title-font-size, inherit );
+}
+
+.jb-accordion__trigger .jb-pane-icon svg {
+	width: 1em;
+	height: 1em;
+}
+
+/* After the title means after its words: the title gives up the free space to the icon after it. */
+.jb-accordion__title:has( + .jb-pane-icon ) {
+	flex: 0 1 auto;
+}
+
+.jb-accordion__trigger > .jb-pane-icon[ data-at='after' ] {
+	margin-inline-end: auto;
+}

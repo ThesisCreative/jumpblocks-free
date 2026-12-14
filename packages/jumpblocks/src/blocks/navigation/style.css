@@ -1,0 +1,1863 @@
+/**
+ * The reflow: one list, two presentations.
+ *
+ * **The bar and the drawer are the same `<ul>`.** Nothing is duplicated, hidden-and-repeated, or
+ * moved by script — which is the claim this block exists to make, and the reason `navigation.js`
+ * only ever toggles state. The spec asserts it by counting the items in the DOM at both widths.
+ *
+ * ## The collapse is a custom property, not two copies of the same block
+ *
+ * The first version wrote the drawer rules out twice, once per breakpoint, because CSS has no
+ * mixins. That is 60 duplicated lines, and every later change had to be made in both — the exact
+ * shape of the bug this project keeps calling "a setting that reached one surface of two".
+ *
+ * Instead each media query sets `--jb-nav-collapsed: 1` on the navigations that collapse at that
+ * width, and the drawer rules are written once against `@container style( --jb-nav-collapsed: 1 )`.
+ * A style query asks about the element's nearest ancestor container, which every element is by
+ * default — so the `<nav>` answers for everything inside it and no extra wrapper is needed. Note
+ * the consequence: nothing inside the query block may target `.jb-nav` itself, because a `<nav>`
+ * cannot be its own container. Every selector below is a descendant for that reason.
+ *
+ * Style queries shipped in all four major engines by July 2024, and this plugin targets evergreen
+ * browsers only (Principle 1). That said — this is a navigation, so the failure mode is a menu
+ * that never becomes a drawer rather than a cosmetic slip. Worth a manual check on Safari before
+ * this ships to anyone.
+ *
+ * `box-sizing` is stated rather than assumed — ADR-029's lesson, which the mega-panel spike hit
+ * again the same week by not stating it.
+ */
+
+.jb-nav,
+.jb-nav *,
+.jb-nav *::before,
+.jb-nav *::after {
+	box-sizing: border-box;
+}
+
+/*
+ * Not positioned, deliberately.
+ *
+ * A dropdown hangs off its *item*, which is `position: relative`, so the nav has nothing to
+ * provide — and if it were positioned it would become the containing block for a full-width panel
+ * and cap that panel at the width of the menu.
+ */
+.jb-nav {
+
+	/*
+	 * `!important` because a host theme styling its content area will otherwise win against an
+	 * instance rule at equal specificity, and the margin a designer set would silently do nothing
+	 * (ADR-030). The default is `0` rather than unset, so the rule is inert until asked for.
+	 */
+	margin-block-start: var( --jb-nav-margin-block-start, 0 ) !important;
+	margin-block-end: var( --jb-nav-margin-block-end, 0 ) !important;
+
+	/*
+	 * The gate the style queries below read. Declared here rather than left to `initial` so the
+	 * uncollapsed case is a value that exists and inherits, rather than one that depends on a
+	 * query matching the absence of a property.
+	 */
+	--jb-nav-collapsed: 0;
+}
+
+.jb-nav__list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var( --jb-nav-gap, 1.5rem );
+
+	/*
+	 * `stretch`, not `center`, and three separate things depend on it.
+	 *
+	 * A bar is as tall as its tallest child, which in a real header is a padded CTA button — so a
+	 * centred menu item is *shorter than the bar it sits in*. Measured on the demo header: an 86px
+	 * bar holding 76px items, centred, leaving 5px of bar below each one. Every consequence of that
+	 * was reported as a separate bug:
+	 *
+	 * 1. **A dropdown overlapped the bar by 5px.** Its containing block is the item, so `top: 100%`
+	 *    is the item's bottom edge rather than the bar's.
+	 * 2. **A full-width panel left a 5px gap**, for the mirror-image reason: its containing block is
+	 *    the header, so it starts 5px *below* the item it belongs to. That gap is what the hover
+	 *    grace period was added for — the pointer crossed ground belonging to neither.
+	 * 3. **The open-item indicator floated** 5px above the bottom of the bar.
+	 *
+	 * With the items filling the bar, all three are the same edge.
+	 *
+	 * The drawer sets `stretch` explicitly inside the style query, so this only changes the bar.
+	 */
+	align-items: stretch;
+	justify-content: var( --jb-nav-justify, flex-start );
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.jb-nav__item {
+	position: relative;
+}
+
+/*
+ * A top-level item is a flex container so its link can fill it.
+ *
+ * `align-items: stretch` on the list gives the *item* the bar's height; without this the link inside
+ * stays content-height and the indicator, the hover target and the panel origin all go back to
+ * being short.
+ *
+ * Top-level only. An item inside a panel holds a link *and* a description stacked under it, and
+ * making that a row would put them side by side.
+ */
+.jb-nav__list > .jb-nav__item {
+	display: flex;
+}
+
+/*
+ * A top-level item is a flex container, and it does two jobs at once.
+ *
+ * On the page it lets the link fill the item, so the indicator, the hover target and the panel
+ * origin are all the bar's bottom edge rather than the label's.
+ *
+ * In the **editor** it is also what puts the caret on the label's line. There the label is a
+ * `RichText` and the caret is a sibling span — deliberate, because a pseudo-element inside an
+ * editable fights `RichText` — so as an inline box it baseline-aligned against a block and drew
+ * above and right of its label, but only once a header made the bar taller than the label.
+ *
+ * Top-level only. An item inside a panel holds a link *and* a description stacked under it, and
+ * making that a row would put them side by side.
+ */
+
+/*
+ * A top-level item is a flex container so its link can fill it.
+ *
+ * `align-items: stretch` above gives the *item* the bar's height; without this the link inside it
+ * stays content-height and the indicator and the hover target go back to being short.
+ *
+ * Top-level only. An item inside a panel holds a link *and* a description stacked under it, and
+ * making that a row would put them side by side.
+ */
+
+.jb-nav__link {
+	display: inline-flex;
+	gap: 0.35em;
+	align-items: center;
+	padding:
+		var( --jb-nav-item-pad-bs, 0 ) var( --jb-nav-item-pad-ie, 0 )
+		var( --jb-nav-item-pad-be, 0 ) var( --jb-nav-item-pad-is, 0 );
+	border: 0;
+	border-start-start-radius: var( --jb-nav-item-radius-ss, 0 );
+	border-start-end-radius: var( --jb-nav-item-radius-se, 0 );
+	border-end-end-radius: var( --jb-nav-item-radius-ee, 0 );
+	border-end-start-radius: var( --jb-nav-item-radius-es, 0 );
+	background: var( --jb-nav-item-bg, transparent );
+	color: var( --jb-nav-item-color, inherit );
+	font-family: var( --jb-nav-font-family, inherit );
+	font-size: var( --jb-nav-font-size, inherit );
+	font-weight: var( --jb-nav-font-weight, inherit );
+	line-height: var( --jb-nav-line-height, inherit );
+	letter-spacing: var( --jb-nav-letter-spacing, normal );
+	text-transform: var( --jb-nav-text-transform, none );
+	text-decoration: none;
+	cursor: pointer;
+
+	/* The indicator's box. See `.jb-nav__link::before`. */
+	position: relative;
+}
+
+/*
+ * The item whose panel is open.
+ *
+ * A third contextual color beside hover and current, and a distinct one: a menu bar where the open
+ * item does not change is a menu where you cannot tell which dropdown you are looking at. It is
+ * keyed off `aria-expanded`, which the runtime already maintains — so the styling and the
+ * accessibility state cannot disagree, because there is only one of them.
+ */
+/*
+ * ## The open state belongs to the item, not to the disclosure
+ *
+ * A parent renders as one of two shapes, and the difference is invisible in the markup until a rule
+ * lands on it:
+ *
+ * - a parent with **no page of its own** is a single `<button class="jb-nav__link jb-nav__disclosure">`
+ * - a parent that **is** a page is an `<a class="jb-nav__link">` plus a separate
+ *   `<button class="jb-nav__disclosure jb-nav__disclosure--split">`
+ *
+ * So a rule keyed on `.jb-nav__disclosure` paints the *label* in the first shape and the *caret* in
+ * the second. Measured on a real site: "Shop" opened with a fill across its label, and "Trip Planning"
+ * opened with a detached grey box around its caret — reported as four separate inconsistencies
+ * (colour, underline, background, caret) that turned out to be this one cause.
+ *
+ * The fill now goes on the `<li>`, which is the whole item in both shapes, and carries the radius so
+ * the label and its caret read as one object rather than two rounded boxes with a seam. The children
+ * stay transparent, so the item's background shows through.
+ */
+.jb-nav__item:has( > .jb-nav__disclosure[ aria-expanded='true' ] ) {
+	border-start-start-radius: var( --jb-nav-item-radius-ss, 0 );
+	border-start-end-radius: var( --jb-nav-item-radius-se, 0 );
+	border-end-end-radius: var( --jb-nav-item-radius-ee, 0 );
+	border-end-start-radius: var( --jb-nav-item-radius-es, 0 );
+	background: var( --jb-nav-item-open-bg, var( --jb-nav-item-bg, transparent ) );
+}
+
+/*
+ * The colour has to be restated on the children: `.jb-nav__link` sets its own `color`, so a colour
+ * inherited from the item would lose to it.
+ */
+/*
+ * `:not( :hover )`, because hover has to keep working on an item that is open.
+ *
+ * When submenus open on hover, pointing at a parent *opens* it — so without this the open colour
+ * lands immediately and the hover colour is never seen. Two items in the same bar then answer the
+ * same gesture differently: a childless link turns its hover colour, and a parent does not, which is
+ * exactly how it was reported. The design's own prototype resolves it this way round, and it is the
+ * more useful one: hover says "you are pointing at this", and the fill already says "this is open".
+ */
+.jb-nav__item:has( > .jb-nav__disclosure[ aria-expanded='true' ] ) > :is( .jb-nav__link, .jb-nav__disclosure ):not( :hover ) {
+	color: var( --jb-nav-item-open-color, var( --jb-nav-item-color, inherit ) );
+}
+
+/*
+ * The indicator: a bar under the item that is current or open.
+ *
+ * Drawn on the **link**, not the item, and that is not a detail. A full-width item is
+ * `position: static` so its panel can span the header — which means an indicator positioned
+ * against the item positions against the header instead, and runs the entire width of the bar.
+ * That is what it did. The link is positioned here so the indicator always has the right box
+ * whatever the item is doing.
+ *
+ * `::before`, because `::after` on a disclosure is already the caret.
+ *
+ * `scaleX` rather than a width change so it can grow from the centre without reflowing its
+ * neighbors. Inert until a height is set.
+ */
+.jb-nav__link::before {
+	content: '';
+	position: absolute;
+	inset-inline: 0;
+	inset-block-end: 0;
+	height: var( --jb-nav-indicator-height, 0 );
+	background: var( --jb-nav-indicator-color, currentcolor );
+	transform: scaleX( 0 );
+	transition: transform 160ms ease;
+}
+
+/*
+ * The bar means "you are here" and nothing else.
+ *
+ * It used to appear on an open panel as well, which conflates two states that the design vocabulary
+ * keeps apart — a bar or fill is the current page, a fill alone is the menu you have open. It also
+ * only ever appeared on one of the two parent shapes, because `::before` on a split parent belongs
+ * to its caret rather than its label. Open is now the fill above, and the bar is current's.
+ */
+.jb-nav__item.is-current > .jb-nav__link::before {
+	transform: scaleX( 1 );
+}
+
+/*
+ * "You are inside here" — a dot, not a bar.
+ *
+ * The menu design brief is explicit that this must not look like the current page, and that is the
+ * whole reason it exists: on a page three levels down, the top-level item and the second-level one
+ * both want to say so, and none of the three is the page you are on.
+ *
+ * ## The same pseudo-element, reshaped
+ *
+ * `::before` is the indicator and `::after` on a disclosure is already the caret, so a third box
+ * would have to be a new element in the markup. It does not need one: `render.php` sets
+ * `is-ancestor` only when `is-current` is false, so the two states are mutually exclusive by
+ * construction and can share the box.
+ *
+ * ## Sized from the indicator, so there is no second setting to keep in step
+ *
+ * Twice the indicator's height, which at the brief's 3px bar is its 6px dot exactly. That ratio is
+ * the relationship the design actually has, and expressing it as arithmetic rather than as a token
+ * means it cannot drift — and the dot stays inert when no indicator has been asked for, the same way
+ * the bar does.
+ *
+ * `0px` rather than `0` in the fallback: `calc( 0 * 2 )` resolves to a *number*, which is not a
+ * length, and the whole declaration would be dropped. This project has now lost an afternoon to a
+ * unitless zero inside a `calc()` once already.
+ *
+ * `:not( [aria-expanded='true'] )` so an open panel's own color still wins — the two rules are
+ * otherwise equal specificity, and "the menu I am looking at" beats "the section I am in".
+ */
+.jb-nav__item.is-ancestor > .jb-nav__link:not( [ aria-expanded='true' ] ) {
+	color: var( --jb-nav-item-ancestor-color, var( --jb-nav-item-color, inherit ) );
+}
+
+.jb-nav__item.is-ancestor > .jb-nav__link::before {
+	inset-inline: 50% auto;
+	width: calc( var( --jb-nav-indicator-height, 0px ) * 2 );
+	height: calc( var( --jb-nav-indicator-height, 0px ) * 2 );
+	border-radius: 50%;
+	transform: translateX( -50% );
+}
+
+/*
+ * A top-level block that is not a menu item: a logo, a search field, a cluster of social links.
+ *
+ * Core's navigation accepts twelve block types at a menu's top level and only three are list items,
+ * so `Blocks\Menu::as_list_item()` wraps the rest — see the reasoning there. This rule is the other
+ * half: the wrapper carries none of an item's padding, radius or hover treatment, because those
+ * belong to a *link*, and a logo given a menu item's hover background looks like a bug.
+ *
+ * Centred rather than stretched, since these are objects of their own height sitting beside text.
+ * What each kind should look like — how tall a logo is against a text item, how a social cluster
+ * spaces itself — is still undesigned, and deliberately not guessed at here.
+ */
+.jb-nav__item--block {
+	display: flex;
+	align-items: center;
+}
+
+/*
+ * Core's blocks arrive with the margins a *document* wants.
+ *
+ * `core/site-title` renders an `<h1>` by default — in a `<nav>`, which is wrong on its own and is
+ * core's choice, not ours (the block's `level` attribute changes it, and an author should). What it
+ * costs us here is a heading's block margins, which push the bar taller and stop the row centring.
+ * Zeroed for every wrapped block rather than for the ones we happened to test, because the next kind
+ * somebody puts in a menu will have margins too.
+ */
+.jb-nav__item--block > * {
+	margin-block: 0;
+}
+
+/*
+ * The site title, sized against the items beside it rather than in pixels.
+ *
+ * `em`, so it survives the design brief's own test — the menu inherits whatever type the site sets,
+ * and nothing may break when that is 20% larger or smaller.
+ */
+.jb-nav__item--block .wp-block-site-title {
+	font-size: 1.2em;
+	font-weight: 800;
+	line-height: inherit;
+}
+
+/*
+ * A logo gets breathing room after it and nothing else.
+ *
+ * **Its height is deliberately not set here.** `core/site-logo` writes its width as an *inline*
+ * style when the author sets one, and an inline style beats any stylesheet rule at any specificity —
+ * so a `height` of ours would win while its `width` did not, and the logo would render distorted.
+ * Forcing both with `!important` would be worse: it would silently override a size the author chose
+ * in a visible control, which is exactly the substitution Principle 5 forbids.
+ *
+ * So the size stays the site-logo block's own setting, which is a real control in a place the author
+ * can see, and this rule confines itself to the part that was actually broken — the gap.
+ */
+.jb-nav__item--block:has( > .wp-block-site-logo ) {
+	margin-inline-end: 1.125em;
+}
+
+/*
+ * Social links read as a cluster, and core gives us no cluster to style.
+ *
+ * Inside a navigation, `core/social-links` drops its own `<ul>` and emits one bare
+ * `<li class="wp-social-link">` per service — so what arrives is N peers in our list, not one object.
+ * The design asks for 32px circles two pixels apart with a hairline separating them from the text
+ * items, and two of those three are reachable without a wrapper:
+ *
+ * - **Tightened between themselves**, by cancelling the list's gap on each one after the first.
+ * - **A separator where the cluster begins**, found as "a social link whose previous sibling is not
+ *   one" — which is the cluster's first element, expressed without the cluster existing.
+ *
+ * The 32px circle itself is core's `size` setting on the block and is left there, for the same reason
+ * the logo's height is.
+ */
+.jb-nav__list > li.wp-social-link + li.wp-social-link {
+	margin-inline-start: calc( 2px - var( --jb-nav-gap, 0px ) );
+}
+
+.jb-nav__list > li:not( .wp-social-link ) + li.wp-social-link {
+	padding-inline-start: var( --jb-nav-social-separator-gap, 0.75em );
+	border-inline-start:
+		var( --jb-nav-separator-width, 0 ) solid
+		var( --jb-nav-separator-color, currentcolor );
+}
+
+/*
+ * A spacer pushes what follows it to the end of the bar.
+ *
+ * `core/spacer` is a *static* block whose saved markup carries an inline `height`, and a fixed height
+ * is meaningless in a horizontal bar. What an author wants from a spacer in a menu is the thing they
+ * cannot otherwise express: everything after this goes to the other side. So it grows.
+ *
+ * `min-width: 0` because a flex item will not shrink below its content by default, and the design's
+ * rule is that the spacer is the first thing to give way when the bar runs out of room.
+ *
+ * It is dropped in the drawer, where a column has no "other side" to push anything to — see the
+ * collapsed block below.
+ */
+.jb-nav__item--block:has( > .wp-block-spacer ) {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+.jb-nav__item--block > .wp-block-spacer {
+	height: auto !important;
+}
+
+/*
+ * `core/loginout` is a link, so it is styled as one.
+ *
+ * Its label changes with who is looking — "Log in" or "Log out" — which is the whole point of it, and
+ * means the item's width changes between two visitors. Nothing here tries to reserve equal width for
+ * both: it would need to know the other label, and the design's reason for asking (the bar not
+ * jumping) does not apply, because no single visitor ever sees it change.
+ */
+.jb-nav__item--block .wp-block-loginout a {
+	color: var( --jb-nav-item-color, inherit );
+	font-family: var( --jb-nav-font-family, inherit );
+	font-size: var( --jb-nav-font-size, inherit );
+	font-weight: var( --jb-nav-font-weight, inherit );
+	text-decoration: none;
+}
+
+/*
+ * A rule between items.
+ *
+ * On the item's inline-end and dropped from the last one, so a four-item menu has three rules
+ * rather than four and a trailing edge nobody asked for.
+ *
+ * In a tray, the rule turns: a line between rows, not down the side of every row (F58, stress
+ * test 2026-11-18). And `separatorScope` says where it draws: the bar, the tray, or both (unset).
+ * Corporate wanted rules between its drawer rows and got hairlines between its bar items too.
+ * The scope sits in `:where()` so each rule keeps the weight it had.
+ */
+:where( .jb-nav:not( [ data-jb-separators='drawer' ] ) ) .jb-nav__list > .jb-nav__item:not( :last-child ) {
+	border-inline-end:
+		var( --jb-nav-separator-width, 0 ) solid
+		var( --jb-nav-separator-color, currentcolor );
+}
+
+@container style( --jb-nav-collapsed: 1 ) or style( --jb-header-collapsed: 1 ) {
+
+	.jb-nav__list > .jb-nav__item:not( :last-child ) {
+		border-inline-end-width: 0;
+	}
+
+	:where( .jb-nav:not( [ data-jb-separators='bar' ] ) ) .jb-nav__list > .jb-nav__item:not( :last-child ) {
+		border-block-end:
+			var( --jb-nav-separator-width, 0 ) solid
+			var( --jb-nav-separator-color, currentcolor );
+	}
+}
+
+/*
+ * The page you are on.
+ *
+ * Both values fall back to the ordinary item colors, so the rule is inert until a designer sets
+ * one — a menu that silently highlighted something by default would be a decision nobody made.
+ *
+ * The class is only half of it: `nav-item/render.php` also emits `aria-current="page"`, which is
+ * the half a screen reader user depends on and the half no amount of CSS can supply.
+ */
+.jb-nav__item.is-current > .jb-nav__link {
+	background: var( --jb-nav-item-current-bg, var( --jb-nav-item-bg, transparent ) );
+	color: var( --jb-nav-item-current-color, var( --jb-nav-item-color, inherit ) );
+}
+
+/*
+ * An item with no destination renders as a `<span>`, not as `href="#"` (see `nav-item/render.php`).
+ * It keeps every other item's styling and loses only the things that would be a lie on it.
+ */
+.jb-nav__link--plain {
+	cursor: default;
+}
+
+/*
+ * A badge, inside the link so it is part of what the link says.
+ *
+ * `currentcolor` at 12% and the item's own color, so it inherits whatever the menu is wearing —
+ * including the transparent-over-hero case, where a fixed grey pill would be invisible.
+ */
+.jb-nav__badge {
+	flex: none;
+	margin-inline-start: 0.5em;
+	padding: 0.1em 0.45em;
+	border-radius: 999px;
+	background: var( --jb-nav-badge-bg, color-mix( in srgb, currentcolor 12%, transparent ) );
+	color: var( --jb-nav-badge-color, inherit );
+	font-size: 0.75em;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	line-height: 1.5;
+	white-space: nowrap;
+}
+
+/*
+ * A description, after the link rather than inside it.
+ *
+ * Inside, it would become part of the link's accessible name, and a link announced as a whole
+ * sentence is one nobody can scan. It is hidden in a bar — a row of menu items has no room for
+ * sentences — and appears in a panel and in the drawer, which is where mega menus want it.
+ */
+.jb-nav__description {
+	display: none;
+	color: var( --jb-nav-description-color, inherit );
+	font-size: 0.85em;
+	line-height: 1.45;
+	opacity: 0.75;
+}
+
+.jb-nav__panel .jb-nav__description {
+	display: block;
+	margin-block-start: 0.15em;
+}
+
+/*
+ * A panel's description, once the designer has set its color or size (2026-11-14).
+ *
+ * Each property falls back to today's value, and `opacity` only goes to 1 once a color is set: a
+ * chosen color is the color the designer wants to see, not three quarters of it. Applies wherever a
+ * panel is (the dropdown and the drawer), because a description is the same text in both.
+ */
+.jb-nav__panel .jb-nav__description {
+	color: var( --jb-nav-panel-description-color, var( --jb-nav-description-color, inherit ) );
+	font-size: var( --jb-nav-panel-description-size, 0.85em );
+	line-height: var( --jb-nav-panel-description-line-height, 1.45 );
+	opacity: 0.75;
+}
+
+.jb-nav[ data-jb-panel-description ] .jb-nav__panel .jb-nav__description {
+	opacity: 1;
+}
+
+/*
+ * The whole item is the link when it has a description (2026-11-16, client site).
+ *
+ * The description sits *after* the link, not inside it (see above: inside, it would join the link's
+ * accessible name). So only the title was clickable, and the sentence under it — half the card —
+ * did nothing. The link's `::after` is stretched over the item instead: one link, one name, one tab
+ * stop, and the whole card responds to a click. The link stops being the positioning box so the
+ * stretch reaches the item; its current-page bar (`::before`) then sits along the card's edge.
+ * Not for an item with its own submenu, whose disclosure button must stay reachable.
+ */
+.jb-nav__panel .jb-nav__item.has-description:not( .has-panel ) > .jb-nav__link {
+	position: static;
+}
+
+.jb-nav__panel .jb-nav__item.has-description:not( .has-panel ) > .jb-nav__link::after {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	content: "";
+}
+
+/*
+ * A panel item's title: its own type, falling back to the bar's (2026-11-14). Dropdown titles can be
+ * bold without the top-level links changing. In both presentations, like the description: the
+ * drawer shows the same items, and a title that is bold in the dropdown and regular in the drawer
+ * would be two menus.
+ */
+.jb-nav__panel .jb-nav__link {
+	font-family: var( --jb-nav-panel-item-font-family, var( --jb-nav-font-family, inherit ) );
+	font-size: var( --jb-nav-panel-item-font-size, var( --jb-nav-font-size, inherit ) );
+	font-weight: var( --jb-nav-panel-item-font-weight, var( --jb-nav-font-weight, inherit ) );
+	line-height: var( --jb-nav-panel-item-line-height, var( --jb-nav-line-height, inherit ) );
+}
+
+/*
+ * A menu item's icon, on the title line before the label (2026-11-14).
+ *
+ * One em tall, so it follows the label's size. A custom icon keeps its own proportions
+ * (`data-jb-icon-fit`, ADR-097). On the page the icon is inside the link and the link's own `gap`
+ * spaces it; in the editor the label is a `RichText` and the icon is its sibling, so the margin
+ * below supplies the same space.
+ */
+.jb-nav__icon {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	color: var( --jb-nav-icon-color, currentcolor );
+}
+
+.jb-nav__icon > svg {
+	width: 1em;
+	height: 1em;
+}
+
+.jb-nav__icon > svg[ data-jb-icon-fit ] {
+	width: auto;
+}
+
+.jb-nav__item > .jb-nav__icon {
+	margin-inline-end: 0.35em;
+	color: var( --jb-nav-icon-color, var( --jb-nav-item-color, currentcolor ) );
+}
+
+/* The caret is the affordance that an item opens something. */
+.jb-nav__disclosure::after {
+	content: '';
+	flex: none;
+	border: 0.3em solid transparent;
+	border-top-color: currentcolor;
+	transform: translateY( 0.15em );
+}
+
+/*
+ * The split trigger, for a parent item that is also a real page: the label is a link and the caret
+ * is its own button. 44px so it clears the WCAG 2.5.8 target size on its own — a caret sized to
+ * the text would be about 10px, which is a target only a mouse can hit.
+ */
+/*
+ * A label that is followed by its own caret hands the space between them to the caret.
+ *
+ * Without this the gap is the label's padding *plus* the caret's, and the caret drifts away from the
+ * word it belongs to.
+ */
+.jb-nav__item > .jb-nav__link:has( + .jb-nav__disclosure--split ) {
+	padding-inline-end: 0;
+}
+
+.jb-nav__disclosure--split {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	/*
+	 * ## The caret sits the same distance from its label in both shapes
+	 *
+	 * A parent with no page of its own draws its caret as `::after` *inside* the label, so the space
+	 * between them is the link's own `gap: 0.35em`. A parent that is a page draws it as a separate
+	 * button, and the space became the label's inline-end padding — twelve pixels or whatever the
+	 * author set — plus the button's own centring. Side by side in one bar, that read as two carets
+	 * spaced differently, which is what it was.
+	 *
+	 * So the button takes `0.35em` of leading padding, the same figure, and the label beside it gives
+	 * up its inline-end padding to the button, which keeps the *item's* outer padding unchanged while
+	 * moving it to the far side of the caret.
+	 *
+	 * Sizing follows from that rather than being imposed: no forced width, `min-height: 44px`, and a
+	 * box of roughly `0.35em + the glyph + the item's own padding`. That clears WCAG 2.5.8's 24x24 —
+	 * the AA criterion — without the 44 square that caused the gap in the first place.
+	 */
+	min-height: 44px;
+	padding-block: 0;
+	padding-inline: 0.35em var( --jb-nav-item-pad-ie, 0 );
+	border: 0;
+	background: none;
+	color: var( --jb-nav-item-color, inherit );
+	cursor: pointer;
+}
+
+.jb-nav__panel {
+	position: absolute;
+	z-index: 40;
+	top: 100%;
+	left: 0;
+	min-width: 16rem;
+	margin: 0;
+
+	/* Set by the runtime when an open panel would leave the window (F20). */
+	translate: var( --jb-nav-panel-shift, 0 ) 0;
+
+	/*
+	 * Longhands, because each side and each corner is now its own setting.
+	 *
+	 * The shorthands they replace could only say one value for all four, which is what a designer
+	 * ran into wanting a panel with a rule on one edge. Nothing else changes: an unset side falls
+	 * back to the same default the shorthand used, so a panel that sets nothing is the panel it was.
+	 */
+	padding-block-start: var( --jb-nav-panel-pad-bs, 1rem );
+	padding-inline-end: var( --jb-nav-panel-pad-ie, 1rem );
+	padding-block-end: var( --jb-nav-panel-pad-be, 1rem );
+	padding-inline-start: var( --jb-nav-panel-pad-is, 1rem );
+
+	border-style: var( --jb-nav-panel-border-style, solid );
+	border-color: var( --jb-nav-panel-border-color, transparent );
+	border-block-start-width: var( --jb-nav-panel-border-bs, 0 );
+	border-inline-end-width: var( --jb-nav-panel-border-ie, 0 );
+	border-block-end-width: var( --jb-nav-panel-border-be, 0 );
+	border-inline-start-width: var( --jb-nav-panel-border-is, 0 );
+
+	border-start-start-radius: var( --jb-nav-panel-radius-ss, 0 );
+	border-start-end-radius: var( --jb-nav-panel-radius-se, 0 );
+	border-end-end-radius: var( --jb-nav-panel-radius-ee, 0 );
+	border-end-start-radius: var( --jb-nav-panel-radius-es, 0 );
+	background: var( --jb-nav-panel-bg, #fff );
+
+	/*
+	 * Five values with today's shadow as their fallbacks, so a panel that sets none is unchanged
+	 * (2026-11-14). The drawer's collapsed block sets `box-shadow: none`, so this is the bar's only.
+	 */
+	box-shadow:
+		var( --jb-nav-panel-shadow-x, 0 ) var( --jb-nav-panel-shadow-y, 12px )
+		var( --jb-nav-panel-shadow-blur, 32px ) var( --jb-nav-panel-shadow-spread, 0 )
+		var( --jb-nav-panel-shadow-color, rgb( 20 22 26 / 12% ) );
+	list-style: none;
+
+	/*
+	 * A panel needs its own text color, and the reason is not symmetry.
+	 *
+	 * A header commonly sets a light `textColor` for a dark bar, and that inherits straight into
+	 * the panel — which usually has a *light* background. The result is white text on cream, which
+	 * is what the first realistic mega menu built with this block looked like: five cards that
+	 * rendered perfectly and showed nothing.
+	 *
+	 * Defaulting to `initial` rather than `inherit` means a panel stops inheriting the bar's color
+	 * the moment it has a background of its own, which is the behavior a designer expects and
+	 * never thinks to ask for.
+	 */
+	color: var( --jb-nav-panel-color, initial );
+}
+
+/*
+ * Link colors of their own for the panels and the drawer (client pilot, 2026-11-19).
+ *
+ * Links read `--jb-nav-item-color` everywhere, so a light bar color reached a white dropdown and a
+ * white drawer. Each surface redefines it **on the link**, not on the panel: a hover is set by the
+ * state rule on the hovered link itself, and a value computed on an ancestor would ignore it. One
+ * class more than the state rule (`.jb-nav[gate] … :is()` against `.jb-navigation-x :is():hover`),
+ * so inside a panel the panel's colors win over the bar's hover. Gated, so a menu that sets neither
+ * is unchanged. Panels in the bar only; in the drawer the drawer's color applies to every link.
+ */
+@container style( --jb-nav-collapsed: 0 ) {
+
+	/*
+	 * JumpBlocks Pro's per-item "no panel padding" (client pilot, 2026-11-19): a mega panel whose
+	 * rows carry their own padding sits flush. Here rather than in Pro for the reason the panel
+	 * widths are: the drawer overrides them, and the override must not depend on load order.
+	 */
+	.jb-nav__item[ data-panel-padding='none' ] > .jb-nav__panel {
+		padding: 0;
+	}
+
+	.jb-nav[ data-jb-panel-item-color ] .jb-nav__panel :is( .jb-nav__link, .jb-nav__disclosure ) {
+		--jb-nav-item-color: var( --jb-nav-panel-item-color );
+	}
+}
+
+@container style( --jb-nav-collapsed: 1 ) {
+
+	.jb-nav[ data-jb-drawer-item-color ] .jb-nav__list :is( .jb-nav__link, .jb-nav__disclosure ) {
+		--jb-nav-item-color: var( --jb-nav-drawer-item-color );
+	}
+}
+
+/* A submenu is a list; its items stack. */
+.jb-nav__submenu {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 0.25rem;
+}
+
+/*
+ * A closed panel is closed, and this rule is why.
+ *
+ * `hidden` is an attribute the browser honors with `[hidden] { display: none }` from the UA sheet —
+ * which any author `display` beats. So `.jb-nav__submenu { display: flex }` quietly un-hid every
+ * list-form submenu: the runtime set `hidden`, the ARIA said `aria-expanded="false"`, and the menu
+ * sat open on the page.
+ *
+ * It survived because the panel guards all used the *mega menu* shape, which is a `<div>` with no
+ * `display` of its own, and the submenu shape was only ever checked for its tag name. A guard that
+ * exercises one of two branches is a guard for one of two branches.
+ */
+.jb-nav__panel[ hidden ] {
+	display: none;
+}
+
+/* ------------------------------------------------------- how a submenu arrives */
+
+/*
+ * A closed panel is `display: none`, and that is the whole difficulty.
+ *
+ * A transition cannot run from `display: none` by default — the element is not rendered, so there
+ * is no "from" to interpolate out of. `@starting-style` supplies that first frame and
+ * `transition-behavior: allow-discrete` lets `display` itself take part, which is what keeps the
+ * panel present for the duration of the *closing* animation instead of vanishing on frame one.
+ *
+ * Done in CSS rather than in the runtime deliberately. The runtime's job is the `hidden` attribute
+ * and the ARIA; making it also own timers and classes for four appearances would put the visual
+ * behavior in the one place a designer's setting cannot reach without JavaScript running first.
+ *
+ * `@supports` guards the lot, the way the accordion's `::details-content` transition does. A
+ * browser without `@starting-style` gets the panel appearing instantly, which is exactly today's
+ * behavior — the failure mode worth avoiding is a rule that half-applies and leaves a panel stuck
+ * at zero opacity.
+ */
+@supports ( transition-behavior: allow-discrete ) {
+	.jb-nav:not( [ data-submenu-motion='none' ] ) .jb-nav__panel {
+		transition:
+			opacity var( --jb-nav-submenu-speed, 160ms ) ease,
+			transform var( --jb-nav-submenu-speed, 160ms ) ease,
+			display var( --jb-nav-submenu-speed, 160ms ) allow-discrete;
+		transition-behavior: allow-discrete;
+	}
+
+	/*
+	 * Each appearance is a *starting* state only. The open state is the panel's own resting style,
+	 * untouched — so none of this changes where a panel sits, how wide it is, or what a mega panel
+	 * does with its columns. A rule that set the open state too would be re-specifying layout in
+	 * four places for a motion setting.
+	 */
+	.jb-nav[ data-submenu-motion='fade' ] .jb-nav__panel {
+		@starting-style {
+			opacity: 0;
+		}
+	}
+
+	.jb-nav[ data-submenu-motion='slide' ] .jb-nav__panel {
+		@starting-style {
+			transform: translateY( -6px );
+			opacity: 0;
+		}
+	}
+
+	.jb-nav[ data-submenu-motion='zoom' ] .jb-nav__panel {
+		@starting-style {
+			transform: scale( 0.96 );
+			opacity: 0;
+		}
+	}
+
+	/*
+	 * A drawer's submenu slides *down*, not up, because the items below it genuinely move to make
+	 * room — the panel is stacked in the tray rather than floating over the bar. Travelling the
+	 * same direction as the content it displaces is what stops the two reading as separate events.
+	 */
+	.jb-nav[ data-jb-open='true' ][ data-submenu-motion='slide' ] .jb-nav__panel {
+		@starting-style {
+			transform: translateY( 6px );
+			opacity: 0;
+		}
+	}
+}
+
+/*
+ * Reduced motion keeps the appearance and drops the travel, rather than switching the setting off.
+ * Same shape as the accordion: a near-zero duration, so nothing is left mid-transition.
+ */
+@media ( prefers-reduced-motion: reduce ) {
+	.jb-nav:not( [ data-submenu-motion='none' ] ) .jb-nav__panel {
+		transition-duration: 1ms;
+	}
+}
+
+/*
+ * A wide or full panel escapes its item and spans the navigation instead — the mega-menu shape.
+ * `left: 0; right: 0` against the `<nav>` rather than the `<li>`, which is why the `<li>` stops
+ * being the containing block for these two.
+ */
+.jb-nav__item[ data-panel-width='wide' ] > .jb-nav__panel,
+.jb-nav__item[ data-panel-width='full' ] > .jb-nav__panel {
+	position: absolute;
+	right: auto;
+	left: 0;
+	width: max-content;
+	max-width: min( 100vw, 72rem );
+}
+
+/*
+ * `full` means the header, which is the viewport when the header is full width.
+ *
+ * The trick is **which element is the containing block**, not arithmetic. A menu item is
+ * `position: relative` so its dropdown hangs off it; a full-width panel must not, or it is
+ * positioned from the item and lands wherever that item happens to sit. Centring it with
+ * `translateX( -50% )` was the first attempt and produced exactly that: a viewport-wide panel
+ * centred on *Services*, hanging off the left edge and stopping short on the right.
+ *
+ * So a full item goes `position: static` and the panel's containing block becomes `.jb-header`,
+ * which `inset-inline: 0` then spans. `.jb-nav` is deliberately not positioned for the same
+ * reason — it would intercept this and give a panel the width of the menu.
+ */
+.jb-nav__item[ data-panel-width='full' ] {
+	position: static;
+}
+
+/*
+ * A navigation inside a header fills the bar.
+ *
+ * The one place this stylesheet names another block's class, and the coupling is already real: the
+ * rule above depends on `.jb-header` being the panel's containing block. Stretching the items is
+ * pointless while the `<nav>` they are in is itself centred at content height.
+ *
+ * **This overrides the header's `verticalAlignment` for the navigation, deliberately.** A menu bar
+ * whose dropdown does not meet the bar's edge is broken, and the indicator, the panel origin and
+ * the hover target all need the full height. A designer who wants the labels sitting higher or
+ * lower has `itemPaddingBlockStart` and `itemPaddingBlockEnd`, which is the control that actually
+ * says that — the labels stay centred inside the full-height link either way, so the default
+ * appearance is unchanged.
+ */
+.jb-header .jb-nav {
+	align-self: stretch;
+}
+
+/*
+ * And the list fills the `<nav>`, which is the step that is easy to miss.
+ *
+ * `align-self: stretch` gives the `<nav>` the bar's 86px, but the `<ul>` inside it is a block-level
+ * box sized by its content — 76px — so the items stretched to the list and the list was still
+ * short. Measured exactly that way: bar 86, nav 86, list 76, item 76.
+ *
+ * `min-height` rather than `height`, so a menu that wraps to two lines can still grow past the bar.
+ */
+.jb-header .jb-nav__list {
+	min-height: 100%;
+}
+
+.jb-nav__item[ data-panel-width='full' ] > .jb-nav__panel {
+	inset-inline: 0;
+	width: auto;
+	max-width: none;
+}
+
+/* The toggle exists only while collapsed. */
+.jb-nav__toggle {
+	display: none;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	cursor: pointer;
+}
+
+/* The two bars of the burger, drawn from one element so there is nothing to keep in sync. */
+.jb-nav__toggle-bar,
+.jb-nav__toggle-bar::before,
+.jb-nav__toggle-bar::after {
+	display: block;
+	width: 22px;
+	height: 2px;
+	margin-inline: auto;
+	background: currentcolor;
+}
+
+.jb-nav__toggle-bar::before,
+.jb-nav__toggle-bar::after {
+	content: '';
+	position: relative;
+}
+
+.jb-nav__toggle-bar::before { top: -7px; }
+.jb-nav__toggle-bar::after { top: 5px; }
+
+/*
+ * Which navigations are collapsed, at which width.
+ *
+ * The pixel values are the `Styles\Breakpoints::FALLBACK` defaults stated literally, because a
+ * media query cannot read a custom property — `@media (max-width: var(--x))` is not valid CSS and
+ * never will be. Same reasoning, and the same pair of numbers, as `tabs/style.css`.
+ */
+@media ( max-width: 1024px ) {
+
+	.jb-nav[ data-jb-collapse='tablet' ] { --jb-nav-collapsed: 1; }
+}
+
+@media ( max-width: 767px ) {
+
+	.jb-nav[ data-jb-collapse='mobile' ] { --jb-nav-collapsed: 1; }
+}
+
+/*
+ * ## `fit` has no media query, and the absence is the design
+ *
+ * `collapseAt: "fit"` collapses when the bar stops fitting on one line, which no stylesheet can know:
+ * it depends on the labels, the type size and the width all at once. So the runtime decides, by
+ * setting `--jb-nav-collapsed` inline on the `<nav>` — the same property the queries above set, so the
+ * entire drawer presentation follows with no second implementation of it.
+ *
+ * **There is deliberately no breakpoint fallback for the no-JavaScript case.** The obvious design is
+ * to collapse at mobile in CSS and let the runtime refine it, and it is wrong: the toggle *needs* the
+ * runtime, so a drawer without JavaScript is a burger that does nothing and a menu with no reachable
+ * links. A bar that wraps to two lines is worse-looking and strictly more usable. It also avoids
+ * measuring on load, which would mean showing the bar for a frame on every phone in order to find out
+ * how wide it wanted to be.
+ *
+ * The cost, stated: between the width where the bar stops fitting and the runtime's first pass, a
+ * narrow screen paints a wrapped bar. The script is deferred, so that is about one frame, and the
+ * breakpoint values above remain the choice for anyone who would rather not have it at all.
+ */
+
+/*
+ * ## A panel inside a panel
+ *
+ * Until this existed there was no rule for one at all, so a third level landed wherever the cascade
+ * happened to put it — below and to the right of its parent row, overlapping the panel it came from.
+ * It looked deliberate and was not.
+ *
+ * Two shapes, both of which the design draws: a **flyout** beside the parent row on a wide screen,
+ * and **inline** inside the panel it is already in. The design switches between them at about 900px
+ * because a flyout near the right edge has nowhere to go; this makes it an author's choice as well,
+ * because a menu whose third levels sit near the edge of the bar wants inline at every width.
+ *
+ * Scoped to `--jb-nav-collapsed: 0` — the bar. In the drawer a third level is always inline, because
+ * a flyout needs somewhere to fly to, and the collapsed block below already makes every panel static.
+ */
+@container style( --jb-nav-collapsed: 0 ) {
+
+	/*
+	 * A dropdown's width as a length (2026-11-14), for every panel in this menu. Free: a plain
+	 * dropdown at 340px is not a mega menu. Bar only, because the drawer lays every panel out at the
+	 * drawer's width. A Pro item width below wins for its own panel.
+	 */
+	.jb-nav__panel {
+		width: var( --jb-nav-panel-width, auto );
+		min-width: var( --jb-nav-panel-width, 16rem );
+	}
+
+	/*
+	 * JumpBlocks Pro's per-item width as a length: `data-panel-width="custom"` with the length on
+	 * the item (ADR-091's attribute, widened 2026-11-14). Positioned like `wide`, sized exactly.
+	 */
+	.jb-nav__item[ data-panel-width='custom' ] > .jb-nav__panel {
+		width: var( --jb-nav-item-panel-width, auto );
+		min-width: 0;
+		max-width: min( 100vw, 72rem );
+	}
+
+	/*
+	 * A panel item as a box (2026-11-14), behind `data-jb-panel-items` so a menu that sets none of
+	 * these is untouched. The box is the **item**, not the link: a title and its description are one
+	 * thing to point at, so they share one padding and one hover. The link inside gives up its own
+	 * padding, background and corners to the box, or the two would stack.
+	 */
+	.jb-nav[ data-jb-panel-items ] .jb-nav__panel > .jb-nav__item {
+		padding:
+			var( --jb-nav-panel-item-pad-bs, 0 ) var( --jb-nav-panel-item-pad-ie, 0 )
+			var( --jb-nav-panel-item-pad-be, 0 ) var( --jb-nav-panel-item-pad-is, 0 );
+		border-start-start-radius: var( --jb-nav-panel-item-radius-ss, 0 );
+		border-start-end-radius: var( --jb-nav-panel-item-radius-se, 0 );
+		border-end-end-radius: var( --jb-nav-panel-item-radius-ee, 0 );
+		border-end-start-radius: var( --jb-nav-panel-item-radius-es, 0 );
+		background: var( --jb-nav-panel-item-bg, transparent );
+	}
+
+	.jb-nav[ data-jb-panel-items ] .jb-nav__panel > .jb-nav__item:is( :hover, :focus-within ) {
+		background: var( --jb-nav-panel-item-hover-bg, var( --jb-nav-panel-item-bg, transparent ) );
+	}
+
+	.jb-nav[ data-jb-panel-items ] .jb-nav__panel > .jb-nav__item > .jb-nav__link {
+		padding: 0;
+		border-radius: 0;
+		background: none;
+	}
+
+	/* The row a flyout hangs off has to be the positioned ancestor. */
+	.jb-nav[ data-jb-nested='flyout' ] .jb-nav__panel .jb-nav__item.has-panel {
+		position: relative;
+	}
+
+	.jb-nav[ data-jb-nested='flyout' ] .jb-nav__panel .jb-nav__panel {
+		position: absolute;
+		inset-block-start: calc( var( --jb-nav-panel-pad-bs, 8px ) * -1 );
+		inset-inline-start: 100%;
+		min-width: 14rem;
+		margin-inline-start: 12px;
+	}
+
+	/*
+	 * Inline: the panel stays in the flow, indented under the row that opened it, with a hairline
+	 * marking the level rather than a second floating card. It keeps the panel's own colours and
+	 * drops the chrome that only made sense when it was floating.
+	 */
+	.jb-nav[ data-jb-nested='inline' ] .jb-nav__panel .jb-nav__panel {
+		position: static;
+		min-width: 0;
+		margin-block: 2px 4px;
+		margin-inline-start: 12px;
+		padding-inline-start: 8px;
+		border: 0;
+		/*
+		 * The hairline marking the level takes the panel's *inline-start* thickness, which is the
+		 * side it is drawn on. Before the border was per-side there was only one width to read.
+		 */
+		border-inline-start:
+			var( --jb-nav-panel-border-is, 1px ) solid
+			var( --jb-nav-panel-border-color, currentcolor );
+		border-radius: 0;
+		box-shadow: none;
+	}
+}
+
+/*
+ * ## A menu inside a header's drawer presents as a list, without becoming a drawer
+ *
+ * `collapseAt: "inherit"` means the header owns the reflow (ADR-060), which stopped the nav drawing a
+ * second burger inside the header's own. What it did not do is tell the menu that its *context* had
+ * changed: the header collapsed, put its contents in a vertical tray, and the menu went on laying
+ * itself out as a horizontal bar. Measured on a real site at 390px — `flex-direction: row`,
+ * `flex-wrap: wrap`, two rows of items in a 295px column, which is the tray being unusable.
+ *
+ * The header's gate is the same shape as this block's, and custom properties inherit, so the menu can
+ * simply read it. Every element is a style container by default, so the query below asks the menu's
+ * parent — inside the header's drawer — whether the header has collapsed.
+ *
+ * The chrome half of the collapsed block is then excluded for a nav whose collapse was not its own
+ * decision, because a menu in somebody else's tray must not fix itself to the viewport, draw its own
+ * backdrop, or add a second toggle. A nav that chose a breakpoint keeps all of it — ADR-060's escape
+ * hatch, and what stops "inherit is the default" becoming "nested drawers are forbidden". What it keeps is the list: a column, full-width rows, split parents, panels static
+ * and expanded.
+ */
+@container style( --jb-header-collapsed: 1 ) {
+
+	/*
+	 * `never` is the nav that did not choose for itself: `inherit` inside a header resolves to it, and
+	 * that is how "the header owns the reflow" is written down.
+	 */
+	.jb-nav[ data-jb-collapse='never' ] {
+		--jb-nav-collapsed: 1;
+	}
+}
+
+/*
+ * The collapsed state — the same list, presented as a drawer. Written once.
+ */
+@container style( --jb-nav-collapsed: 1 ) {
+
+	/* Not a second burger inside the header's own. */
+	.jb-nav:not( [ data-jb-collapse='never' ] ) .jb-nav__toggle {
+		display: block;
+	}
+
+	/*
+	 * The list itself: a column of full-width rows. This half applies wherever the menu is presented
+	 * as a list, including inside a header's drawer.
+	 */
+	.jb-nav__list {
+		flex-direction: column;
+		flex-wrap: nowrap;
+		align-items: stretch;
+		justify-content: flex-start;
+	}
+
+	/*
+	 * And the drawer it lives in — only when the menu owns that drawer. Inside a header's tray the
+	 * header has already positioned, sized and painted the thing, and a second fixed panel on top of
+	 * it is the nested drawer ADR-060 exists to prevent.
+	 */
+	.jb-nav:not( [ data-jb-collapse='never' ] ) .jb-nav__list {
+		position: fixed;
+		z-index: 100;
+		top: 0;
+		bottom: 0;
+		width: var( --jb-nav-drawer-width, min( 88vw, 22rem ) );
+		padding: 5rem 1.5rem 1.5rem;
+		background: var( --jb-nav-drawer-bg, #fff );
+		overflow-y: auto;
+
+		/*
+		 * `visibility`, not `transform` alone.
+		 *
+		 * A drawer moved off-screen by `transform` keeps every link in the tab order and in the
+		 * accessibility tree: a keyboard user tabs into a menu they cannot see, and a screen
+		 * reader reads it out. `visibility: hidden` removes it from both.
+		 *
+		 * ## The delay is doing the work, not the duration
+		 *
+		 * `visibility` is a *discrete* property. `transition: visibility 240ms` does not fade it —
+		 * it flips at the halfway mark, 120ms in. That was written first and the drawer could not
+		 * take focus when it opened, because the runtime asks for focus on the next frame and the
+		 * list was still hidden for another seven of them.
+		 *
+		 * So the transition is `0s` with a **delay**: hiding waits 240ms for the slide to finish,
+		 * and the `is-open` rule below overrides the delay to `0s` so showing is immediate. The
+		 * drawer is focusable the instant it is asked to open, and still visible all the way out.
+		 */
+		visibility: hidden;
+		transition: transform 240ms ease, visibility 0s linear 240ms;
+	}
+
+	.jb-nav[ data-jb-side='right' ]:not( [ data-jb-collapse='never' ] ) .jb-nav__list {
+		right: 0;
+		transform: translateX( 100% );
+	}
+
+	.jb-nav[ data-jb-side='left' ]:not( [ data-jb-collapse='never' ] ) .jb-nav__list {
+		left: 0;
+		transform: translateX( -100% );
+	}
+
+	.jb-nav.is-open:not( [ data-jb-collapse='never' ] ) .jb-nav__list {
+		transform: none;
+		visibility: visible;
+		transition: transform 240ms ease, visibility 0s linear 0s;
+	}
+
+	/*
+	 * A panel in the drawer is an accordion, not an overlay — it pushes rather than covers, and
+	 * takes a whole row of the item's flex line so it sits under the label and the caret rather
+	 * than beside them. `panelWidth` is ignored here on purpose: in a 22rem drawer, "fit", "wide"
+	 * and "full" are the same width, and the inspector says so.
+	 *
+	 * ## The two `panelWidth` selectors have to be named, and a container query cannot do it
+	 *
+	 * "`panelWidth` is ignored here" was a claim this rule could not make good on. A wide or full
+	 * panel is positioned by `.jb-nav__item[ data-panel-width='full' ] > .jb-nav__panel` — three
+	 * components to this rule's one — and **a container query adds no specificity**, so the flyout
+	 * positioning went on winning inside the tray. Measured on a real header at 390px: tapping the
+	 * mega parent set `aria-expanded="true"` and put a 1273px panel at `y: 844`, `top: 100%` of the
+	 * drawer, one whole viewport below the fold. The row highlighted and nothing appeared, which
+	 * reads as a menu that does not open rather than as a panel in the wrong place.
+	 *
+	 * It failed only for mega parents, because a plain `fit` submenu is matched by the one-class
+	 * selector and stacked correctly — so of five parents in the same menu, two were broken and
+	 * three were not, which is how it survived a suite that only ever put a submenu in a drawer.
+	 */
+	.jb-nav__panel,
+	.jb-nav__item[ data-panel-width='wide' ] > .jb-nav__panel,
+	.jb-nav__item[ data-panel-width='full' ] > .jb-nav__panel {
+		position: static;
+		flex-basis: 100%;
+		min-width: 0;
+		width: auto;
+		max-width: none;
+		padding: 0.5rem 0 0.5rem 1rem;
+		border: 0;
+		background: none;
+		box-shadow: none;
+	}
+
+	/*
+	 * A drawer reorders what a bar puts in a line, and drops what a line was for.
+	 *
+	 * The list is a flex column here, so `order` does the reordering — the DOM stays exactly as it
+	 * was, which is this block's whole claim and what the reflow spec counts.
+	 *
+	 * - **A search field goes to the top**, where a drawer's reader expects it and where it has the
+	 *   width to be a field rather than an icon.
+	 * - **Social links and buttons go to the foot**, which is the design's rule and also the honest
+	 *   one: they are not destinations, and a drawer is a list of destinations.
+	 * - **A spacer is dropped.** It exists to push later items to the other side of a bar, and a
+	 *   column has no other side. Keeping it would be a flexible gap in the middle of a list of
+	 *   links, which is not a thing anybody asked for.
+	 *
+	 * The separator a social cluster gets in the bar goes with it: a vertical hairline between two
+	 * stacked rows is a line in the wrong direction.
+	 */
+	.jb-nav__item--block:has( > .wp-block-search ) {
+		order: -1;
+	}
+
+	.jb-nav__list > li.wp-social-link,
+	.jb-nav__item--block:has( > .wp-block-button ),
+	.jb-nav__item--block:has( > .wp-block-buttons ) {
+		order: 1;
+	}
+
+	.jb-nav__item--block:has( > .wp-block-spacer ) {
+		display: none;
+	}
+
+	.jb-nav__list > li:not( .wp-social-link ) + li.wp-social-link {
+		padding-inline-start: 0;
+		border-inline-start: 0;
+	}
+
+	.jb-nav__list > li.wp-social-link + li.wp-social-link {
+		margin-inline-start: 0;
+	}
+
+	/*
+	 * ## A full-width Row inside a panel must fill the tray, not the window
+	 *
+	 * `width: "full"` escapes its container with `margin-inline: calc( 50% - 50vw ) !important` — a
+	 * full-bleed pull to the *window* edges, which is exactly right for a section of a page and wrong
+	 * for anything inside a drawer. Measured at 390px: a mega panel's Row came out 390px wide inside a
+	 * 295px tray, hanging off both sides of it.
+	 *
+	 * The `!important` is answered with `!important`, which is the one case it is for: the declaration
+	 * being overridden is itself `!important`, and this is the same stylesheet correcting its own rule
+	 * in a context that rule was never written for.
+	 *
+	 * Only while collapsed. On a bar a full-width panel really does span the window, so the escape
+	 * lands where it was meant to.
+	 */
+	.jb-nav__panel .jb-row-block[ data-width='full' ] {
+		width: auto;
+		margin-inline: 0 !important;
+	}
+
+	/*
+	 * ## A mega panel in a drawer is a 300px column, and tabs have to be told
+	 *
+	 * Reported from a real header: a Tabs+ block in a mega panel *"doesn't collapse, so it
+	 * overflows the drawer width"*. Measured at a 900px viewport with the tray open: the tabs box was
+	 * 288px against a 308px `scrollWidth`, its vertical grid split 167px of labels against 140px of
+	 * content, and the panel overflowed with it.
+	 *
+	 * The block has a collapse setting of its own and setting it to "tablet and below" fixes this
+	 * exactly — measured, no overflow. It is still the wrong instrument. That setting asks about the
+	 * **viewport**, and the problem is the **container**: 288px of room inside a 900px screen. It also
+	 * only works while the tabs' collapse point stays in sync with the header's, and nothing says so
+	 * when it stops.
+	 *
+	 * The tray already knows what it is. `--jb-nav-collapsed: 1` is the same signal the rest of this
+	 * block is written against, so it says it here, once, for anything in the panel — and a designer
+	 * cannot get it out of sync because there is nothing to keep in sync.
+	 *
+	 * **Both declarations are needed and they are not duplicates.** `display: block` is what actually
+	 * stacks the disclosures, by making the grid placements inert. `--jb-tabs-stacked: 1` is what the
+	 * tabs *runtime* reads to decide whether an open pane may be clicked shut (ADR-038's second
+	 * amendment) — it reads the computed property off the element, so setting it here is what makes a
+	 * tray behave like the accordion it now looks like.
+	 *
+	 * The pane rule is `:where()`'d for the reason the collapse rules in `tabs/style.css` give: it
+	 * puts `display` on the very element `Styles\Visibility` hides, and at full specificity it would
+	 * outrank the instance rule and strand a pane that was meant to be hidden on mobile.
+	 *
+	 * This reaches into another block's internals, which is why it sits beside the two rules above
+	 * that already do — a full-width Row and a link-only Text. A drawer is a context no block can see
+	 * from the inside, and the block that *is* the context is the honest place to correct for it.
+	 */
+	.jb-nav__panel .jb-tabs {
+		display: block;
+		--jb-tabs-stacked: 1;
+	}
+
+	:where( .jb-nav__panel .jb-tabs > .jb-tabs__pane ) {
+		display: block;
+	}
+
+	/*
+	 * ## A link that is a whole row gets a row's tap target
+	 *
+	 * A mega panel's links are ordinary Text blocks, so in a drawer they are 19px tall — under WCAG
+	 * 2.5.8's 24, and genuinely hard to hit. 2.5.8 exempts a link inside a sentence, which is why this
+	 * is scoped with `:has( > a:only-child )`: a paragraph whose entire content is one link is a menu
+	 * row wearing a paragraph's clothes, and a link inside prose is left alone.
+	 */
+	.jb-nav__panel .wp-block-jumpblocks-text:has( > a:only-child ) > a {
+		display: block;
+		min-height: 24px;
+		padding-block: 0.25rem;
+	}
+
+	/* A drawer has the room a bar does not. */
+	.jb-nav__description {
+		display: block;
+		flex-basis: 100%;
+		margin-block-start: 0.1em;
+	}
+
+	/* The item is the whole row in a drawer, so the link fills it and the caret sits at the end. */
+	.jb-nav__item {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+	}
+
+	/*
+	 * A word wider than the tray wraps rather than running off the screen, where nobody can read or
+	 * reach it (F72, Funky: "MANIFESTO" at a 43px display size was 438px in a 342px tray). Only a word
+	 * that cannot fit is broken; a designer sees the break and sizes the drawer text down.
+	 */
+	.jb-nav__link {
+		/* `auto`, not `0`: with no minimum, a zero basis let a link beside a full-width panel shrink to
+		   nothing (Funky's Releases, a letter per line). The text's own width is the start. */
+		flex: 1 1 auto;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	/*
+	 * ...and the caret goes to the trailing edge whichever shape the parent is.
+	 *
+	 * A split parent's caret is its own element and the rule above already pushes it there. A parent
+	 * with no page of its own draws the caret as `::after` *inside* the row, so without this it sits
+	 * tight against the label while its neighbour's sits at the far edge — the same mismatch the bar
+	 * had, reappearing in the drawer.
+	 */
+	.jb-nav__disclosure::after {
+		margin-inline-start: auto;
+	}
+}
+
+/* A transition is a preference. */
+@media ( prefers-reduced-motion: reduce ) {
+
+	.jb-nav__list,
+	.jb-nav__link::before,
+	.jb-nav__disclosure::after {
+		transition: none;
+	}
+}
+
+/*
+ * The editor, while the navigation is a bar.
+ *
+ * ## These used to apply at every width, and that is what broke the canvas
+ *
+ * `is-editing` is on the `<nav>` and these rules target its descendants, so they beat the style
+ * query on specificity — which is precisely why they had to be gated rather than left to source
+ * order. Unconditional, they forced the list back into a row at every viewport, so the editor drew a
+ * bar where the page drew a tray and the panel was thrown out from under it.
+ *
+ * Scoped to `--jb-nav-collapsed: 0` they do the job they were written for — a canvas the designer
+ * can see into — and stand aside once the menu genuinely collapses, which the canvas now does from
+ * the selected viewport.
+ */
+@container style( --jb-nav-collapsed: 0 ) {
+
+	.jb-nav.is-editing .jb-nav__list {
+		position: static;
+		flex-direction: row;
+		width: auto;
+		padding: 0;
+		visibility: visible;
+		transform: none;
+	}
+
+	/*
+	 * The burger is not drawn while the canvas is a bar.
+	 *
+	 * It was once, at 40% opacity, on the reasoning that it is part of what a designer is styling.
+	 * It is a block-level box inside a `position: relative` `<nav>`, so it took its own line and
+	 * pushed the items below it — a burger stacked over a row of links, which is not what any width
+	 * produces. Collapsed, the container query turns it on exactly as it does on the page, and the
+	 * canvas makes it work.
+	 */
+	.jb-nav.is-editing .jb-nav__toggle {
+		display: none;
+	}
+
+	.jb-nav.is-editing .jb-nav__panel {
+		position: absolute;
+	}
+}
+
+/*
+ * ## Every panel used to be forced open here, and that was the wrong answer
+ *
+ * The rule was `.jb-nav.is-editing .jb-nav__panel[ hidden ] { display: block }`, on the reasoning
+ * that a shut panel in the canvas is a block with no box — unselectable, and indistinguishable from
+ * a plain submenu. True, and it made the tray impossible to *preview*: everything was open, always,
+ * and the caret changed nothing, so the one state a designer opens the mobile canvas to judge could
+ * not be reached.
+ *
+ * The honest fix was upstream. `nav-item`'s caret is a real control now, so a panel opens and shuts
+ * on demand and still opens on selection — which answers the unselectable half without pinning the
+ * whole menu open. Nothing here overrules `[hidden]` any more.
+ */
+@container style( --jb-nav-collapsed: 1 ) {
+
+	/*
+	 * A menu that owns its own drawer gets a canvas tray, not a fixed sheet.
+	 *
+	 * Same reason as the header's: `position: fixed` is measured from the iframe's viewport, so the
+	 * tray would detach from the `<nav>` and cover the canvas from its top edge whatever the menu is
+	 * doing. Absolute against the `<nav>` keeps it where the block is. The `<nav>` is already
+	 * `position: relative`, so there is no new containing block to introduce.
+	 */
+	.jb-nav.is-editing:not( [ data-jb-collapse='never' ] ) .jb-nav__list {
+		position: absolute;
+		top: 100%;
+		bottom: auto;
+		max-height: 70vh;
+		padding: 1rem;
+		transform: none;
+		transition: none;
+
+		/* Canvas chrome, matching the header's tray — see `header/style.css` for why it is here. */
+		outline: 1px solid rgb( 20 22 26 / 12% );
+		box-shadow: 0 12px 32px rgb( 20 22 26 / 18% );
+	}
+
+	.jb-nav.is-editing:not( .is-open ):not( [ data-jb-collapse='never' ] ) .jb-nav__list {
+		visibility: hidden;
+	}
+}
+
+/*
+ * The caret, in the canvas.
+ *
+ * On the page the disclosure **is** the link — an `inline-flex` box — so its `::after` triangle is a
+ * flex item and `align-items: center` puts it on the text's line. In the editor the label is a
+ * `RichText` and the caret is a **sibling span**, which is deliberate: a pseudo-element inside an
+ * editable fights `RichText`. But a plain `inline` span makes that triangle an inline-level box, so
+ * it is baseline-aligned — and a 0.6em box on a baseline sits above it. The arrows drew high and to
+ * the right of their labels.
+ *
+ * Measured: without this rule the span's box is 31px tall and starts 7px above the label's 18px text
+ * band; with it, 10px tall and inside it.
+ *
+ * Making the span its own centred flex box puts the triangle back on the line, in the canvas, by the
+ * same mechanism the page uses.
+ */
+
+
+/*
+ * The caret, in the canvas.
+ *
+ * On the page the disclosure *is* the link, so `::after` is a flex item beside the label and sits on
+ * its line. In the editor the label is a `RichText` and the caret is a **sibling span** — deliberate,
+ * because a pseudo-element inside an editable fights `RichText` — so it is an empty inline box whose
+ * caret baseline-aligned against a block, and the arrows drew above and right of their labels.
+ *
+ * Making the span a centred flex box of its own puts it back on the label's line.
+ */
+
+/*
+ * And the same gap the link gives it on the page, for the same reason: the caret is a sibling here,
+ * so the space between label and caret has to come from the item rather than from the link.
+ */
+.jb-nav.is-editing .jb-nav__disclosure {
+	display: inline-flex;
+	align-items: center;
+
+	/*
+	 * `align-self: center` so the button's box is the caret rather than the whole bar.
+	 *
+	 * Stretching it and centring the triangle inside looks identical and is not the same thing: the
+	 * box then runs the full height of the item, which makes the caret's position unmeasurable from
+	 * the DOM — a guard can only see a box that hugs what it draws. Found by writing the assertion
+	 * and having it report a caret 17px above a label it was sitting exactly level with.
+	 */
+	align-self: center;
+
+	/*
+	 * The user-agent's button chrome, taken back off.
+	 *
+	 * This was an `aria-hidden` `<span>` until the caret became a control a designer can press, and
+	 * a `<button>` arrives with a border, a background and a padding nobody asked for — so every
+	 * caret in the canvas grew a box around it. The page's own disclosure resets the same three for
+	 * the same reason; this is that reset, for the rule that styles the editor's.
+	 */
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+/*
+ * A caret the keyboard can still find.
+ *
+ * Removing the chrome above must not remove the focus ring with it: this is a real button now, it is
+ * in the tab order, and a control whose focus is invisible is the accessibility defect this project
+ * has already shipped once in this very block.
+ */
+.jb-nav.is-editing .jb-nav__disclosure:focus-visible {
+	outline: 2px solid currentcolor;
+	outline-offset: 2px;
+}
+
+.jb-nav.is-editing .jb-nav__list > .jb-nav__item {
+	gap: 0.35em;
+}
+
+/*
+ * The `<nav>` must not be the panel's containing block — in the canvas either.
+ *
+ * On the page `.jb-nav` is deliberately unpositioned, and the comment where that is written says
+ * why: a positioned `<nav>` becomes the containing block for a full-width panel and caps it at the
+ * width of the menu. The editor then does exactly that, from its own stylesheet —
+ * `.block-editor-block-list__layout .block-editor-block-list__block { position: relative }` lands on
+ * every block wrapper, ours included.
+ *
+ * Measured in the Site Editor: the mega panel drew **651px at x=185**, which is the `<nav>`'s box,
+ * against a header 1272px wide. Five cards squashed into five columns of text one word wide. The
+ * page was correct throughout, which is Principle 5's failure mode rather than a cosmetic one — the
+ * canvas was showing a layout that does not exist.
+ *
+ * At (0,3,0) so it beats the editor's (0,2,0) rather than depending on which stylesheet loads last.
+ */
+.jb-nav.is-editing.block-editor-block-list__block {
+	position: static;
+}
+
+/*
+ * Except while the navigation itself is the selected block, when the editor needs it positioned to
+ * draw its outline — `::after { inset: 0 }` against the nearest positioned ancestor.
+ *
+ * Selecting the `<nav>` and having a panel open are mutually exclusive: a panel opens when a
+ * *descendant* is selected, which the editor marks `has-child-selected` rather than `is-selected`.
+ * So nothing is narrowed by this.
+ *
+ * **Hover is deliberately not included**, and that is the one real compromise here. Adding
+ * `.is-hovered` would collapse an open panel every time the pointer crossed the bar on its way to
+ * the block toolbar, which floats above it — a panel flickering while you edit a card is worse than
+ * a hover outline that is too large on a block you are not editing.
+ */
+.jb-nav.is-editing.block-editor-block-list__block:is( .is-selected, .is-highlighted ) {
+	position: relative;
+}
+
+/* Editor chrome: the note under the menu picker. */
+.jb-menu-picker__note {
+	margin-block: 6px 0;
+	color: #757575;
+	font-size: 11px;
+	line-height: 1.5;
+}
+
+.jb-nav__loading {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.5rem 0;
+}
+
+/* --- core's own menu items, inside our navigation --------------------------- */
+
+/*
+ * **A menu written with core's blocks, wearing our clothes.**
+ *
+ * A menu lives in a `wp_navigation` post shared with `core/navigation` (ADR-059), so its items are
+ * usually `core/navigation-link`. Those render core's markup, and every `--jb-nav-item-*` property
+ * above is consumed by `.jb-nav__link` — so an agency's existing menu arrived in the wrong color,
+ * unaligned, with no hover or current treatment, and nothing said why.
+ *
+ * ## Why styling rather than translating the blocks
+ *
+ * Translating core's items into ours at render was built and measured first
+ * (`docs/validation/navigation-migration.md`). It produces better markup — a real disclosure button,
+ * a panel, `rel="noopener"` — and it is **front-end only**: the editor binds the menu through
+ * `useEntityBlockEditor`, so the canvas shows core's blocks while the page shows ours. Measured at
+ * 4 of our links on the page against 0 in the canvas. That is the editor lying about what ships,
+ * which Principle 5 forbids outright, and it cannot be patched in the canvas: those inner blocks
+ * are *controlled*, so swapping their names there would write our block types back into somebody
+ * else's shared menu on the first edit.
+ *
+ * CSS runs in both contexts and touches no data, so it is the only mechanism that can agree with
+ * itself. **And it is the only one that survives core's own UI**: the Site Editor's Navigation
+ * screen inserts `core/navigation-link`, so a menu converted once drifts back to mixed the moment
+ * anyone adds an item there — observed live, on the site this was built against.
+ *
+ * ## What this cannot do, and it is not a small thing
+ *
+ * CSS cannot manufacture markup. A `core/navigation-submenu` keeps core's hover-driven dropdown: no
+ * `jb-nav__disclosure` button, no `aria-expanded`, no panel width. Styling reaches the *items*;
+ * behavior stays core's until the menu holds our blocks.
+ *
+ * Specificity is deliberate. `.jb-nav` plus core's class is (0,2,0), above the (0,1,0) of the rules
+ * these mirror, so a core item is styled by these and never half-styled by both.
+ */
+.jb-nav .wp-block-navigation-item__content {
+	position: relative;
+	display: inline-flex;
+	gap: 0.35em;
+	align-items: center;
+	border: 0;
+	cursor: pointer;
+	padding:
+		var( --jb-nav-item-pad-bs, 0 ) var( --jb-nav-item-pad-ie, 0 )
+		var( --jb-nav-item-pad-be, 0 ) var( --jb-nav-item-pad-is, 0 );
+	border-start-start-radius: var( --jb-nav-item-radius-ss, 0 );
+	border-start-end-radius: var( --jb-nav-item-radius-se, 0 );
+	border-end-end-radius: var( --jb-nav-item-radius-ee, 0 );
+	border-end-start-radius: var( --jb-nav-item-radius-es, 0 );
+	background: var( --jb-nav-item-bg, transparent );
+	color: var( --jb-nav-item-color, inherit );
+	font-family: var( --jb-nav-font-family, inherit );
+	font-size: var( --jb-nav-font-size, inherit );
+	font-weight: var( --jb-nav-font-weight, inherit );
+	line-height: var( --jb-nav-line-height, inherit );
+	letter-spacing: var( --jb-nav-letter-spacing, normal );
+	text-decoration: var( --jb-nav-item-decoration, none );
+	text-transform: var( --jb-nav-text-transform, none );
+}
+
+/* The item box itself: `align-items: stretch` on the list gives it the bar's height, and the link
+   above fills it — the same two rules our own item relies on. */
+.jb-nav .wp-block-navigation-item {
+	position: relative;
+	display: flex;
+}
+
+.jb-nav .wp-block-navigation-item__content:hover {
+	background: var( --jb-nav-item-hover-bg, var( --jb-nav-item-bg, transparent ) );
+	color: var( --jb-nav-item-hover-color, var( --jb-nav-item-color, inherit ) );
+}
+
+/* Core marks the current page with `current-menu-item`, not our `is-current`. */
+.jb-nav .current-menu-item > .wp-block-navigation-item__content {
+	background: var( --jb-nav-item-current-bg, transparent );
+	color: var( --jb-nav-item-current-color, var( --jb-nav-item-color, inherit ) );
+}
+
+/*
+ * And core marks the trail to it with `current-menu-ancestor`, which it computes the same way we do
+ * — `navigation-submenu.php:276` tests its own rendered inner HTML for `current-menu-item`. Two
+ * implementations arriving independently at the same technique is the closest thing to a
+ * confirmation that it is the right one.
+ *
+ * The dot is *ours*, not mirrored: core's item has no positioned box to hang it on and no
+ * indicator, so what carries over is the color. A migrating menu gets the ancestor state; it gets it
+ * one mark short, which is ADR-068's standing trade — styling reaches the items, behavior and
+ * structure do not.
+ */
+.jb-nav .current-menu-ancestor > .wp-block-navigation-item__content {
+	color: var( --jb-nav-item-ancestor-color, var( --jb-nav-item-color, inherit ) );
+}
+
+/*
+ * **Core's submenu, hidden.**
+ *
+ * `.wp-block-navigation__submenu-container` is hidden by rules core scopes to
+ * `.wp-block-navigation` — an ancestor that does not exist inside our `<nav>`. So a menu with a
+ * submenu arrived with its dropdown *permanently open*, stacked under the bar. Measured
+ * `visibility: visible; opacity: 1` at rest, on the page and in the canvas alike: not a degraded
+ * submenu, a broken one, and the single thing that stopped styling core's items being enough.
+ *
+ * Hover **and** `:focus-within`, which is what core's own default does — so a core submenu inside
+ * our navigation behaves exactly as it does inside core's, and reaches by keyboard. It does not get
+ * our disclosure button or `aria-expanded`: that is markup, and this rule is styling. An author who
+ * wants the better behavior converts the item to `jumpblocks/nav-item`, which is a choice rather
+ * than a repair.
+ */
+.jb-nav .wp-block-navigation__submenu-container {
+	position: absolute;
+	z-index: 20;
+	top: 100%;
+	left: 0;
+	visibility: hidden;
+	min-width: 12rem;
+	margin: 0;
+	/*
+	 * `--jb-nav-panel-pad` was read here and set nowhere — the style map has always written
+	 * `--jb-nav-panel-padding`, so this fallback was the only value a core submenu ever got. Found
+	 * while splitting the panel's padding into sides; fixed by reading the sides, which is what the
+	 * rule above this one does.
+	 */
+	padding-block-start: var( --jb-nav-panel-pad-bs, 0.5rem );
+	padding-inline-end: var( --jb-nav-panel-pad-ie, 0 );
+	padding-block-end: var( --jb-nav-panel-pad-be, 0.5rem );
+	padding-inline-start: var( --jb-nav-panel-pad-is, 0 );
+
+	border-style: var( --jb-nav-panel-border-style, solid );
+	border-color: var( --jb-nav-panel-border-color, transparent );
+	border-block-start-width: var( --jb-nav-panel-border-bs, 0 );
+	border-inline-end-width: var( --jb-nav-panel-border-ie, 0 );
+	border-block-end-width: var( --jb-nav-panel-border-be, 0 );
+	border-inline-start-width: var( --jb-nav-panel-border-is, 0 );
+	border-start-start-radius: var( --jb-nav-panel-radius-ss, 0 );
+	border-start-end-radius: var( --jb-nav-panel-radius-se, 0 );
+	border-end-end-radius: var( --jb-nav-panel-radius-ee, 0 );
+	border-end-start-radius: var( --jb-nav-panel-radius-es, 0 );
+	opacity: 0;
+	background: var( --jb-nav-panel-bg, canvas );
+	color: var( --jb-nav-panel-color, inherit );
+	list-style: none;
+}
+
+.jb-nav .wp-block-navigation-item:hover > .wp-block-navigation__submenu-container,
+.jb-nav .wp-block-navigation-item:focus-within > .wp-block-navigation__submenu-container {
+	visibility: visible;
+	opacity: 1;
+}
+
+/* A submenu's own items stack, rather than sitting on the bar's line. */
+.jb-nav .wp-block-navigation__submenu-container > .wp-block-navigation-item {
+	display: block;
+}
+
+/*
+ * `core/page-list` — an instruction, not a link.
+ *
+ * It is the one core menu block that cannot be styled into place by matching a class, because it
+ * emits **its own `<ul>`** around the pages it generates. Inside our list that is a `<ul>` whose
+ * parent is a `<ul>`, which is invalid markup — and core's own navigation has exactly the same
+ * shape, because the wrapper is suppressed only inside a submenu (`page-list.php:336`, keyed off
+ * `core/isInsideSubmenu`). So this is a defect we inherit rather than one we introduce.
+ *
+ * `display: contents` is the fix that needs no markup: the wrapper generates no box, so the pages it
+ * produced join our flex line as if they had been written there. It also drops the spurious nested
+ * list from the accessibility tree, which is the half a validator would complain about.
+ *
+ * The same trick the header drawer uses, for the same reason — an element that must group without
+ * boxing.
+ *
+ * **Its links need no rule of their own.** `Blocks\Menu` hands the menu's blocks the
+ * `showSubmenuIcon` context, which is what tells a page list it is inside a navigation — so its
+ * links carry `wp-block-navigation-item__content` as well, and the rule above styles them. A
+ * parallel rule stood here briefly and was removed: two rules for one idea is the drift the mirror
+ * gate in `verify-blocks` exists to catch, and the gate only watches one of them.
+ */
+.jb-nav .wp-block-page-list {
+	display: contents;
+}
+
+
+/*
+ * Core's submenu **in the drawer**, where hover does not exist.
+ *
+ * The rules above give it core's own bar behavior: absolutely positioned, revealed on hover and
+ * `:focus-within`. In a drawer that is unreachable — there is no hover on a touch screen, and core's
+ * markup carries no disclosure button to tap. Measured: the drawer opened showing "This Page" and
+ * "Programs", and "10-Day Close" existed in the DOM with no way to get to it.
+ *
+ * So in the drawer it is simply **expanded**, the way our own panel becomes an accordion rather than
+ * an overlay. Every destination is present and tappable, indented under its parent. That is a
+ * deliberate difference from the bar, and it is the same choice core makes in its overlay.
+ *
+ * Written after the compat rules above rather than beside our panel's drawer rules, because the two
+ * selector sets tie on specificity (0,2,0) and source order is what separates them.
+ */
+@container style( --jb-nav-collapsed: 1 ) {
+
+	.jb-nav .wp-block-navigation-item {
+		flex-wrap: wrap;
+	}
+
+	.jb-nav .wp-block-navigation__submenu-container {
+		position: static;
+		visibility: visible;
+		flex-basis: 100%;
+		min-width: 0;
+		padding: 0.25rem 0 0.25rem 1rem;
+		border: 0;
+		opacity: 1;
+		background: none;
+	}
+}
+
+/*
+ * ## Sub-menus listed open in the drawer (2026-11-14)
+ *
+ * `drawerSubmenus: "expanded"`. The runtime opens every panel while `--jb-nav-collapsed` is 1 (it
+ * reads the same property, so the two cannot disagree) and keeps them open; this removes the
+ * affordances for closing them. A split parent's caret is `display: none`, which takes it out of
+ * the accessibility tree as well as out of sight: a disclosure that cannot be used must not be
+ * announced. A parent with no page of its own keeps its button, reported as expanded, without the
+ * caret. The bar is untouched: nothing here applies at `--jb-nav-collapsed: 0`.
+ */
+@container style( --jb-nav-collapsed: 1 ) {
+
+	.jb-nav[ data-jb-drawer-submenus='expanded' ] .jb-nav__disclosure--split {
+		display: none;
+	}
+
+	.jb-nav[ data-jb-drawer-submenus='expanded' ] .jb-nav__disclosure::after {
+		content: none;
+	}
+
+	.jb-nav[ data-jb-drawer-submenus='expanded' ] .jb-nav__disclosure:not( .jb-nav__disclosure--split ) {
+		cursor: default;
+	}
+}
+
+/*
+ * ## Submenu icons draw in when the drawer opens (2026-11-14, ADR-102)
+ *
+ * `drawerIconsDraw`. Each submenu item's icon grows up from its base, .35s, .05s after the one before
+ * it (the runtime numbers them across the whole menu), starting .14s after the drawer opens. The slant
+ * of a slanted-bar icon is in its drawing, so a vertical scale keeps it. Replays on every opening: the
+ * rule only matches while the drawer is open. Top-level items do not animate. Reduced motion: none of
+ * this, the icons are simply there.
+ */
+@media ( prefers-reduced-motion: no-preference ) {
+
+	@container style( --jb-nav-collapsed: 1 ) {
+
+		:is( .jb-header.is-drawer-open, .jb-nav.is-open ) .jb-nav[ data-jb-draw-icons ] .jb-nav__panel .jb-nav__icon > svg,
+		.jb-nav.is-open[ data-jb-draw-icons ] .jb-nav__panel .jb-nav__icon > svg {
+			transform-origin: 50% 100%;
+			animation: jb-nav-icon-draw 350ms cubic-bezier( 0.2, 0.7, 0.2, 1 ) both;
+			animation-delay: calc( 140ms + var( --jb-nav-draw-i, 0 ) * 50ms );
+		}
+	}
+}
+
+@keyframes jb-nav-icon-draw {
+	from {
+		transform: scaleY( 0 );
+	}
+
+	to {
+		transform: scaleY( 1 );
+	}
+}
+

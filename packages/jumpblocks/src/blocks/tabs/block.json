@@ -1,0 +1,530 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/tabs",
+	"title": "Tabs+",
+	"category": "design",
+	"description": "Tabbed sections built on the browser’s own disclosure widget — no JavaScript.",
+	"keywords": [
+		"tabbed",
+		"panels",
+		"switcher"
+	],
+	"textdomain": "jumpblocks",
+	"allowedBlocks": [
+		"jumpblocks/tab-pane"
+	],
+	"providesContext": {
+		"jumpblocks/tabsTitleTag": "titleTag",
+		"jumpblocks/tabsGroup": "uniqueId",
+		"jumpblocks/tabsCollapse": "collapse",
+		"jumpblocks/tabsStackedAccordion": "stackedAccordion",
+		"jumpblocks/tabsStartClosed": "startClosed"
+	},
+	"attributes": {
+		"uniqueId": {
+			"type": "string"
+		},
+		"schemaVersion": {
+			"type": "number"
+		},
+		"presetStyle": {
+			"type": "string",
+			"default": "boxed"
+		},
+		"styleChosen": {
+			"type": "boolean",
+			"default": false
+		},
+		"layout": {
+			"type": "string",
+			"default": "horizontal"
+		},
+		"collapse": {
+			"type": "string",
+			"default": "mobile"
+		},
+		"stackedAccordion": {
+			"type": "boolean",
+			"default": true
+		},
+		"openOnHover": {
+			"type": "boolean",
+			"default": false
+		},
+		"startClosed": {
+			"type": "boolean",
+			"default": false
+		},
+		"tabAlign": {
+			"type": "string",
+			"default": "start"
+		},
+		"titleTag": {
+			"type": "string",
+			"default": "h3"
+		},
+		"tabGap": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"maxWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentMinHeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"marginInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleColorHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleColorActive": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleBackground": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleBackgroundHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleBackgroundActive": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleBorderColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleBorderColorHover": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleBorderColorActive": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleBorderBlockStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleBorderInlineEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleBorderBlockEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleBorderInlineStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleBorderStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleRadiusStartStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleRadiusStartEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleRadiusEndStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleRadiusEndEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titlePaddingBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titlePaddingBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titlePaddingInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titlePaddingInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleFontFamily": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleFontSize": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleFontWeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleLineHeight": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleLetterSpacing": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleTextTransform": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentLinkColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentBackground": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentBorderColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentBorderBlockStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentBorderInlineEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentBorderBlockEndWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentBorderInlineStartWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentBorderStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentRadiusStartStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentRadiusStartEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentRadiusEndStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentRadiusEndEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentPaddingBlockStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentPaddingBlockEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentPaddingInlineStart": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentPaddingInlineEnd": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"hideOnDesktop": {
+			"type": "boolean"
+		},
+		"hideOnTablet": {
+			"type": "boolean"
+		},
+		"hideOnMobile": {
+			"type": "boolean"
+		},
+		"hideInRail": {
+			"type": "boolean"
+		},
+		"hideInDrawer": {
+			"type": "boolean"
+		},
+		"pushToEnd": {
+			"type": "boolean"
+		},
+		"titleBorderWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleBorderSides": {
+			"type": "string",
+			"enum": [
+				"linked",
+				"separate"
+			]
+		},
+		"titleBorderBlockStartColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleBorderBlockStartStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleBorderInlineEndColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleBorderInlineEndStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleBorderBlockEndColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleBorderBlockEndStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleBorderInlineStartColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"titleBorderInlineStartStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentBorderWidth": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentBorderSides": {
+			"type": "string",
+			"enum": [
+				"linked",
+				"separate"
+			]
+		},
+		"contentBorderBlockStartColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentBorderBlockStartStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentBorderInlineEndColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentBorderInlineEndStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentBorderBlockEndColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentBorderBlockEndStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentBorderInlineStartColor": {
+			"type": [
+				"string",
+				"object"
+			]
+		},
+		"contentBorderInlineStartStyle": {
+			"type": [
+				"string",
+				"object"
+			]
+		}
+	},
+	"supports": {
+		"html": false,
+		"anchor": true
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style-index.css",
+	"render": "file:./render.php"
+}

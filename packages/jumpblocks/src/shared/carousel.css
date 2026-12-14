@@ -1,0 +1,352 @@
+/**
+ * The carousel's styles, for the Gallery and for any block that uses `.jb-carousel` (Posts). ADR-053.
+ *
+ * The Gallery keeps its own class names, so its markup and cached pages are unchanged; every other block uses
+ * `jb-carousel__*`. Child selectors throughout: a slide can hold another carousel, and it keeps its own look.
+ *
+ * Each block sets `--jb-carousel-*` on its root from its own names, which also stops the outer carousel's values
+ * from reaching one inside it. An unset name stays unset, so the fallbacks here still apply.
+ */
+
+/*
+ * ## Carousel
+ *
+ * A scroll-snap track, which is to say: an ordinary scrollable element. Swipe, trackpad, shift-wheel
+ * and keyboard scrolling all work with no script on the page, every image stays in the DOM and
+ * reachable, and nothing is hidden from anybody. `runtime/carousel.js` adds arrows, pagination and
+ * autoplay on top; without it this is still a working gallery you can scroll.
+ *
+ * Chrome 151 can draw the arrows and dots in CSS alone (`::scroll-button()`, `::scroll-marker`) and
+ * Safari 26.5 cannot, checked in both — so the controls are real markup rather than a feature that
+ * works in one browser.
+ */
+:is( .jb-gallery[ data-arrangement='carousel' ], .jb-carousel ) {
+	display: block;
+
+	--jb-carousel-peek: 0px;
+
+	/* One size for the button and for the room made beside it; two numbers would drift. */
+	--jb-carousel-arrow: var( --jb-carousel-arrow-size, 44px );
+	--jb-carousel-arrow-gap: 0.5rem;
+
+	/* One slide's width, named so the Loop's canvas previews (which sit one level deeper) match it. */
+	--jb-carousel-slide: calc(
+			(
+					100% - var( --jb-carousel-peek ) -
+						( var( --jb-carousel-columns, 3 ) - 1 ) * var( --jb-carousel-gap )
+				) / var( --jb-carousel-columns, 3 )
+		);
+}
+
+:is( .jb-gallery[ data-arrangement='carousel' ], .jb-carousel )[ data-peek ] {
+	/*
+	 * "Fluid": leave a slice of the next image showing, so the track reads as continuing rather than
+	 * ending at the edge. It is the cheapest possible affordance that something is scrollable.
+	 */
+	--jb-carousel-peek: 3rem;
+}
+
+:is( .jb-gallery__viewport, .jb-carousel__viewport ) {
+	position: relative;
+}
+
+:is( .jb-gallery__track, .jb-carousel__track ) {
+	display: flex;
+	gap: var( --jb-carousel-gap );
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x mandatory;
+	scroll-behavior: smooth;
+
+	/* The scrollbar is noise under a row of photographs; the arrows and dots say the same thing. */
+	scrollbar-width: none;
+}
+
+:is( .jb-gallery__track, .jb-carousel__track )::-webkit-scrollbar {
+	display: none;
+}
+
+/*
+ * A slide can hold absolutely positioned content (a card's screen-reader text). Without a positioned track it
+ * is placed against the viewport, which does not clip it, and the page scrolls sideways. The dots are
+ * positioned too, so their targets, which reach past the row, stay above the track.
+ */
+.jb-carousel__track,
+.jb-carousel__dots {
+	position: relative;
+}
+
+/*
+ * Focus lands on the track, because the track is what scrolls. Making that visible matters more
+ * here than usual: it is the only affordance telling a keyboard user the arrow keys will do
+ * something.
+ */
+:is( .jb-gallery__track, .jb-carousel__track ):focus-visible {
+	outline: 3px solid currentcolor;
+	outline-offset: 3px;
+}
+
+:is( .jb-gallery[ data-arrangement='carousel' ], .jb-carousel ) > :is( .jb-gallery__viewport, .jb-carousel__viewport ) > :is( .jb-gallery__track, .jb-carousel__track ) > * {
+	/*
+	 * `--jb-carousel-columns` is how many are across in a grid and how many are in view here, because
+	 * it is the same question. A carousel of one is the thing Kadence ships separately as "slider".
+	 */
+	flex: 0 0 var( --jb-carousel-slide );
+	box-sizing: border-box; /* A card's border or padding would otherwise push the last one past the edge. */
+	scroll-snap-align: start;
+}
+
+:is( .jb-gallery__arrow, .jb-carousel__arrow ) {
+	position: absolute;
+	inset-block-start: calc( 50% - ( var( --jb-carousel-arrow, 44px ) / 2 ) );
+	display: grid;
+	width: var( --jb-carousel-arrow, 44px );
+	height: var( --jb-carousel-arrow, 44px );
+	padding: 0;
+	border: 0;
+	border-radius: 9999px;
+	background: var( --jb-carousel-arrow-bg, rgb( 0 0 0 / 55% ) );
+	color: var( --jb-carousel-arrow-color, #fff );
+	cursor: pointer;
+	place-items: center;
+	transition: background-color 150ms ease, color 150ms ease;
+}
+
+/* Square arrows (QA 2026-11-20); bare ones (Shape: None) are at the end of the file. */
+:is( .jb-gallery, .jb-carousel )[ data-arrow-shape='square' ] > :is( .jb-gallery__viewport, .jb-carousel__viewport ) > :is( .jb-gallery__arrow, .jb-carousel__arrow ) {
+	border-radius: 4px;
+}
+
+:is( .jb-gallery__arrow, .jb-carousel__arrow ).is-prev { inset-inline-start: 0.5rem; }
+:is( .jb-gallery__arrow, .jb-carousel__arrow ).is-next { inset-inline-end: 0.5rem; }
+/*
+ * The icon, painted in the arrow's color: a chevron, or an arrow (QA 2026-11-20). A mask rather than
+ * a typed `‹`, whose size and height changed with the font.
+ */
+:is( .jb-gallery__arrow, .jb-carousel__arrow )::before {
+	content: '';
+	width: 55%;
+	height: 55%;
+	background-color: currentcolor;
+	mask: url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E" ) center / contain no-repeat;
+}
+
+:is( .jb-gallery__arrow, .jb-carousel__arrow ).is-prev::before { mask-image: url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 18-6-6 6-6'/%3E%3C/svg%3E" ); }
+:is( .jb-gallery, .jb-carousel )[ data-arrow-icon='arrow' ] > :is( .jb-gallery__viewport, .jb-carousel__viewport ) > :is( .jb-gallery__arrow, .jb-carousel__arrow ).is-next::before { mask-image: url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='m12 5 7 7-7 7'/%3E%3C/svg%3E" ); }
+:is( .jb-gallery, .jb-carousel )[ data-arrow-icon='arrow' ] > :is( .jb-gallery__viewport, .jb-carousel__viewport ) > :is( .jb-gallery__arrow, .jb-carousel__arrow ).is-prev::before { mask-image: url( "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5'/%3E%3Cpath d='m12 19-7-7 7-7'/%3E%3C/svg%3E" ); }
+
+:is( .jb-gallery__arrow, .jb-carousel__arrow ):hover {
+	background: var( --jb-carousel-arrow-bg-hover, var( --jb-carousel-arrow-bg, rgb( 0 0 0 / 75% ) ) );
+	color: var( --jb-carousel-arrow-color-hover, var( --jb-carousel-arrow-color, #fff ) );
+}
+
+:is( .jb-gallery__arrow, .jb-carousel__arrow ):focus-visible {
+	outline: 3px solid currentcolor;
+	outline-offset: 2px;
+}
+
+/*
+ * At an end the arrow stays put and stops responding, rather than disappearing.
+ *
+ * `aria-disabled` keeps it in the tab order and announced; a control that vanishes when you reach
+ * the end of a list is a control you have to go and find again.
+ */
+:is( .jb-gallery__arrow, .jb-carousel__arrow )[ aria-disabled='true' ] {
+	opacity: 0.35;
+	cursor: default;
+	pointer-events: none;
+}
+
+/*
+ * ## Arrows outside the images
+ *
+ * The viewport becomes a three-column grid — arrow, track, arrow — so the space is *reserved*
+ * rather than borrowed, and nothing is positioned on top of anything.
+ *
+ * The columns are assigned explicitly because the arrows come after the track in the markup. That
+ * order is deliberate and shared with the overlaid placement: a keyboard reaches the images first
+ * and the controls after, which is the order that stays sensible in both.
+ *
+ * ### Where the room comes from
+ *
+ * On its own, the grid takes the arrows' width out of the track, and the images end up narrower
+ * than everything else in the column — which is not what "outside" means to a designer drawing a
+ * page. So the viewport is also pulled outward by exactly the two arrow columns:
+ *
+ *     viewport = container + 2 × ( arrow + gap )
+ *     middle column = viewport − 2 × ( arrow + gap ) = container
+ *
+ * The track lands back on the container's own width, aligned with every other block on the page,
+ * and the arrows sit in the margin beside it. Measured at 1280px: the track spans 304–976, the same
+ * as a plain grid gallery, with the arrows at 252–296 and 984–1028.
+ *
+ * The pull-out only happens where there is margin to pull into. Below the desktop breakpoint it is
+ * dropped and the grid reverts to taking the room from the track — narrower images, but never a
+ * page that scrolls sideways. A gallery placed in a genuinely narrow container at desktop width is
+ * the case this cannot detect in CSS; `over` is the placement for that.
+ */
+:is( .jb-gallery, .jb-carousel )[ data-arrows='outside' ] > :is( .jb-gallery__viewport, .jb-carousel__viewport ) {
+	display: grid;
+	grid-template-columns: auto minmax( 0, 1fr ) auto;
+	align-items: center;
+	gap: var( --jb-carousel-arrow-gap );
+}
+
+@media ( min-width: 1025px ) {
+	:is( .jb-gallery, .jb-carousel )[ data-arrows='outside' ] > :is( .jb-gallery__viewport, .jb-carousel__viewport ) {
+		margin-inline: calc( -1 * ( var( --jb-carousel-arrow ) + var( --jb-carousel-arrow-gap ) ) );
+	}
+}
+
+:is( .jb-gallery, .jb-carousel )[ data-arrows='outside' ] > :is( .jb-gallery__viewport, .jb-carousel__viewport ) > :is( .jb-gallery__track, .jb-carousel__track ) {
+	grid-row: 1;
+	grid-column: 2;
+}
+
+:is( .jb-gallery, .jb-carousel )[ data-arrows='outside' ] > :is( .jb-gallery__viewport, .jb-carousel__viewport ) > :is( .jb-gallery__arrow, .jb-carousel__arrow ) {
+	position: static;
+	grid-row: 1;
+
+	/* Off the photograph, so it needs to carry its own contrast rather than borrow the image's. */
+	background: var( --jb-carousel-arrow-bg, rgb( 0 0 0 / 8% ) );
+	color: var( --jb-carousel-arrow-color, inherit );
+}
+
+:is( .jb-gallery, .jb-carousel )[ data-arrows='outside' ] > :is( .jb-gallery__viewport, .jb-carousel__viewport ) > :is( .jb-gallery__arrow, .jb-carousel__arrow ):hover {
+	background: var( --jb-carousel-arrow-bg-hover, var( --jb-carousel-arrow-bg, rgb( 0 0 0 / 18% ) ) );
+	color: var( --jb-carousel-arrow-color-hover, var( --jb-carousel-arrow-color, inherit ) );
+}
+
+:is( .jb-gallery, .jb-carousel )[ data-arrows='outside' ] > :is( .jb-gallery__viewport, .jb-carousel__viewport ) > :is( .jb-gallery__arrow, .jb-carousel__arrow ).is-prev { grid-column: 1; }
+:is( .jb-gallery, .jb-carousel )[ data-arrows='outside' ] > :is( .jb-gallery__viewport, .jb-carousel__viewport ) > :is( .jb-gallery__arrow, .jb-carousel__arrow ).is-next { grid-column: 3; }
+
+:is( .jb-gallery__dots, .jb-carousel__dots ) {
+	display: flex;
+	justify-content: center;
+	margin-block-start: 0.75rem;
+	gap: 0.5rem;
+}
+
+/*
+ * Many dots wrap rather than run past the block (client pilot, 2026-11-19: 37 dots in a 315px
+ * phone column were clipped). The row gap keeps each dot's 24px target clear of the row above.
+ */
+:is( .jb-gallery__dots, .jb-carousel__dots ) {
+	flex-wrap: wrap;
+	row-gap: 14px;
+}
+
+/*
+ * The dot is 10px and its *target* is 24.
+ *
+ * WCAG 2.5.8 asks for 24x24 on a control, and a 10px dot is less than half of it — found by measuring
+ * a carousel inside a menu drawer, though it was never a menu problem: the dots are this size wherever
+ * the block appears. The padding grows the hit area without touching the dot, and the negative margin
+ * keeps the row of them looking exactly as it did.
+ */
+:is( .jb-gallery__dot, .jb-carousel__dot ) {
+	--jb-dot: var( --jb-carousel-dot-size, 10px );
+
+	/* The padding that grows any dot to a 24px target, and the margin that takes it back. */
+	--jb-dot-pad: max( 7px, ( 24px - var( --jb-dot ) ) / 2 );
+
+	width: var( --jb-dot );
+	height: var( --jb-dot );
+	padding: var( --jb-dot-pad );
+	margin: calc( var( --jb-dot-pad ) * -1 );
+	box-sizing: content-box;
+	border: 0;
+	border-radius: 9999px;
+
+	/*
+	 * The colors fill the content box only, so the padding that makes the target stays clear.
+	 * Unset, the inactive dot is the text color at 30%, exactly the old `opacity: 0.3`.
+	 */
+	background: var( --jb-carousel-dot-color, color-mix( in srgb, currentcolor 30%, transparent ) ) content-box;
+	cursor: pointer;
+}
+
+/*
+ * The target depends on `content-box`, so it is stated where nothing can outrank it by accident: a menu's
+ * `.jb-nav *` reset is `border-box` at the same specificity and loads later, and inside a drawer it shrank every
+ * dot's target to 14px (nav-reflow's tap-target check, 2026-12-02).
+ */
+:is( .jb-gallery, .jb-carousel ) :is( .jb-gallery__dot, .jb-carousel__dot ) {
+	box-sizing: content-box;
+}
+
+:is( .jb-gallery__dot, .jb-carousel__dot ).is-active {
+	background: var( --jb-carousel-dot-active-color, currentcolor ) content-box;
+}
+
+/* Bars: wider than tall, the same target (QA 2026-11-20). */
+:is( .jb-gallery, .jb-carousel )[ data-dot-style='bars' ] > :is( .jb-gallery__dots, .jb-carousel__dots ) > :is( .jb-gallery__dot, .jb-carousel__dot ) {
+	--jb-bar-h: max( 3px, var( --jb-dot ) * 0.4 );
+	--jb-bar-pad: max( 7px, ( 24px - var( --jb-bar-h ) ) / 2 );
+
+	width: calc( var( --jb-dot ) * 2.4 );
+	height: var( --jb-bar-h );
+	padding-block: var( --jb-bar-pad );
+	margin-block: calc( var( --jb-bar-pad ) * -1 );
+	border-radius: 2px;
+}
+
+:is( .jb-gallery__dot, .jb-carousel__dot ):focus-visible,
+:is( .jb-gallery__pause, .jb-carousel__pause ):focus-visible {
+	outline: 3px solid currentcolor;
+	outline-offset: 2px;
+}
+
+:is( .jb-gallery__pause, .jb-carousel__pause ) {
+	display: block;
+	margin: 0.5rem auto 0;
+	border: 1px solid currentcolor;
+	border-radius: 9999px;
+	padding: 0.15rem 0.75rem;
+	background: none;
+	color: inherit;
+	font-size: 0.75rem;
+	cursor: pointer;
+}
+
+:is( .jb-gallery__pause, .jb-carousel__pause )::before {
+	content: '\2016';
+	margin-inline-end: 0.35em;
+}
+
+/*
+ * `display: block` above beats the user-agent rule that makes `[hidden]` disappear, so without this
+ * the pause button is visible in the two states it must not be: before the runtime decides autoplay
+ * is really running, and under `prefers-reduced-motion`, where it never starts. Both were measured —
+ * the button sat there offering to stop something that was not moving.
+ */
+:is( .jb-gallery__pause, .jb-carousel__pause )[ hidden ] {
+	display: none;
+}
+
+/*
+ * The visitor asked for less motion, so the track stops gliding. It still scrolls, and the arrows
+ * and dots still move it — they just arrive rather than travel. Autoplay is refused outright in the
+ * runtime, which is a separate decision from this one.
+ */
+@media ( prefers-reduced-motion: reduce ) {
+	:is( .jb-gallery__track, .jb-carousel__track ) {
+		scroll-behavior: auto;
+	}
+}
+
+/* The canvas previews the arrow state being edited (the panel's Initial · Hover track). */
+:is( .jb-gallery, .jb-carousel )[ data-jb-preview-state='hover' ] > :is( .jb-gallery__viewport, .jb-carousel__viewport ) > :is( .jb-gallery__arrow, .jb-carousel__arrow ) {
+	background: var( --jb-carousel-arrow-bg-hover, var( --jb-carousel-arrow-bg, rgb( 0 0 0 / 75% ) ) );
+	color: var( --jb-carousel-arrow-color-hover, var( --jb-carousel-arrow-color, #fff ) );
+}
+
+/*
+ * A bare arrow (Shape: None) is the icon alone, no disc behind it, in every placement and state.
+ * Last in the file: the Outside and hover-preview rules above have the same specificity, and they
+ * painted the disc back (QA 2026-12-04).
+ */
+:is( .jb-gallery, .jb-carousel )[ data-arrow-shape='none' ] > :is( .jb-gallery__viewport, .jb-carousel__viewport ) > :is( .jb-gallery__arrow, .jb-carousel__arrow ),
+:is( .jb-gallery, .jb-carousel )[ data-arrow-shape='none' ] > :is( .jb-gallery__viewport, .jb-carousel__viewport ) > :is( .jb-gallery__arrow, .jb-carousel__arrow ):hover {
+	background: transparent;
+}

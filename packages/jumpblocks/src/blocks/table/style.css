@@ -1,0 +1,409 @@
+/*
+ * Table+. ADR-039.
+ *
+ * Loaded via block.json's `style` field, so it reaches a page only when a table renders (Locked
+ * Decision 6), and it loads in the canvas too — which is what lets the editor and the page share one
+ * implementation rather than two that drift.
+ *
+ * ## What this file is really for
+ *
+ * `core/table` already styles a table. What it has no way to express is the part that actually
+ * breaks on real sites: a table wider than a phone. Everything below that is decoration; the
+ * scroller, the sticky header and the sticky first column are the block.
+ *
+ * ## Measured before it was written (Chromium 151)
+ *
+ * - `<colgroup><col style="width">` is honored exactly, so widths need no CSS at all.
+ * - `position: sticky` works on `<th>` vertically and on the first cell horizontally, and both at
+ *   once — but only with `border-collapse: separate`. Collapsed borders do not travel with a sticky
+ *   cell, which is why this file sets `separate` and draws every line one-sided.
+ * - `container-type: scroll-state` lets the scroll hint appear **only while there is more to
+ *   scroll**, and disappear at the end. A permanent shadow on a table that fits is a lie about the
+ *   content.
+ * - A scrollable box is keyboard-focusable on its own, and one that fits is not — so no `tabindex`
+ *   is set here. Adding one would make every table a tab stop.
+ */
+
+/* A nested table must not take its parent's margins: block margins do not inherit (2026-11-14). */
+@property --jb-table-margin-block-start { syntax: '*'; inherits: false; }
+@property --jb-table-margin-block-end { syntax: '*'; inherits: false; }
+
+.jb-table {
+	/*
+	 * The block's own margin, owned rather than left to the theme (ADR-030). A theme rule that beats
+	 * a single class either discards a set margin or supplies one nobody asked for, and both have
+	 * shipped.
+	 */
+	margin-block-start: var( --jb-table-margin-block-start, 0 ) !important;
+	margin-block-end: var( --jb-table-margin-block-end, 0 ) !important;
+	margin-inline-start: var( --jb-table-margin-inline-start, 0 ) !important;
+	margin-inline-end: var( --jb-table-margin-inline-end, 0 ) !important;
+
+	/*
+	 * Straight on the page, a structural block takes the Layout width (the columns' width, ADR-127), so
+	 * it lines up with a Row's columns (ADR-123; QA 2026-11-20). Inside a column it is narrower than
+	 * that anyway. `!important` for the same reason as the Row's (ADR-029): a theme's content rule.
+	 *
+	 * Centered on the page by the layout it sits in (core's constrained layout), never by auto side
+	 * margins here: in a Column, which is a flex container, those shrink the block to its content.
+	 */
+	max-width: var( --jb-table-max-width, var( --jb--widths--medium, 64rem ) ) !important;
+}
+
+/* A page does not begin or end with a gap. Same note as the list and the accordion (ADR-030). */
+.jb-table:first-child {
+	margin-block-start: min( var( --jb-table-margin-block-start, 0px ), 0px ) !important;
+}
+
+.jb-table:last-child {
+	margin-block-end: min( var( --jb-table-margin-block-end, 0px ), 0px ) !important;
+}
+
+/* --- the scroller --------------------------------------------------------- */
+
+/*
+ * A separate element from the block, because this is the box that needs `overflow` and the block is
+ * the box that needs the margin and the max-width. It is also what `position: sticky` sticks to.
+ */
+.jb-table__scroller {
+	position: relative;
+	max-height: var( --jb-table-max-height, none );
+	overflow: auto;
+
+	/* So the scroll hint below can ask whether there is anything left to scroll. */
+	container-type: scroll-state;
+
+	border-start-start-radius: var( --jb-table-radius-ss, 0 );
+	border-start-end-radius: var( --jb-table-radius-se, 0 );
+	border-end-start-radius: var( --jb-table-radius-es, 0 );
+	border-end-end-radius: var( --jb-table-radius-ee, 0 );
+}
+
+/*
+ * The scroll hint: a soft edge that says there is more to the right.
+ *
+ * `position: sticky` keeps it at the scrollport edge while the table moves under it, and it is
+ * `opacity: 0` until the container reports something left to scroll — so a table that fits shows
+ * nothing, and the hint fades out when the last column arrives. `aria-hidden` is unnecessary: a
+ * pseudo-element with an empty `content` contributes no accessible name.
+ */
+.jb-table__scroller::after {
+	position: sticky;
+	z-index: 4;
+	top: 0;
+	right: 0;
+	float: right;
+	width: 32px;
+	height: 100%;
+	background: linear-gradient( to left, var( --jb-table-scroll-hint, rgba( 20, 22, 26, 0.16 ) ), transparent );
+	content: '';
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 150ms ease-out;
+}
+
+@container scroll-state( scrollable: right ) {
+	.jb-table__scroller::after {
+		opacity: 1;
+	}
+}
+
+/* --- the table ------------------------------------------------------------ */
+
+.jb-table__table {
+	width: 100%;
+
+	/*
+	 * `separate`, not `collapse`.
+	 *
+	 * Collapsed borders are owned by the table rather than by the cells, and they do not travel with
+	 * a `position: sticky` cell — the header scrolls away from its own underline. Every line below is
+	 * therefore drawn on one side of one cell, so nothing doubles.
+	 */
+	border-collapse: separate;
+	border-spacing: 0;
+
+	color: var( --jb-table-cell-color, inherit );
+	font-family: var( --jb-table-font-family, inherit );
+	font-size: var( --jb-table-font-size, inherit );
+	line-height: var( --jb-table-line-height, inherit );
+	letter-spacing: var( --jb-table-letter-spacing, inherit );
+}
+
+.jb-table__table th,
+.jb-table__table td {
+	padding-block-start: var( --jb-table-cell-pad-bs, var( --jb--table-cell-padding, 0.65rem ) );
+	padding-block-end: var( --jb-table-cell-pad-be, var( --jb--table-cell-padding, 0.65rem ) );
+	padding-inline-start: var( --jb-table-cell-pad-is, var( --jb--table-cell-padding, 0.9rem ) );
+	padding-inline-end: var( --jb-table-cell-pad-ie, var( --jb--table-cell-padding, 0.9rem ) );
+
+	/* Set by `render.php` per column where a designer chose one; otherwise the language decides. */
+	text-align: start;
+	/* Top, middle or bottom (F66); top when unset, as it always was. */
+	vertical-align: var( --jb-table-cell-valign, top );
+}
+
+/*
+ * The auto balance (F66, stress test 2026-11-18). With no widths set, a row-header column took about
+ * half the table and the values beside it wrapped ("$10–25M" over two lines). Unsized, the header
+ * column now takes its labels' width and the values share the rest. A table too wide for its box
+ * scrolls, as before. Any width a designer sets turns this off (`data-widths`).
+ */
+.jb-table:not( [ data-widths ] ) .jb-table__table tbody th[ scope='row' ] {
+	width: 1%;
+	white-space: nowrap;
+}
+
+/*
+ * The Header weight reaches a header column too, whose cells are otherwise the browser's bold.
+ * `:where()` keeps an emphasized row's weight, below, stronger.
+ */
+.jb-table__table tbody :where( th[ scope='row' ] ) {
+	font-weight: var( --jb-table-header-font-weight, bold );
+}
+
+/* A row someone marked as the one to read (F66): the design's "Monthly fee". */
+.jb-table__table tr.is-emphasized > * {
+	font-weight: var( --jb-table-emphasis-weight, 700 );
+}
+
+/* A spanning footer reads in the body's type, not the header's (F66). */
+.jb-table__table tfoot td[ colspan ] {
+	font-weight: inherit;
+}
+
+/*
+ * A hidden caption, on the page. The caption is sticky by default, which would beat the shared
+ * `.jb-sr-only` at equal weight, and the canvas keeps its own showing-but-dimmed style for it
+ * (`[contenteditable]` is the canvas's caption).
+ */
+.jb-table__caption.jb-sr-only:not( [ contenteditable ] ) {
+	position: absolute;
+	padding: 0;
+}
+
+.jb-table__caption {
+	/*
+	 * Stuck to the left edge, so a caption on a wide table stays readable while the columns scroll
+	 * under it. Without this the caption is as wide as the table and slides out of view.
+	 */
+	position: sticky;
+	left: 0;
+	padding-block: 0.5rem;
+	color: var( --jb-table-cell-color, inherit );
+	font-size: 0.9em;
+	text-align: start;
+}
+
+.jb-table__table thead th {
+	background: var( --jb-table-header-bg, transparent );
+	color: var( --jb-table-header-color, inherit );
+	font-size: var( --jb-table-header-font-size, inherit );
+	font-weight: var( --jb-table-header-font-weight, 600 );
+	text-transform: var( --jb-table-header-text-transform, none );
+}
+
+/*
+ * Links inside cells, as a property rather than a descendant rule, so the editor shows what the page
+ * shows (ADR-029). Anchors only — a `color` on the cell would repaint text the designer set apart.
+ */
+.jb-table__table :where( a ) {
+	color: var( --jb-table-cell-link-color, inherit );
+}
+
+/* --- borders -------------------------------------------------------------- */
+
+/*
+ * One definition of the line, used everywhere below. Repeating the three custom properties on eight
+ * rules is how a border style ends up applying to three of its four sides.
+ */
+.jb-table {
+	--jb-table-line: var( --jb-table-border-width, 1px ) var( --jb-table-border-style, solid )
+		var( --jb-table-border-color, var( --jb--color--neutral-300, #e3e6eb ) );
+}
+
+/*
+ * **The frame belongs to the scroller, not to the table.**
+ *
+ * It was on the `<table>` first, which put it *inside* the element carrying `overflow` and the
+ * corner radius — so the scroller's rounded clip sliced the corners off a square border, and setting
+ * a radius appeared to do nothing except damage the frame. Reported exactly that way: "border radius
+ * disappears and seems pointless".
+ *
+ * On the scroller the border *is* the rounded shape, it stays put while the table scrolls under it,
+ * and everything inside — cell backgrounds, stripes, a sticky header — is clipped to the same
+ * curve.
+ */
+.jb-table[ data-lines~='outer' ] .jb-table__scroller {
+	border: var( --jb-table-line );
+}
+
+/*
+ * Lines are three switches since QA 2026-11-20 — Outside, Rows, Columns — in any combination
+ * (`data-lines`, a word per line kind; the stored `borderMode` names the combination). Grid is all
+ * three and draws exactly what it always did.
+ *
+ * The internal lines are drawn on the end sides of each cell so no two neighbors draw the same line
+ * twice — which `border-collapse: separate` would otherwise do, and `separate` is not negotiable
+ * because a sticky header needs it.
+ */
+.jb-table[ data-lines~='rows' ] .jb-table__table th,
+.jb-table[ data-lines~='rows' ] .jb-table__table td {
+	border-block-end: var( --jb-table-line );
+}
+
+/* Columns are lines between columns: never after the last one. */
+.jb-table[ data-lines~='columns' ] .jb-table__table th:not( :last-child ),
+.jb-table[ data-lines~='columns' ] .jb-table__table td:not( :last-child ) {
+	border-inline-end: var( --jb-table-line );
+}
+
+/*
+ * Where the rows meet the frame, the frame wins. Without this the last row draws a line immediately
+ * inside the border and it reads as two pixels rather than one. Rows without a frame keep the rule
+ * under the last row: the quietest table that still separates its rows.
+ */
+.jb-table[ data-lines~='outer' ][ data-lines~='rows' ] .jb-table__table tbody tr:last-child > *,
+.jb-table[ data-lines~='outer' ][ data-lines~='rows' ] .jb-table__table tfoot tr:last-child > * {
+	border-block-end: 0;
+}
+
+/*
+ * Except that a footer needs separating from the body it summarises, so the body's last row keeps
+ * its rule when there is a `<tfoot>` under it.
+ */
+.jb-table[ data-lines~='outer' ][ data-lines~='rows' ] .jb-table__table:has( tfoot ) tbody tr:last-child > * {
+	border-block-end: var( --jb-table-line );
+}
+
+/* --- stripes and hover ---------------------------------------------------- */
+
+/*
+ * On the `<tr>` rather than the cells, so a sticky first column can inherit it and stay opaque over
+ * the columns scrolling beneath. Striping the cells instead leaves the sticky one transparent, which
+ * shows the table sliding through it.
+ */
+.jb-table[ data-stripes='even' ] .jb-table__table tbody tr:nth-child( even ),
+.jb-table[ data-stripes='odd' ] .jb-table__table tbody tr:nth-child( odd ) {
+	/*
+	 * Unset, a tint of the text color (QA 2026-11-20): the lightest neutral was all but invisible on
+	 * white (#f5f5f5 on this site), and a tint of the text shows on a dark table too.
+	 */
+	background: var( --jb-table-stripe-color, var( --jb--table-stripe-color, color-mix( in srgb, currentColor 7%, transparent ) ) );
+}
+
+.jb-table__table tbody tr:hover {
+	background: var( --jb-table-row-hover-color, transparent );
+}
+
+/* --- sticky --------------------------------------------------------------- */
+
+/*
+ * A sticky cell must be opaque, or the rows it is holding still slide visibly through it. The header
+ * gets its own background; the first column inherits its row's, which is what makes it agree with
+ * the stripe it is part of.
+ */
+.jb-table[ data-sticky-header ] .jb-table__table thead th {
+	position: sticky;
+	z-index: 2;
+	top: 0;
+	background: var( --jb-table-header-bg, var( --jb--color--neutral-100, #f6f7f9 ) );
+}
+
+.jb-table[ data-sticky-column ] .jb-table__table tbody tr {
+	background: var( --jb-table-row-bg, var( --jb--color--neutral-000, #fff ) );
+}
+
+.jb-table[ data-sticky-column ] .jb-table__table tbody tr > :first-child,
+.jb-table[ data-sticky-column ] .jb-table__table tfoot tr > :first-child {
+	position: sticky;
+	z-index: 1;
+	left: 0;
+	background: inherit;
+}
+
+/* The corner belongs to both, so it has to outrank both. */
+.jb-table[ data-sticky-header ][ data-sticky-column ] .jb-table__table thead th:first-child {
+	z-index: 3;
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.jb-table__scroller::after {
+		transition: none;
+	}
+}
+
+/* ------------------------------------------------------------- editor only */
+
+/*
+ * The setup form and the column list. Editor-only selectors in the block's own stylesheet, the same
+ * arrangement the accordion's pane list and the Row's chooser use — they cost a page their bytes and
+ * nothing else.
+ */
+.jb-table__setup {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 20px;
+	border: 1px dashed var( --jb--color--neutral-300, #e3e6eb );
+	border-radius: 6px;
+	background: var( --jb--color--neutral-100, #f6f7f9 );
+}
+
+.jb-table__setup-title {
+	color: var( --jb--color--neutral-700, #5b6472 );
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.jb-table__setup-fields {
+	display: flex;
+	gap: 12px;
+	align-items: flex-end;
+	flex-wrap: wrap;
+}
+
+.jb-table__setup-fields .components-base-control {
+	width: 90px;
+}
+
+.jb-table__setup-note {
+	color: var( --jb--color--neutral-700, #5b6472 );
+	font-size: 12px;
+}
+
+/* The row being edited, marked quietly so "insert row above" has a visible referent. */
+.jb-table__table tr.is-focused-row > * {
+	box-shadow: inset 2px 0 0 0 var( --wp-admin-theme-color, #3858e9 );
+}
+
+.jb-table__columns {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+/*
+ * Label, width, alignment — in one row, because a 280px sidebar has no room for three stacked
+ * fields per column and a ten-column table would otherwise be a very long scroll.
+ */
+.jb-table__column-row {
+	display: grid;
+	gap: 6px;
+	align-items: center;
+	grid-template-columns: 1fr;
+}
+
+.jb-table__column-label {
+	color: var( --jb--color--neutral-700, #5b6472 );
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.jb-table__empty-note {
+	margin: 0;
+	color: var( --jb--color--neutral-700, #5b6472 );
+	font-size: 12px;
+}

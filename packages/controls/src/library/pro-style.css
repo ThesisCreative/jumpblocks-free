@@ -1,0 +1,62 @@
+/* --- Pro teaser, compact (R12; ADR-129; restyled for ADR-148) ------------------------------------ */
+
+/*
+ * A tinted row: a 32px gradient tile with the Jumpstarter mark, the feature's name with a PRO badge,
+ * one sentence, one link. At most one per step. Imported on its own by Jumpstarter's teaser, which
+ * must look right with JumpBlocks absent, so it carries its own fallbacks for the tokens.
+ */
+.jb-ui-pro-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	padding: 12px 14px;
+	border-radius: 10px;
+	background: #f3f7fb;
+	box-shadow: inset 0 0 0 1px #d6e2ee;
+}
+
+.jb-ui-pro-row__tile {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 8px;
+	background: radial-gradient( 120% 140% at 100% 0%, rgba( 61, 184, 233, 0.22 ), transparent 55% ), linear-gradient( 135deg, #072a4a, #0d6aad );
+}
+
+.jb-ui-pro-row__text {
+	display: flex;
+	flex: 1 1 220px;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.jb-ui-pro-row__name {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: 700;
+}
+
+.jb-ui-pro-row__desc {
+	color: #50575e;
+	font-size: 12px;
+}
+
+/* The PRO badge: one badge set across the plugin (SPEC.md, "Badges"). */
+.jb-ui-pro-badge {
+	display: inline-block;
+	padding: 0 6px;
+	border-radius: 4px;
+	background: linear-gradient( 135deg, #072a4a, #0d6aad );
+	color: #fff;
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	line-height: 17px;
+	text-transform: uppercase;
+}

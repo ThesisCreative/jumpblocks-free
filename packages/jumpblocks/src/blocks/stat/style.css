@@ -1,0 +1,277 @@
+/**
+ * Stat+ (ADR-112).
+ *
+ * One custom property draws the ring and the bar: `--jb-stat-pct` (0–100), written by the server. JumpBlocks
+ * Pro animates a second one, `--jb-stat-shown`, so the page is complete before any script runs: the
+ * Progress block's method (ADR-093), kept.
+ */
+
+.jb-stat-block {
+	--jb-stat-now: var( --jb-stat-shown, var( --jb-stat-pct, 0 ) );
+	display: flex;
+	flex-direction: column;
+	/* The full width of its container, so "center" centers in the column rather than in the number. */
+	align-self: stretch;
+	align-items: var( --jb-stat-align, start );
+	gap: 0.5rem;
+	text-align: var( --jb-stat-align, start );
+	margin-block: var( --jb-stat-margin-bs, 0 ) var( --jb-stat-margin-be, 0 ) !important;
+}
+
+/* Beside: the head on the start side, the content next to it. */
+.jb-stat-block[ data-layout='beside' ] {
+	flex-direction: row;
+	align-items: center;
+	gap: 1rem;
+}
+
+.jb-stat-block[ data-layout='beside' ] > .jb-stat__content {
+	flex: 1;
+	min-width: 0;
+}
+
+/* ------------------------------------------------------------------- head */
+
+.jb-stat__head {
+	display: flex;
+	flex-direction: column;
+	align-items: var( --jb-stat-align, start );
+	gap: 0.5rem;
+}
+
+.jb-stat__head[ data-icon='start' ] {
+	flex-direction: row;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.jb-stat__icon {
+	display: inline-flex;
+	color: var( --jb-stat-icon-color, var( --jb--color--primary, currentColor ) );
+}
+
+.jb-stat__icon svg {
+	width: var( --jb-stat-icon-size, 40px );
+	height: var( --jb-stat-icon-size, 40px );
+}
+
+.jb-stat__main {
+	display: flex;
+	flex-direction: column;
+	align-items: var( --jb-stat-align, start );
+	gap: 0.5rem;
+}
+
+/* ------------------------------------------------------------------ number */
+
+.jb-stat__value {
+	color: var( --jb-stat-value-color, inherit );
+	font-family: var( --jb-stat-value-family, inherit );
+	font-size: var( --jb-stat-value-size, 3rem );
+	font-weight: var( --jb-stat-value-weight, 700 );
+	line-height: 1.1;
+	font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ ring */
+
+.jb-stat-block[ data-visual='ring' ] .jb-stat__figure {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: var( --jb-stat-ring, 160px );
+	max-width: 100%;
+	aspect-ratio: 1;
+}
+
+/* Inside a ring the number scales with it, unless a size was set. */
+.jb-stat-block[ data-visual='ring' ] .jb-stat__value {
+	position: relative;
+	font-size: var( --jb-stat-value-size, calc( var( --jb-stat-ring, 160px ) * 0.22 ) );
+}
+
+.jb-stat__ring {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	transform: rotate( -90deg );
+}
+
+.jb-stat__ring circle {
+	fill: none;
+	stroke-width: var( --jb-stat-thickness, 10 );
+}
+
+.jb-stat__ring .jb-stat__track {
+	stroke: var( --jb-stat-track, color-mix( in srgb, currentColor 12%, transparent ) );
+}
+
+.jb-stat__ring .jb-stat__fill {
+	/* A fill gradient is an SVG paint server the ring names here (render.php). */
+	stroke: var( --jb-stat-ring-paint, var( --jb-stat-fill, var( --jb--color--primary, currentColor ) ) );
+	stroke-dasharray: var( --jb-stat-now ) 100;
+	stroke-linecap: round;
+}
+
+/* ------------------------------------------------------------------- bar */
+
+.jb-stat__bar {
+	align-self: stretch;
+	height: var( --jb-stat-bar-height, 12px );
+	border-radius: var( --jb-stat-bar-radius, 999px );
+	overflow: hidden;
+	background: var( --jb-stat-track, color-mix( in srgb, currentColor 12%, transparent ) );
+}
+
+.jb-stat__bar .jb-stat__fill {
+	width: calc( var( --jb-stat-now ) * 1% );
+	height: 100%;
+	border-radius: inherit;
+	background: var( --jb-stat-fill, var( --jb--color--primary, currentColor ) );
+}
+
+/* A bar needs a width to fill; stacked, it takes the block's. */
+.jb-stat-block[ data-visual='bar' ] .jb-stat__head,
+.jb-stat-block[ data-visual='bar' ] .jb-stat__main {
+	align-self: stretch;
+}
+
+/* --------------------------------------------------------------- content */
+
+.jb-stat__content {
+	display: flex;
+	flex-direction: column;
+	/* Its own alignment, not the block's: beside, the block centers vertically, the text still starts. */
+	align-items: var( --jb-stat-align, start );
+	gap: 0.25rem;
+}
+
+/* The label and description are spaced by the gap, not by browser margins. Zero specificity, so a
+   margin set on the block still wins. */
+:where( .jb-stat__content > .wp-block-jumpblocks-text ) {
+	margin-block: 0;
+}
+
+.jb-stat__content:empty {
+	display: none;
+}
+
+/* The goal, said in words; the same rule as the base layer's, kept here so a Stat works alone. */
+.jb-stat-block .jb-sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset( 50% );
+	white-space: nowrap;
+	border: 0;
+}
+
+/* --------------------------------------------------------------- gradients */
+
+/*
+ * The number's fill and the ring or bar's fill can each be a gradient (Michael, QA 2026-12-04). Same
+ * parts and gates as Text+'s (`Gradient.php`). The number falls back to the site's Text gradient, the
+ * fill to its Backgrounds gradient, then both to Primary → Secondary.
+ */
+.jb-stat-block[ data-value-gradient='linear' ] .jb-stat__value {
+	--jb-stat-value-grad-img: linear-gradient(
+		var( --jb-stat-value-grad-angle, var( --jb--grad-text-angle, 135deg ) ),
+		var( --jb-stat-value-grad-from, var( --jb--grad-text-from, var( --jb--color--primary ) ) ) var( --jb-stat-value-grad-from-pos, 0% ),
+		var( --jb-stat-value-grad-to, var( --jb--grad-text-to, var( --jb--color--secondary ) ) ) var( --jb-stat-value-grad-to-pos, 100% )
+	);
+}
+
+.jb-stat-block[ data-value-gradient='linear' ][ data-value-gradient-via ] .jb-stat__value {
+	--jb-stat-value-grad-img: linear-gradient(
+		var( --jb-stat-value-grad-angle, var( --jb--grad-text-angle, 135deg ) ),
+		var( --jb-stat-value-grad-from, var( --jb--grad-text-from, var( --jb--color--primary ) ) ) var( --jb-stat-value-grad-from-pos, 0% ),
+		var( --jb-stat-value-grad-via, var( --jb--grad-text-via, transparent ) ) var( --jb-stat-value-grad-via-pos, 50% ),
+		var( --jb-stat-value-grad-to, var( --jb--grad-text-to, var( --jb--color--secondary ) ) ) var( --jb-stat-value-grad-to-pos, 100% )
+	);
+}
+
+.jb-stat-block[ data-value-gradient='radial' ] .jb-stat__value {
+	--jb-stat-value-grad-img: radial-gradient(
+		circle,
+		var( --jb-stat-value-grad-from, var( --jb--grad-text-from, var( --jb--color--primary ) ) ) var( --jb-stat-value-grad-from-pos, 0% ),
+		var( --jb-stat-value-grad-to, var( --jb--grad-text-to, var( --jb--color--secondary ) ) ) var( --jb-stat-value-grad-to-pos, 100% )
+	);
+}
+
+.jb-stat-block[ data-value-gradient='radial' ][ data-value-gradient-via ] .jb-stat__value {
+	--jb-stat-value-grad-img: radial-gradient(
+		circle,
+		var( --jb-stat-value-grad-from, var( --jb--grad-text-from, var( --jb--color--primary ) ) ) var( --jb-stat-value-grad-from-pos, 0% ),
+		var( --jb-stat-value-grad-via, var( --jb--grad-text-via, transparent ) ) var( --jb-stat-value-grad-via-pos, 50% ),
+		var( --jb-stat-value-grad-to, var( --jb--grad-text-to, var( --jb--color--secondary ) ) ) var( --jb-stat-value-grad-to-pos, 100% )
+	);
+}
+
+.jb-stat-block[ data-value-gradient ] .jb-stat__value {
+	background-image: var( --jb-stat-value-grad-img );
+	background-clip: text;
+	-webkit-background-clip: text;
+	-webkit-text-fill-color: transparent;
+}
+
+.jb-stat-block[ data-fill-gradient='linear' ] {
+	--jb-stat-fill-grad-img: linear-gradient(
+		var( --jb-stat-fill-grad-angle, var( --jb--grad-background-angle, 135deg ) ),
+		var( --jb-stat-fill-grad-from, var( --jb--grad-background-from, var( --jb--color--primary ) ) ) var( --jb-stat-fill-grad-from-pos, 0% ),
+		var( --jb-stat-fill-grad-to, var( --jb--grad-background-to, var( --jb--color--secondary ) ) ) var( --jb-stat-fill-grad-to-pos, 100% )
+	);
+}
+
+.jb-stat-block[ data-fill-gradient='linear' ][ data-fill-gradient-via ] {
+	--jb-stat-fill-grad-img: linear-gradient(
+		var( --jb-stat-fill-grad-angle, var( --jb--grad-background-angle, 135deg ) ),
+		var( --jb-stat-fill-grad-from, var( --jb--grad-background-from, var( --jb--color--primary ) ) ) var( --jb-stat-fill-grad-from-pos, 0% ),
+		var( --jb-stat-fill-grad-via, var( --jb--grad-background-via, transparent ) ) var( --jb-stat-fill-grad-via-pos, 50% ),
+		var( --jb-stat-fill-grad-to, var( --jb--grad-background-to, var( --jb--color--secondary ) ) ) var( --jb-stat-fill-grad-to-pos, 100% )
+	);
+}
+
+.jb-stat-block[ data-fill-gradient='radial' ] {
+	--jb-stat-fill-grad-img: radial-gradient(
+		circle,
+		var( --jb-stat-fill-grad-from, var( --jb--grad-background-from, var( --jb--color--primary ) ) ) var( --jb-stat-fill-grad-from-pos, 0% ),
+		var( --jb-stat-fill-grad-to, var( --jb--grad-background-to, var( --jb--color--secondary ) ) ) var( --jb-stat-fill-grad-to-pos, 100% )
+	);
+}
+
+.jb-stat-block[ data-fill-gradient='radial' ][ data-fill-gradient-via ] {
+	--jb-stat-fill-grad-img: radial-gradient(
+		circle,
+		var( --jb-stat-fill-grad-from, var( --jb--grad-background-from, var( --jb--color--primary ) ) ) var( --jb-stat-fill-grad-from-pos, 0% ),
+		var( --jb-stat-fill-grad-via, var( --jb--grad-background-via, transparent ) ) var( --jb-stat-fill-grad-via-pos, 50% ),
+		var( --jb-stat-fill-grad-to, var( --jb--grad-background-to, var( --jb--color--secondary ) ) ) var( --jb-stat-fill-grad-to-pos, 100% )
+	);
+}
+
+.jb-stat-block[ data-fill-gradient ] .jb-stat__bar .jb-stat__fill {
+	background: var( --jb-stat-fill-grad-img );
+}
+
+/* The ring's stops, from the same parts. */
+.jb-stat__stop--from {
+	stop-color: var( --jb-stat-fill-grad-from, var( --jb--grad-background-from, var( --jb--color--primary ) ) );
+}
+
+.jb-stat__stop--via {
+	stop-color: var( --jb-stat-fill-grad-via, var( --jb--grad-background-via, transparent ) );
+}
+
+.jb-stat__stop--to {
+	stop-color: var( --jb-stat-fill-grad-to, var( --jb--grad-background-to, var( --jb--color--secondary ) ) );
+}
+
+/* Forced colors drop background images, so a number painted only by one would vanish. */
+@media ( forced-colors: active ) {
+	.jb-stat-block[ data-value-gradient ] .jb-stat__value {
+		-webkit-text-fill-color: currentColor;
+	}
+}

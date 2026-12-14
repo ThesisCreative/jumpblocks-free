@@ -1,0 +1,79 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "jumpblocks/nav-item",
+	"title": "Menu Item+",
+	"category": "design",
+	"description": "One menu item: a link, or a disclosure whose panel holds any blocks.",
+	"textdomain": "jumpblocks",
+	"ancestor": [
+		"jumpblocks/navigation"
+	],
+	"supports": {
+		"html": false,
+		"reusable": false
+	},
+	"attributes": {
+		"schemaVersion": {
+			"type": "number"
+		},
+		"uniqueId": {
+			"type": "string"
+		},
+		"label": {
+			"type": "string",
+			"default": ""
+		},
+		"url": {
+			"type": "string",
+			"default": ""
+		},
+		"newTab": {
+			"type": "boolean"
+		},
+		"rel": {
+			"type": "string"
+		},
+		"iconName": {
+			"type": "string"
+		},
+		"iconColor": {
+			"type": "string"
+		},
+		"description": {
+			"type": "string"
+		},
+		"badge": {
+			"type": "string"
+		},
+		"kind": {
+			"type": "string"
+		},
+		"id": {
+			"type": "number"
+		},
+		"customCss": {
+			"type": "string"
+		},
+		"hideOnDesktop": {
+			"type": "boolean"
+		},
+		"hideOnTablet": {
+			"type": "boolean"
+		},
+		"hideOnMobile": {
+			"type": "boolean"
+		},
+		"hideInRail": {
+			"type": "boolean"
+		},
+		"hideInDrawer": {
+			"type": "boolean"
+		},
+		"pushToEnd": {
+			"type": "boolean"
+		}
+	},
+	"editorScript": "file:./index.js",
+	"render": "file:./render.php"
+}

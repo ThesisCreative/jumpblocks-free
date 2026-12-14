@@ -1,0 +1,19 @@
+{
+  "name": "jumpblocks-free",
+  "private": true,
+  "description": "Source for the free JumpBlocks plugin (wordpress.org/plugins/jumpblocks).",
+  "license": "GPL-2.0-or-later",
+  "workspaces": [
+    "packages/controls",
+    "packages/header-setup",
+    "packages/jumpblocks"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace @jumpblocks/plugin",
+    "start": "npm run start --workspace @jumpblocks/plugin",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
